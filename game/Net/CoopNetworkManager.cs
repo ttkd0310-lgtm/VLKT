@@ -573,7 +573,7 @@ public partial class CoopNetworkManager : Node
             // Đánh thường kiểu WC3: đuổi tới tầm vũ khí gốc của nhánh, vung đòn, trúng ở damage point.
             if (!ordersPaused && !string.IsNullOrEmpty(s.AutoAttackTargetMobId))
             {
-                if (Mobs.TryGetValue(s.AutoAttackTargetMobId, out var mt) && mt.entity.IsAlive && (mt.zoneId == "world" || mt.zoneId == s.ZoneId))
+                if (Mobs.TryGetValue(s.AutoAttackTargetMobId, out var mt) && mt.entity.IsAlive && (mt.zoneId == "world" || ZoneSpace.Same(mt.zoneId, s.ZoneId)))
                     TickHeroBasicAttack(s, mt.entity, mt.ai, curStats, delta);
                 else
                 {
@@ -809,7 +809,7 @@ public partial class CoopNetworkManager : Node
             {
                 var zonePlayers = zId == "world"
                     ? allPlayers
-                    : Sessions.Values.Where(p => p.ZoneId == zId).Select(p => p.Entity).Concat(PetsInZone(zId)).ToList();
+                    : Sessions.Values.Where(p => ZoneSpace.Same(p.ZoneId, zId)).Select(p => p.Entity).Concat(PetsInZone(zId)).ToList();
                 if (zId == ActiveDungeonZoneId && _dgEscortEntity != null && _dgEscortEntity.IsAlive)
                     zonePlayers.Add(_dgEscortEntity);
                 if (zonePlayers.Count > 0)
@@ -889,7 +889,7 @@ public partial class CoopNetworkManager : Node
         foreach (var (peerId, session) in Sessions)
         {
             var parts = new List<string>();
-            foreach (var p in Sessions.Values.Where(p => p.ZoneId == session.ZoneId))
+            foreach (var p in Sessions.Values.Where(p => ZoneSpace.Same(p.ZoneId, session.ZoneId)))
             {
                 if (_snapTokenCache.TryGetValue(p.Entity, out var ptok)) parts.Add(ptok);
                 else parts.Add(_snapTokenCache[p.Entity] = FormattableString.Invariant($"P|{p.PeerId}|{p.Entity.Name}|{p.Entity.SectId}|{p.Entity.Level}|{p.Entity.X:F2}|{p.Entity.Z:F2}|{p.Entity.CurrentHp:F0}|{p.Entity.GetEffectiveStats().MaxHp:F0}|{p.Entity.CurrentMp:F0}|{p.Entity.FacingDeg:F0}|{p.Entity.AnimState}|{p.Entity.ActionSeq}|{p.Entity.Branch}|{(Combat?.StaminaProgressOf(p.Entity) ?? CombatEntity.StaminaMax):F2}|{(p.Entity.Buffs.IsStealthed ? 1 : 0)}"));
@@ -910,7 +910,7 @@ public partial class CoopNetworkManager : Node
             foreach (var m in Mobs.Values)
             {
                 if (!m.entity.IsAlive && m.entity.DeathCorpseTimer <= 0) continue;
-                if (m.zoneId != "world" && m.zoneId != session.ZoneId) continue;
+                if (m.zoneId != "world" && !ZoneSpace.Same(m.zoneId, session.ZoneId)) continue;
                 double limitSq = m.entity.IsBoss ? bossSnapRadiusSq : snapRadiusSq;
                 double dx = m.entity.X - session.Entity.X;
                 double dz = m.entity.Z - session.Entity.Z;
@@ -1432,7 +1432,7 @@ public partial class CoopNetworkManager : Node
                 {
                     var recipients = Sessions.Values
                         .Where(p => p.PeerId == killer.PeerId
-                            || (!isDungeonEntity && !dropId.StartsWith("drop_thb_") && p.ZoneId == killer.ZoneId && !p.Death.IsDead && double.Hypot(p.Entity.X - mob.X, p.Entity.Z - mob.Z) <= 35.0))
+                            || (!isDungeonEntity && !dropId.StartsWith("drop_thb_") && ZoneSpace.Same(p.ZoneId, killer.ZoneId) && !p.Death.IsDead && double.Hypot(p.Entity.X - mob.X, p.Entity.Z - mob.Z) <= 35.0))
                         .ToList();
                     int partyCount = Math.Max(1, recipients.Count);
                     int silverEach = roll.Silver > 0 ? Math.Max(1, roll.Silver / partyCount) : 0;

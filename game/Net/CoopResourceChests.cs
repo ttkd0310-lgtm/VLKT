@@ -13,7 +13,7 @@ public partial class CoopNetworkManager
     {
         if (loot.OwnerPeerId != 0 && loot.OwnerPeerId != player.PeerId) return false;
         return loot.IsResourceChest
-            ? player.ZoneId != ActiveDungeonZoneId : player.ZoneId == loot.ZoneId;
+            ? player.ZoneId != ActiveDungeonZoneId : ZoneSpace.Same(player.ZoneId, loot.ZoneId);
     }
 
     private void TickChestWave(double delta)
