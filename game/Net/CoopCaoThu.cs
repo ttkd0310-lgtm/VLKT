@@ -135,7 +135,7 @@ public partial class CoopNetworkManager
             var def = Content.Items.GetValueOrDefault(id);
             var loot = new GroundLoot
             {
-                ZoneId = "world", ItemId = id, Quantity = 1, DisplayName = def?.Name ?? id,
+                ZoneId = killer.ZoneId, ItemId = id, Quantity = 1, DisplayName = def?.Name ?? id,
                 Rarity = def?.Rarity ?? ItemRarity.Green,
                 X = mob.X + Math.Cos(k * 2.1) * 1.5, Z = mob.Z + Math.Sin(k * 2.1) * 1.5
             };
