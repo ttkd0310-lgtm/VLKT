@@ -230,6 +230,10 @@ public static class DaTauRules
 
     public static string Hint(int selector) => RepeatableQuestData.DaTauHints[selector - 12];
 
+    /// <summary>Vật phẩm JASS có thể là vật phẩm Dã Tẩu yêu cầu (mọi giá trị ItemIndex của Sil 12..89).</summary>
+    public static bool IsQuestItem(int jassIndex) =>
+        jassIndex is (>= 12 and <= 64) or (>= 460 and <= 475) || Array.IndexOf(HighItems, jassIndex) >= 0;
+
     public static int RollSelector(RepeatableQuestState st, Random rng)
     {
         if (rng.Next(1, 5) == 1) return rng.Next(74, 90);

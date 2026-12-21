@@ -845,7 +845,8 @@ public partial class CoopNetworkManager : Node
             UnitSeparation.Resolve(_activeMobs, blockers, Pathing);
         }
 
-        // 3. Ground Loot despawn timer
+        // 3. Đồ Dã Tẩu / bình máu / mana tự vào túi; rồi đếm ngược biến mất
+        TickAutoPickup();
         foreach (var lid in GroundLoots.Keys.ToList())
         {
             GroundLoots[lid].DespawnTimer -= delta;
