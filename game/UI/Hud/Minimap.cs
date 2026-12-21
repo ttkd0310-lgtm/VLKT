@@ -7,13 +7,17 @@ using VLKT.Presentation;
 namespace VLKT.UI;
 
 /// <summary>
-/// Minimap vuông (trên-phải): ảnh bản đồ gốc quanh nhân vật, chấm người chơi có hướng, đồng đội, NPC theo chức năng,
-/// quái và thủ lĩnh. Nút +/- đổi tầm nhìn, bấm vào bản đồ để kéo camera tới đó (F1 để quay lại).
+/// Minimap vuông (dưới-trái): mặc định hiện toàn bộ bản đồ thế giới. Kéo chuột trái trên bản đồ để dời khung nhìn
+/// sang vùng khác (thôi bám nhân vật), chuột phải hoặc nút ◎ để bám lại nhân vật. Chỉ vẽ nhân vật mình và người chơi
+/// co-op (có tên; ra ngoài khung thì ghim ở mép), không vẽ quái. NPC và điểm thu thập chỉ hiện khi đã phóng to.
+/// Bấm (không kéo) vào bản đồ để kéo camera tới đó (F1 để quay lại). Nút ⤢ phóng to / thu nhỏ khung minimap.
 /// </summary>
 public partial class Minimap : Control
 {
     public const float WorldHalfExtent = 480f;       // bản đồ Godot trải từ -480 đến +480 theo X và Z
-    private static readonly float[] Radii = { 60f, 110f, 200f, 480f };
+    private static readonly float[] Radii = { 60f, 110f, 200f, 320f, WorldHalfExtent };
+    private const float DragThreshold = 4f;
+    private const float LargeScale = 2f;
 
     public Action<float, float>? PanCamera;
     public Func<ActorInfoStore>? Actors;
@@ -25,13 +29,20 @@ public partial class Minimap : Control
     public Func<System.Collections.Generic.IReadOnlyList<Vector2>>? QuestTargets;
 
     private Texture2D? _map;
-    private int _zoom = 1;
+    private int _zoom = Radii.Length - 1;
     private Vector2 _center;
+    private Vector2 _playerPos;
+    private bool _follow = true;
     private float _yaw;
     private Vector2 _lastPos;
+    private readonly float _baseSize;
+    private bool _large;
+    private bool _pressing, _dragging;
+    private Vector2 _pressPos;
 
     public Minimap(float size = 200)
     {
+        _baseSize = size;
         CustomMinimumSize = new Vector2(size, size);
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
@@ -40,9 +51,30 @@ public partial class Minimap : Control
     public override void _Ready()
     {
         _map = UiAssets.Load("textures/minimap.png");
-        TooltipService.Attach(this, "Bản đồ nhỏ — bấm để nhìn tới đó, F1 để về nhân vật.\nCuộn chuột trên bản đồ để phóng to / thu nhỏ.");
+        TooltipService.Attach(this, "Bản đồ — kéo chuột trái để xem vùng khác, chuột phải / ◎ để về nhân vật.\n"
+            + "Bấm để camera nhìn tới đó (F1 để quay lại). Cuộn chuột để phóng to / thu nhỏ, ⤢ để mở rộng khung.");
         AddZoomButton("+", new Vector2(4, 4), () => SetZoom(_zoom - 1));
         AddZoomButton("−", new Vector2(4, 32), () => SetZoom(_zoom + 1));
+        AddZoomButton("◎", new Vector2(4, 60), Recenter);
+        AddZoomButton("⤢", new Vector2(4, 88), ToggleLarge);
+    }
+
+    /// <summary>Bám lại nhân vật mình.</summary>
+    public void Recenter() { _follow = true; _center = ClampCenter(_playerPos); QueueRedraw(); }
+
+    private void ToggleLarge()
+    {
+        _large = !_large;
+        float s = _large ? _baseSize * LargeScale : _baseSize;
+        CustomMinimumSize = new Vector2(s, s);
+        QueueRedraw();
+    }
+
+    /// <summary>Giữ khung nhìn trong bản đồ; ở mức toàn bản đồ thì luôn ở giữa.</summary>
+    private Vector2 ClampCenter(Vector2 c)
+    {
+        float lim = Mathf.Max(0f, WorldHalfExtent - Radii[_zoom]);
+        return new Vector2(Mathf.Clamp(c.X, -lim, lim), Mathf.Clamp(c.Y, -lim, lim));
     }
 
     private void AddZoomButton(string text, Vector2 pos, Action act)
@@ -53,7 +85,22 @@ public partial class Minimap : Control
         AddChild(b);
     }
 
-    private void SetZoom(int z) { _zoom = Math.Clamp(z, 0, Radii.Length - 1); QueueRedraw(); }
+    private void SetZoom(int z, Vector2? anchorLocal = null)
+    {
+        int nz = Math.Clamp(z, 0, Radii.Length - 1);
+        if (nz == _zoom) return;
+        // Cuộn chuột: giữ điểm dưới con trỏ đứng yên (chỉ khi đang xem tự do).
+        Vector2? anchorWorld = anchorLocal is { } al && !_follow ? ToWorld(al) : null;
+        _zoom = nz;
+        if (_follow) _center = ClampCenter(_playerPos);
+        else if (anchorWorld is { } aw && anchorLocal is { } al2)
+        {
+            float r = Radii[_zoom];
+            _center = ClampCenter(aw - new Vector2((al2.X - Size.X / 2) / Size.X * 2 * r, (al2.Y - Size.Y / 2) / Size.Y * 2 * r));
+        }
+        else _center = ClampCenter(_center);
+        QueueRedraw();
+    }
 
     public void Tick()
     {
@@ -62,7 +109,8 @@ public partial class Minimap : Control
         {
             var p = new Vector2(me.X, me.Z);
             if ((p - _lastPos).LengthSquared() > 0.01f) { _yaw = Mathf.Atan2(p.Y - _lastPos.Y, p.X - _lastPos.X); _lastPos = p; }
-            _center = p;
+            _playerPos = p;
+            if (_follow) _center = ClampCenter(p);
         }
         QueueRedraw();
     }
@@ -91,7 +139,8 @@ public partial class Minimap : Control
         }
         var store = Actors?.Invoke();
         var content = Content?.Invoke();
-        if (Npcs != null && content != null)
+        bool detail = _zoom <= 2;   // toàn bản đồ thì quá dày: NPC / điểm thu thập chỉ hiện khi đã phóng to
+        if (detail && Npcs != null && content != null)
             foreach (var n in Npcs.Invoke())
             {
                 var lp = ToLocal(n.pos.X, n.pos.Z);
@@ -109,20 +158,30 @@ public partial class Minimap : Control
         string localKey = LocalKey?.Invoke() ?? "";
         if (store != null)
         {
+            // Chỉ người chơi co-op (không vẽ quái, đồng hành, vật rơi). Ra ngoài khung thì ghim ở mép, vẫn kèm tên.
+            var font = ThemeDB.FallbackFont;
             foreach (var a in store.All.Values)
             {
-                var p = ToLocal(a.X, a.Z);
-                if (!new Rect2(-8, -8, Size.X + 16, Size.Y + 16).HasPoint(p)) continue;
-                if (a.Key == localKey) continue;
-                switch (a.Kind)
-                {
-                    case "M": if (a.IsBoss) DrawCircle(p, 6, new Color(0.95f, 0.15f, 0.55f)); else DrawCircle(p, 2.5f, UiColors.Error); break;
-                    case "P": DrawCircle(p, 4, UiColors.Link); break;
-                    case "C": DrawCircle(p, 3, UiColors.Good); break;
-                }
+                if (a.Kind != "P" || a.Key == localKey) continue;
+                var lp = ToLocal(a.X, a.Z);
+                var p = new Vector2(Mathf.Clamp(lp.X, 6, Size.X - 6), Mathf.Clamp(lp.Y, 6, Size.Y - 6));
+                bool inside = p == lp;
+                DrawCircle(p, inside ? 4.5f : 3.5f, inside ? UiColors.Link : new Color(UiColors.Link, 0.7f));
+                DrawArc(p, inside ? 4.5f : 3.5f, 0, Mathf.Tau, 12, new Color(0, 0, 0, 0.85f), 1.2f);
+                string label = a.Name;
+                const int fs = 11;
+                float w = font.GetStringSize(label, HorizontalAlignment.Left, -1, fs).X;
+                var tp = new Vector2(Mathf.Clamp(p.X - w / 2, 2, Mathf.Max(2, Size.X - w - 2)), p.Y - 7 < fs ? p.Y + 6 + fs : p.Y - 7);
+                DrawStringOutline(font, tp, label, HorizontalAlignment.Left, -1, fs, 3, new Color(0, 0, 0, 0.9f));
+                DrawString(font, tp, label, HorizontalAlignment.Left, -1, fs, new Color(0.75f, 0.9f, 1f));
             }
             var me = store.Get(localKey);
-            if (me != null) DrawArrow(ToLocal(me.X, me.Z), _yaw);
+            if (me != null)
+            {
+                var lp = ToLocal(me.X, me.Z);
+                var p = new Vector2(Mathf.Clamp(lp.X, 6, Size.X - 6), Mathf.Clamp(lp.Y, 6, Size.Y - 6));
+                DrawArrow(p, _yaw);
+            }
         }
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(UiColors.Jade, 0.8f), false, 2);
     }
@@ -165,11 +224,35 @@ public partial class Minimap : Control
 
     public override void _GuiInput(InputEvent e)
     {
-        if (e is InputEventMouseButton { Pressed: true } mb)
+        if (e is InputEventMouseButton mb)
         {
-            if (mb.ButtonIndex == MouseButton.Left) { var w = ToWorld(mb.Position); PanCamera?.Invoke(w.X, w.Y); AcceptEvent(); }
-            else if (mb.ButtonIndex == MouseButton.WheelUp) { SetZoom(_zoom - 1); AcceptEvent(); }
-            else if (mb.ButtonIndex == MouseButton.WheelDown) { SetZoom(_zoom + 1); AcceptEvent(); }
+            if (mb.ButtonIndex == MouseButton.Left)
+            {
+                if (mb.Pressed) { _pressing = true; _dragging = false; _pressPos = mb.Position; }
+                else if (_pressing)
+                {
+                    // Bấm không kéo: camera nhìn tới đó như trước.
+                    if (!_dragging) { var w = ToWorld(mb.Position); PanCamera?.Invoke(w.X, w.Y); }
+                    _pressing = _dragging = false;
+                }
+                AcceptEvent();
+            }
+            else if (mb.Pressed && mb.ButtonIndex == MouseButton.Right) { Recenter(); AcceptEvent(); }
+            else if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) { SetZoom(_zoom - 1, mb.Position); AcceptEvent(); }
+            else if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) { SetZoom(_zoom + 1, mb.Position); AcceptEvent(); }
+        }
+        else if (e is InputEventMouseMotion mm && _pressing)
+        {
+            if (!_dragging && (mm.Position - _pressPos).Length() >= DragThreshold) _dragging = true;
+            if (_dragging)
+            {
+                // Kéo bản đồ: khung nhìn đi ngược hướng chuột, thôi bám nhân vật.
+                float r = Radii[_zoom];
+                _follow = false;
+                _center = ClampCenter(_center - new Vector2(mm.Relative.X / Size.X * 2 * r, mm.Relative.Y / Size.Y * 2 * r));
+                QueueRedraw();
+            }
+            AcceptEvent();
         }
     }
 }
