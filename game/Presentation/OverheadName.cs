@@ -12,7 +12,7 @@ public partial class OverheadName : Node3D
 {
     public const string NodeName = "Nameplate";
     /// <summary>Cỡ chữ (pixel giao diện, trước khi nhân thang UI) của tên thường và tên boss.</summary>
-    public const int NormalFontSize = 15, BossFontSize = 18;
+    public const int NormalFontSize = 15, EliteFontSize = 17, BossFontSize = 18;
 
     private static readonly HashSet<OverheadName> _active = new();
 
@@ -22,13 +22,15 @@ public partial class OverheadName : Node3D
     public string Text { get; set; } = "";
     public Color Color { get; set; } = Colors.White;
     public bool IsBoss { get; set; }
+    /// <summary>Quái Tinh Anh: chữ to hơn quái thường, xếp ưu tiên sau boss.</summary>
+    public bool IsElite { get; set; }
     /// <summary>Đang được chọn hoặc rê chuột: vẽ đè lên tên khác khi chồng nhau.</summary>
     public bool Highlighted { get; set; }
 
-    public int FontSize => IsBoss ? BossFontSize : NormalFontSize;
+    public int FontSize => IsBoss ? BossFontSize : IsElite ? EliteFontSize : NormalFontSize;
 
-    public static OverheadName Create(string text, Color color, bool isBoss, Vector3 position)
-        => new() { Name = NodeName, Text = text, Color = color, IsBoss = isBoss, Position = position };
+    public static OverheadName Create(string text, Color color, bool isBoss, Vector3 position, bool isElite = false)
+        => new() { Name = NodeName, Text = text, Color = color, IsBoss = isBoss, IsElite = isElite, Position = position };
 
     public override void _EnterTree() => _active.Add(this);
     public override void _ExitTree() => _active.Remove(this);

@@ -22,6 +22,8 @@ public static class HealthBarPainter
     public static readonly Color EnemyRed = new(0.70f, 0.13f, 0.10f);
     public static readonly Color BossRed = new(0.66f, 0.09f, 0.09f);
     public static readonly Color BossFrame = new(0.80f, 0.62f, 0.28f);
+    /// <summary>Khung thanh máu quái Tinh Anh (xanh lam như tên Tinh Anh của map gốc).</summary>
+    public static readonly Color EliteFrame = new(0.26f, 0.58f, 0.98f);
     public static readonly Color FriendGreen = new(0.27f, 0.62f, 0.22f);
     public static readonly Color PlayerHp = new(0.74f, 0.12f, 0.10f);
     public static readonly Color PlayerMp = new(0.14f, 0.36f, 0.78f);

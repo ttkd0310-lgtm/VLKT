@@ -52,7 +52,8 @@ public partial class OverheadBarLayer : Control
             var r = new Rect2(new Vector2(p.X - size.X / 2, p.Y).Round(), size);
             // Bóng đổ mờ dưới thanh để tách khỏi nền cỏ/khói
             DrawRect(r.Grow(2), new Color(0, 0, 0, 0.28f));
-            var look = new BarLook(bar.Fill, bar.IsBoss ? 4 : 0, bar.IsBoss ? HealthBarPainter.BossFrame : null);
+            var look = new BarLook(bar.Fill, bar.IsBoss ? 4 : bar.IsElite ? 2 : 0,
+                bar.IsBoss ? HealthBarPainter.BossFrame : bar.IsElite ? HealthBarPainter.EliteFrame : null);
             HealthBarPainter.Draw(this, r, bar.Motion, look, _time);
         }
         DrawNames(cam, screen);
@@ -71,12 +72,14 @@ public partial class OverheadBarLayer : Control
             if (p.X < -200 || p.Y < -40 || p.X > screen.X + 200 || p.Y > screen.Y + 40) continue;
             _names.Add((n, p, camPos.DistanceSquaredTo(world)));
         }
-        // Ưu tiên: đang chọn/rê chuột → boss → gần camera
+        // Ưu tiên: đang chọn/rê chuột → boss → Tinh Anh → gần camera
         _names.Sort((a, b) =>
         {
             int c = b.name.Highlighted.CompareTo(a.name.Highlighted);
             if (c != 0) return c;
             c = b.name.IsBoss.CompareTo(a.name.IsBoss);
+            if (c != 0) return c;
+            c = b.name.IsElite.CompareTo(a.name.IsElite);
             return c != 0 ? c : a.depth.CompareTo(b.depth);
         });
 
@@ -105,7 +108,7 @@ public partial class OverheadBarLayer : Control
             int fs = n.FontSize;
             float alpha = dimmed[i] ? OverlapAlpha : 1f;
             var pos = new Vector2(rects[i].Position.X, rects[i].End.Y - font.GetDescent(fs));
-            int outline = n.IsBoss ? 6 : 5;
+            int outline = n.IsBoss || n.IsElite ? 6 : 5;
             DrawStringOutline(font, pos, n.Text, HorizontalAlignment.Left, -1, fs, outline, new Color(OutlineColor, OutlineColor.A * alpha));
             DrawString(font, pos, n.Text, HorizontalAlignment.Left, -1, fs, new Color(n.Color, n.Color.A * alpha));
         }

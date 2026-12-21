@@ -14,6 +14,8 @@ public sealed class CombatEntity
     public bool IsBoss { get; set; }
     /// <summary>Boss đang Cuồng Bạo (map gốc ability M2Ar), xem <see cref="BossRageRules"/>.</summary>
     public bool Enraged { get; set; }
+    /// <summary>Quái Tinh Anh (map gốc zzl / ability Dl9M), xem <see cref="MobEliteRules"/>.</summary>
+    public bool IsElite { get; set; }
     public bool IsStaticDummy { get; set; }
     public bool IsInternalAttack { get; set; }
     public int Team { get; set; } // 0 = players/allies, 1 = hostile

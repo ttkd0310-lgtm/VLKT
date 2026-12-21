@@ -154,6 +154,7 @@ public partial class CoopNetworkManager
             mob.BaseStats.NgoaiPhong = b.ngoaiPhong;
             mob.BaseStats.NoiPhong = b.noiPhong;
             mob.Name = b.name;
+            mob.IsElite = false;
         }
         if (_respawnEliteChance.Remove(mobId, out double chance) && !mob.IsBoss && !mob.IsStaticDummy
             && _rng.NextDouble() * 100.0 <= chance)
@@ -166,6 +167,7 @@ public partial class CoopNetworkManager
             mob.BaseStats.NgoaiPhong *= MobRespawnRules.EliteDefenseMult;
             mob.BaseStats.NoiPhong *= MobRespawnRules.EliteDefenseMult;
             mob.Name = MobRespawnRules.EliteNamePrefix + mob.Name;
+            mob.IsElite = true; // hào quang Boss_Tinh_Anh (Dl9M), xem MobEliteRules
         }
         mob.CurrentHp = mob.GetEffectiveStats().MaxHp;
     }

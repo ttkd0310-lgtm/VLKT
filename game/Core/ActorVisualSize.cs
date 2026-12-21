@@ -28,7 +28,7 @@ public static class ActorVisualSize
     public const double SmallBeastMinHeight = 0.78, SmallBeastMaxHeight = 1.22;
     /// <summary>Sinh vật tí hon (thỏ, gà, chuột, ếch).</summary>
     public const double TinyCritterMinHeight = 0.42, TinyCritterMaxHeight = 0.68;
-    /// <summary>Quái Tinh Anh (tên bắt đầu bằng ★) to hơn bản thường.</summary>
+    /// <summary>Quái Tinh Anh (xem MobEliteRules.IsEliteName) to hơn bản thường.</summary>
     public const double EliteScale = 1.35;
 
     /// <summary>Chiều cao boss chuyển sinh 0.</summary>
