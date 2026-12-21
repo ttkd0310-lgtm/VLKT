@@ -1790,9 +1790,9 @@ public partial class CoopNetworkManager : Node
     {
         if (!Sessions.TryGetValue(peerId, out var s)) return "Không có phiên.";
         if (!Content.Items.TryGetValue(itemId, out var item)) return "Không tìm thấy vật phẩm.";
-        if (s.Inventory.Silver < item.BuyPriceSilver) return $"Không đủ bạc (cần {item.BuyPriceSilver}).";
+        if (!s.Inventory.CanAffordSilver(item.BuyPriceSilver)) return $"Không đủ ngân lượng (cần {item.BuyPriceSilver} bạc, tính cả vàng).";
         if (!s.Inventory.AddItem(item.Id, 1, stackable: item.Slot == EquipSlot.None)) return "Không thể thêm vào chồng vật phẩm.";
-        s.Inventory.Silver -= item.BuyPriceSilver;
+        s.Inventory.TrySpendSilver(item.BuyPriceSilver);
         OnAudioEvent?.Invoke("gold");
         return $"Đã mua {item.Name} (-{item.BuyPriceSilver} bạc).";
     }

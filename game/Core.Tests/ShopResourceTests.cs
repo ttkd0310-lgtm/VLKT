@@ -165,6 +165,7 @@ public class ShopResourceTests
     public void FruitUsesBothHerbsWithAutomaticBagGrowth(int tier)
     {
         int first=2*tier+1, fruit=592+tier;
+        inv.Gold=0; // thiếu bạc sẽ lấy vàng bù, nên bỏ vàng để thử trường hợp không đủ tiền
         state.MilitarySupplies[3]=10;
         inv.Silver=500*first-1;
         Assert.False(Buy(683+first));
@@ -729,6 +730,7 @@ public class ShopResourceTests
     public void HerbsUseMilitaryStockAndNotBagSpace()
     {
         inv.MaxBagSlots=0;
+        inv.Gold=0; // thiếu bạc sẽ lấy vàng bù
         Assert.False(Buy(693));
         Assert.Equal(5000,inv.Silver);
         state.MilitarySupplies[3]=2;

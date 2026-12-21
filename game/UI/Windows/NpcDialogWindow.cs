@@ -589,8 +589,9 @@ public partial class NpcDialogWindow : GameWindow
         }
         if (slot.PriceSilver > 0)
         {
-            bool ok = s.Inventory.Silver >= slot.PriceSilver;
-            checks.Add($"[color=#{UiColors.Hex(ok ? UiColors.Good : UiColors.Error)}]Bạc: {s.Inventory.Silver:N0}/{slot.PriceSilver:N0}[/color]");
+            bool ok = s.Inventory.CanAffordSilver(slot.PriceSilver, reserveGold: Math.Max(0, slot.PriceGold));
+            string bu = ok && s.Inventory.Silver < slot.PriceSilver ? " (dùng vàng bù)" : "";
+            checks.Add($"[color=#{UiColors.Hex(ok ? UiColors.Good : UiColors.Error)}]Bạc: {s.Inventory.Silver:N0}/{slot.PriceSilver:N0}{bu}[/color]");
         }
         if (slot.PointCost > 0 && !string.IsNullOrEmpty(slot.PointType))
         {

@@ -196,8 +196,7 @@ public partial class LifeSkillWindow : GameWindow
         if (_selectedRecipe < prof.Recipes.Length)
         {
             var rec = prof.Recipes[_selectedRecipe];
-            long silver = s?.Inventory.Silver ?? 0;
-            bool enoughSilver = silver >= rec.SilverCost;
+            bool enoughSilver = s?.Inventory.CanAffordSilver(rec.SilverCost) ?? false;
             _detailIcon.Texture = UiAssets.Load(rec.IconPath);
             _detailTitle.Text = $"{rec.Name}  (Thành công {rec.SuccessPct}%)";
             _detailDesc.Text = rec.Desc;
