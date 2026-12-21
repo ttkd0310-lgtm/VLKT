@@ -801,7 +801,9 @@ public partial class CoopNetworkManager : Node
                 double edz = _dgEscortEntity.Z - mob.Z;
                 if (edx * edx + edz * edz <= aiRadiusSq) nearAnyPlayer = true;
             }
-            if (!nearAnyPlayer) continue;
+            // Quái đang đuổi / về nhà vẫn chạy AI khi người chơi đã đi xa, để nó về tới chỗ đứng
+            // thay vì bị bỏ lại giữa đường, đứng im mà vẫn phát hoạt ảnh đi.
+            if (!nearAnyPlayer && !ai.NeedsTickWithoutPlayers) continue;
 
             mob.Tick(delta);
             _activeMobs.Add(mob);
@@ -812,7 +814,7 @@ public partial class CoopNetworkManager : Node
                     : Sessions.Values.Where(p => p.ZoneId == zId).Select(p => p.Entity).Concat(PetsInZone(zId)).ToList();
                 if (zId == ActiveDungeonZoneId && _dgEscortEntity != null && _dgEscortEntity.IsAlive)
                     zonePlayers.Add(_dgEscortEntity);
-                if (zonePlayers.Count > 0)
+                if (zonePlayers.Count > 0 || ai.NeedsTickWithoutPlayers)
                 {
                     ai.Update(
                         mob,

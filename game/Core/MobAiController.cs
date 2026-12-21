@@ -19,6 +19,29 @@ public sealed class MobAiController
     private readonly Queue<(double x, double z)> _waypoints = new();
     private double _repathTimer;
     private CombatEntity? _target;
+
+    /// <summary>Giây liền quái muốn đi mà gần như không nhích được (kẹt tường, mục tiêu ở bên kia khối chặn).</summary>
+    private double _stuckTime;
+    /// <summary>Giây liền mỗi bước gần như không nhích (cọ tường): dùng để đổi sang hoạt ảnh đứng.</summary>
+    private double _blockedTime;
+    /// <summary>Mốc đo tiến độ: vị trí và thời gian đã đi kể từ mốc (bắt cả kiểu đi qua đi lại tại chỗ).</summary>
+    private double _anchorX = double.NaN, _anchorZ, _anchorTime;
+    /// <summary>Mục tiêu vừa bỏ vì không tới được: tạm không nhắm lại trong <see cref="_unreachableTimer"/> giây.</summary>
+    private CombatEntity? _unreachableTarget;
+    private double _unreachableTimer;
+
+    /// <summary>Kẹt khi đuổi quá ngần này giây thì bỏ mục tiêu, về nhà (creep WC3 không tới được thì quay về).</summary>
+    public const double ChaseGiveUpSeconds = 2.5;
+    /// <summary>Kẹt trên đường về quá ngần này giây thì đặt thẳng về chỗ đứng.</summary>
+    public const double ReturnHomeStuckSeconds = 3.0;
+    /// <summary>Thời gian không nhắm lại mục tiêu vừa bỏ vì không tới được.</summary>
+    public const double UnreachableRetargetSeconds = 6.0;
+
+    /// <summary>
+    /// Quái đang đuổi / đánh / về nhà: host phải chạy AI tiếp kể cả khi không còn người chơi ở gần,
+    /// nếu không quái bị bỏ lại giữa đường, đứng im mà vẫn phát hoạt ảnh đi (đi tại chỗ) và không bao giờ về chỗ cũ.
+    /// </summary>
+    public bool NeedsTickWithoutPlayers => State != MobAiState.Idle || Swing.IsBusy;
     /// <summary>Id thực thể mà quái đang nhắm đánh (chỉ đọc, phục vụ HUD/Auto).</summary>
     public string CurrentTargetId => _target is { IsAlive: true } ? _target.Id : "";
 
@@ -97,6 +120,7 @@ public sealed class MobAiController
         double aggro = _provokedTimer > 0 ? Math.Max(AggroRange, ProvokedAggroRange) : AggroRange;
 
         if (_repathTimer > 0) _repathTimer = Math.Max(0, _repathTimer - dt);
+        if (_unreachableTimer > 0 && (_unreachableTimer -= dt) <= 0) _unreachableTarget = null;
 
         // 1. Đòn đang vung: chờ damage point rồi gây sát thương; quái đứng yên tới hết backswing.
         if (Swing.Target is { } swingTarget)
@@ -111,7 +135,12 @@ public sealed class MobAiController
 
         bool canMove = mob.Buffs.CanMove;
         double distHome = double.Hypot(mob.X - mob.HomeX, mob.Z - mob.HomeZ);
-        if (!mob.IsBoss && !HasForcedTarget && distHome > LeashRange && !Swing.IsWindingUp) { State = MobAiState.ReturnHome; _target = null; }
+        if (!mob.IsBoss && !HasForcedTarget && distHome > LeashRange && !Swing.IsWindingUp && State != MobAiState.ReturnHome)
+        {
+            State = MobAiState.ReturnHome;
+            _target = null;
+            ResetStuck();
+        }
 
         if (HasForcedTarget && State == MobAiState.ReturnHome) State = MobAiState.Idle;
         if (State == MobAiState.ReturnHome)
@@ -119,8 +148,15 @@ public sealed class MobAiController
             Swing.Cancel();
             if (!canMove) return;
             MoveTowards(mob, mob.HomeX, mob.HomeZ, dt, pathing);
+            // Kẹt không về được (đường về bị chặn, A* không tìm ra): đặt thẳng về chỗ đứng thay vì đi tại chỗ mãi.
+            if (_stuckTime >= ReturnHomeStuckSeconds)
+            {
+                mob.X = mob.HomeX;
+                mob.Z = mob.HomeZ;
+            }
             if (double.Hypot(mob.X - mob.HomeX, mob.Z - mob.HomeZ) < HomeArrivalTolerance(mob))
             {
+                ResetStuck();
                 if (HealOnReturnHome) mob.CurrentHp = mob.GetEffectiveStats().MaxHp;
                 BossRageRules.OnLeashReset(mob);
                 _waypoints.Clear();
@@ -151,6 +187,7 @@ public sealed class MobAiController
         {
             State = MobAiState.Attack;
             _waypoints.Clear();
+            ResetStuck();
             if (Swing.IsBusy) return; // đang thu đòn (backswing)
             mob.FaceTowards(target.X, target.Z);
             if (mob.AttackCooldownTimer <= 0 && mob.Buffs.CanAttack)
@@ -174,6 +211,16 @@ public sealed class MobAiController
             State = MobAiState.Chase;
             if (mob.AnimState == "Attack") mob.ActionLockTimer = 0;
             MoveTowards(mob, target.X, target.Z, dt, pathing);
+            if (_stuckTime >= ChaseGiveUpSeconds && !HasForcedTarget)
+            {
+                // Mục tiêu ở chỗ không tới được (bên kia tường thành, trên vách): bỏ, về nhà, tạm không nhắm lại.
+                _unreachableTarget = target;
+                _unreachableTimer = UnreachableRetargetSeconds;
+                _target = null;
+                _waypoints.Clear();
+                ResetStuck();
+                State = MobAiState.ReturnHome;
+            }
         }
         else if (mob.ActionLockTimer <= 0)
         {
@@ -207,6 +254,7 @@ public sealed class MobAiController
         foreach (var p in players)
         {
             if (!p.IsAlive || p.Team == mob.Team || p.Buffs.IsStealthed) continue;
+            if (ReferenceEquals(p, _unreachableTarget)) continue;
             double d = BasicAttackSwing.Distance(mob, p);
             if (d < bestDist) { bestDist = d; _target = p; }
         }
@@ -277,6 +325,7 @@ public sealed class MobAiController
         {
             _confuseDest = (wx, wz);
             _waypoints.Clear();
+            ResetStuck();
         }
         if (_confuseDest is { } d && mob.Buffs.CanMove)
         {
@@ -308,7 +357,7 @@ public sealed class MobAiController
 
         double dx = destX - mob.X, dz = destZ - mob.Z;
         double d = double.Hypot(dx, dz);
-        if (d < 0.05) return;
+        if (d < 0.05) { ResetStuck(); return; }
 
         double speedMeters = mob.GetEffectiveStats().EffectiveMoveSpeed / 64.0;
         double step = Math.Min(d, speedMeters * dt);
@@ -316,10 +365,11 @@ public sealed class MobAiController
         double nz = mob.Z + (dz / d) * step;
 
         bool moved = true;
+        double actualMove = step;
         if (pathing != null)
         {
             moved = pathing.TryResolveStep(mob.X, mob.Z, nx, nz, PathingMap.DefaultActorRadius, out double rx, out double rz);
-            double actualMove = double.Hypot(rx - mob.X, rz - mob.Z);
+            actualMove = double.Hypot(rx - mob.X, rz - mob.Z);
             if (actualMove > 1e-4)
             {
                 // Quay mặt theo hướng muốn đi, không theo hướng trượt tường (tránh giật mặt khi cọ tường).
@@ -332,7 +382,7 @@ public sealed class MobAiController
             {
                 _repathTimer = 0.6;
                 _waypoints.Clear();
-                var path = Pathfinder.FindPath(pathing, mob.X, mob.Z, tx, tz, maxExpandedNodes: 600);
+                var path = Pathfinder.FindPath(pathing, mob.X, mob.Z, tx, tz, maxExpandedNodes: MobDetourSearchNodes);
                 foreach (var pt in path) _waypoints.Enqueue(pt);
             }
         }
@@ -343,9 +393,37 @@ public sealed class MobAiController
             mob.Z = nz;
         }
 
-        if (moved && mob.ActionLockTimer <= 0)
+        // Bước gần như không nhích (cọ tường, bị chặn): đứng yên thì phát hoạt ảnh đứng, không đi tại chỗ.
+        bool progressing = moved && actualMove >= step * 0.25;
+        _blockedTime = progressing ? 0 : _blockedTime + dt;
+        if (mob.ActionLockTimer <= 0)
         {
-            mob.AnimState = "Walk";
+            if (progressing) mob.AnimState = "Walk";
+            else if (_blockedTime >= StandWhenStuckSeconds) mob.AnimState = "Stand";
+        }
+
+        // Kẹt = sau mỗi khoảng đo mà quái gần như vẫn ở chỗ cũ: cọ tường, hoặc đi qua đi lại giữa hai điểm vòng.
+        if (double.IsNaN(_anchorX)) { _anchorX = mob.X; _anchorZ = mob.Z; _anchorTime = 0; }
+        _anchorTime += dt;
+        if (_anchorTime >= StuckWindowSeconds)
+        {
+            bool stayed = double.Hypot(mob.X - _anchorX, mob.Z - _anchorZ) < StuckWindowMinTravel;
+            _stuckTime = stayed ? _stuckTime + _anchorTime : 0;
+            _anchorX = mob.X; _anchorZ = mob.Z; _anchorTime = 0;
         }
     }
+
+    private void ResetStuck()
+    {
+        _stuckTime = _blockedTime = 0;
+        _anchorX = double.NaN;
+    }
+
+    /// <summary>Khoảng đo tiến độ và quãng tối thiểu phải đi được trong khoảng đó (quái chạy ~4 m/s).</summary>
+    private const double StuckWindowSeconds = 0.5, StuckWindowMinTravel = 0.3;
+
+    /// <summary>Ô A* tối đa khi tìm đường vòng (600 cũ chỉ ~5 m quanh quái, không vòng qua nổi tường thành / vách núi).</summary>
+    private const int MobDetourSearchNodes = 4000;
+    /// <summary>Kẹt quá ngần này giây thì chuyển sang hoạt ảnh đứng (khoảng ngắn hơn để không nháy khi trượt tường).</summary>
+    private const double StandWhenStuckSeconds = 0.3;
 }
