@@ -1109,6 +1109,11 @@ public partial class MainController : Node3D
 
     private string ResolveLootModelPath(string lootItemId, out float dropScale)
     {
+        if (GatherNodes.SkillForItem(lootItemId) is { } gather)
+        {
+            dropScale = 1.0f;
+            return gather.ModelPath;
+        }
         if (Net.Content.Items.TryGetValue(lootItemId, out var def))
         {
             if (!string.IsNullOrWhiteSpace(def.DropModelPath))
@@ -1170,7 +1175,7 @@ public partial class MainController : Node3D
                 // Chuẩn hóa chiều cao vật phẩm rơi theo tỷ lệ gọn gàng của bản gốc (không bị hộp quá to hay bình thuốc lọt dưới cỏ)
                 float rawDropH = MeasureModelHeight(lootModel);
                 bool isPotion = dropGlbRel.Contains("Potion", StringComparison.OrdinalIgnoreCase);
-                float targetDropH = isPotion ? 0.42f : 0.52f;
+                float targetDropH = GatherNodes.SkillForItem(unitTypeId) != null ? 1.1f : isPotion ? 0.42f : 0.52f;
                 float normScale = rawDropH > 0.05f ? Mathf.Clamp(targetDropH / rawDropH, 0.12f, 1.8f) : dropScale;
                 lootModel.Scale = new Vector3(normScale, normScale, normScale);
                 lootModel.Position = new Vector3(0, 0.08f, 0);

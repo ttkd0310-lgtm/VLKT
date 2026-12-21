@@ -12,7 +12,7 @@ public static class ResourceChests
         ("Lương Sơn Bạc",25888,-17024)
     };
     private static readonly string[] Skills = {"Eitn","KW7k","Hz6S","D2NK","KjFc"};
-    private static readonly int[] Thresholds = {0,10,20,40,80,160,320,640,1280,2080};
+    internal static readonly int[] Thresholds = {0,10,20,40,80,160,320,640,1280,2080};
     private static readonly string[] Supplies = {"Gỗ Quân Dụng","Lúa Mạch Quân Dụng","Thảo Dược Quân Dụng"};
 
     public static IEnumerable<(string Region,double X,double Z)> Wave(Random rng)

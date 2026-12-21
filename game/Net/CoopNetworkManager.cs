@@ -12,6 +12,9 @@ public sealed class GroundLoot
     public string? DungeonInstanceId { get; init; }
     public int DungeonStage { get; init; }
     public bool IsResourceChest { get; init; }
+    /// <summary>Điểm thu thập kỹ năng sống: đứng yên mãi, lấy xong không mất.</summary>
+    public string? GatherNodeId { get; init; }
+    public bool IsGatherNode => GatherNodeId != null;
     /// <summary>0 = party/world loot; otherwise only this peer may see and pick it.</summary>
     public long OwnerPeerId { get; init; }
     public string LootId { get; set; } = Guid.NewGuid().ToString("N")[..8];
@@ -530,6 +533,7 @@ public partial class CoopNetworkManager : Node
         EnsureCombatWorld();
         Combat?.Tick(delta);
         TickChestWave(delta);
+        EnsureGatherNodes();
         TickCastAll(delta);
         TickStress(delta);
 
@@ -933,6 +937,17 @@ public partial class CoopNetworkManager : Node
             }
             foreach (var l in GroundLoots.Values.Where(l => CanSeeLoot(session,l)))
             {
+                if (l.IsGatherNode)
+                {
+                    double gdx = l.X - session.Entity.X, gdz = l.Z - session.Entity.Z;
+                    bool near = gdx * gdx + gdz * gdz <= snapRadiusSq;
+                    if (!near && useViewFocus)
+                    {
+                        double cdx = l.X - ViewFocusPos.X, cdz = l.Z - ViewFocusPos.Y;
+                        near = cdx * cdx + cdz * cdz <= snapRadiusSq;
+                    }
+                    if (!near) continue;
+                }
                 string lootItemKey = l.IsResourceChest ? "I06W" : !string.IsNullOrEmpty(l.ItemId) ? l.ItemId : "silver";
                 parts.Add(FormattableString.Invariant($"L|{l.LootId}|{l.DisplayName}|{(int)l.Rarity}|{l.X:F2}|{l.Z:F2}|0|0|{lootItemKey}"));
             }
@@ -1289,6 +1304,7 @@ public partial class CoopNetworkManager : Node
             return;
         }
         if (loot.IsResourceChest) { BeginChest(s,loot); return; }
+        if (loot.IsGatherNode) { BeginGather(s,loot); return; }
         if (!string.IsNullOrEmpty(loot.ItemId))
         {
             var itemDef = Content.Items.GetValueOrDefault(loot.ItemId);

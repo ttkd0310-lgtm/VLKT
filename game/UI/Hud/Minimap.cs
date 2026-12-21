@@ -99,6 +99,19 @@ public partial class Minimap : Control
                 char mark = NpcQuestMarker.For(n.npcId, Session?.Invoke(), content);
                 if (mark != '\0') DrawString(ThemeDB.FallbackFont, lp + new Vector2(-4, -7), mark.ToString(), HorizontalAlignment.Left, -1, 18, mark == '!' ? new Color(1f, 0.85f, 0.2f) : new Color(0.45f, 0.9f, 1f));
             }
+        // Vùng thu thập kỹ năng sống: ô vuông màu theo nghề, mờ khi cấp nghề chưa đủ.
+        var prog = Session?.Invoke()?.Progression;
+        var view = new Rect2(-6, -6, Size.X + 12, Size.Y + 12);
+        foreach (var r in GatherNodes.Regions)
+        {
+            var c = r.Center;
+            var lp = ToLocal((float)c.X, (float)c.Z);
+            if (!view.HasPoint(lp)) continue;
+            bool ok = prog == null || GatherNodes.Level(prog, r.Skill.Key) >= r.Tier;
+            var col = GatherColors[r.SkillIndex];
+            DrawRect(new Rect2(lp - new Vector2(3, 3), new Vector2(6, 6)), ok ? col : new Color(col, 0.35f));
+            DrawRect(new Rect2(lp - new Vector2(3, 3), new Vector2(6, 6)), new Color(0, 0, 0, 0.7f), false, 1);
+        }
         if (QuestTargets?.Invoke() is { Count: > 0 } targets)
             foreach (var t in targets)
             {
@@ -126,6 +139,12 @@ public partial class Minimap : Control
         }
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(UiColors.Jade, 0.8f), false, 2);
     }
+
+    /// <summary>Khoáng, gỗ, tơ, da, thảo dược.</summary>
+    public static readonly Color[] GatherColors =
+    {
+        new(0.62f, 0.70f, 0.80f), new(0.62f, 0.42f, 0.22f), new(0.95f, 0.80f, 0.95f), new(0.85f, 0.60f, 0.35f), new(0.35f, 0.90f, 0.40f),
+    };
 
     private void DrawStar(Vector2 c, float r, Color col)
     {

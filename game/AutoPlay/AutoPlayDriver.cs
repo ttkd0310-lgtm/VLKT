@@ -335,6 +335,8 @@ public partial class AutoPlayDriver : Node
             }
             else if (info.Kind == "L")
             {
+                // Điểm thu thập kỹ năng sống không bao giờ mất: Auto mà nhặt thì sẽ đứng thu thập mãi.
+                if (GatherNodes.SkillForItem(info.UnitTypeId) != null) continue;
                 string lootId = info.Key.StartsWith("L_") ? info.Key[2..] : info.Key;
                 loots.Add(new AutoLootInfo(lootId, info.UnitTypeId, info.X, info.Z));
             }
