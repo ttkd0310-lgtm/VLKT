@@ -98,7 +98,7 @@ public partial class CoopNetworkManager
     // ---- Điểm vào duy nhất cho UI ----
 
     /// <summary>
-    /// kind: potential|skill|buy|use|enhance|unequip|sell|drop|accept|turnin|dungeon|hoacanh|chuyensinh|acupoint|companion|teleport|save
+    /// kind: potential|skill|buy|use|enhance|unequip|sell|sell_many|drop|accept|turnin|dungeon|hoacanh|chuyensinh|acupoint|companion|teleport|save
     /// </summary>
     public UiActionResult DoUiAction(string kind, string a = "", string b = "", int n = 0)
     {
@@ -152,6 +152,7 @@ public partial class CoopNetworkManager
                 break;
             case "unequip": msg = ActionUnequip(peerId, a); break;
             case "sell": msg = ActionSellItem(peerId, a, Math.Max(1, n)); break;
+            case "sell_many": msg = ActionSellItems(peerId, a.Split('|', StringSplitOptions.RemoveEmptyEntries)); break;
             case "drop": msg = ActionDropItem(peerId, a); break;
             case "respawn_town": msg = ActionRespawn(s, false); break;
             case "respawn_here": msg = ActionRespawn(s, true); break;
@@ -332,6 +333,26 @@ public partial class CoopNetworkManager
         s.Inventory.Silver += gain;
         OnAudioEvent?.Invoke("gold");
         return $"Đã bán {def.Name} x{amount} (+{gain} bạc).";
+    }
+
+    /// <summary>Bán cả chồng của nhiều vật phẩm trong túi cùng lúc (Chủ Tiệm Tạp Hóa).</summary>
+    public string ActionSellItems(long peerId, IReadOnlyCollection<string> instanceIds)
+    {
+        if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
+        int count = 0;
+        long gain = 0;
+        foreach (string id in instanceIds.Distinct())
+        {
+            var inst = s.Inventory.Bag.FirstOrDefault(i => i.InstanceId == id);
+            if (inst == null || !Content.Items.TryGetValue(inst.ItemId, out var def) || def.SellPriceSilver <= 0) continue;
+            gain += (long)def.SellPriceSilver * Math.Max(1, inst.Quantity);
+            s.Inventory.Bag.Remove(inst);
+            count++;
+        }
+        if (count == 0) return "Không có vật phẩm nào được bán.";
+        s.Inventory.Silver += gain;
+        OnAudioEvent?.Invoke("gold");
+        return $"Đã bán {count} món (+{gain} bạc).";
     }
 
     public string ActionDropItem(long peerId, string instanceId)
