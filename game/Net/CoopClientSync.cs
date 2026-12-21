@@ -15,12 +15,32 @@ namespace VLKT.Net;
 public partial class CoopNetworkManager
 {
     public const double LiveSelfInterval = 0.1, DirtyCheckInterval = 0.5;
-    private double _liveSelfAccum, _dirtyAccum, _hoangKimAccum;
+    private double _liveSelfAccum, _dirtyAccum, _hoangKimAccum, _chienTichAccum;
+    private readonly Dictionary<long, double> _playSeconds = new();
+    private List<ChienTichRow> _chienTich = new();
+    /// <summary>Bảng Chiến Tích mới nhất (host tự dựng, client nhận mỗi giây).</summary>
+    public IReadOnlyList<ChienTichRow> ChienTich => _chienTich;
     private readonly Dictionary<int, (double Seconds, bool Alive, ulong At)> _clientHoangKim = new();
     private readonly Dictionary<long, (string? Major, string? Minor, ulong At)> _lastPushedSignature = new();
 
+    /// <summary>Bảng Chiến Tích: host dựng lại mỗi giây, gửi cho client nếu có.</summary>
+    private void TickChienTich(double delta)
+    {
+        if (!IsHost) return;
+        foreach (var peer in Sessions.Keys) _playSeconds[peer] = _playSeconds.GetValueOrDefault(peer) + delta;
+        _chienTichAccum += delta;
+        if (_chienTichAccum < 1.0) return;
+        _chienTichAccum = 0;
+        _chienTich = Sessions.OrderBy(kv => kv.Key)
+            .Select(kv => ChienTichRow.Build(kv.Value.Entity, kv.Value.Progression, (int)_playSeconds.GetValueOrDefault(kv.Key)))
+            .ToList();
+        if (Multiplayer.MultiplayerPeer != null && Sessions.Keys.Any(p => p != 1))
+            Rpc(MethodName.RpcChienTich, JsonSerializer.Serialize(_chienTich));
+    }
+
     private void TickClientSync(double delta)
     {
+        TickChienTich(delta);
         if (!IsHost || Multiplayer.MultiplayerPeer == null) return;
         _liveSelfAccum += delta;
         _dirtyAccum += delta;
@@ -129,6 +149,20 @@ public partial class CoopNetworkManager
         catch (Exception ex)
         {
             GD.PushWarning($"[CoopClientSync] Bỏ qua trạng thái sống lỗi: {ex.Message}");
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
+    private void RpcChienTich(string json)
+    {
+        if (IsHost) return;
+        try
+        {
+            if (JsonSerializer.Deserialize<List<ChienTichRow>>(json) is { } rows) _chienTich = rows;
+        }
+        catch (Exception ex)
+        {
+            GD.PushWarning($"[CoopClientSync] Bỏ qua bảng Chiến Tích lỗi: {ex.Message}");
         }
     }
 

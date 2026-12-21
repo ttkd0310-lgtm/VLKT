@@ -104,4 +104,16 @@ public class HoatBatTests
             run.CompleteCurrentStage();
         }
     }
+
+    [Fact]
+    public void ChienTichRowShowsMatchAndTotalActivity()
+    {
+        var p = new ProgressionState { HoatBat = 120, TotalHoatBat = 3400, ChuyenSinh = 2 };
+        var e = new CombatEntity { Name = "A", Level = 90 };
+        var row = ChienTichRow.Build(e, p, 3 * 3600 + 7 * 60 + 5);
+        Assert.Equal((120, 3400L, 2), (row.HoatBat, row.TotalHoatBat, row.ChuyenSinh));
+        Assert.Equal("3h7", row.PlayTimeText);
+        var json = System.Text.Json.JsonSerializer.Serialize(new[] { row });
+        Assert.Equal(row, System.Text.Json.JsonSerializer.Deserialize<ChienTichRow[]>(json)![0]);
+    }
 }

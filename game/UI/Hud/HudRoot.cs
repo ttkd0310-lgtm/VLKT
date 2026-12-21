@@ -152,6 +152,7 @@ public partial class HudRoot : Control
         Actions.LayoutChanged = () => Actions.Layout.Save(_hotbarPath);
         Quests.OnClicked = () => OnMenu?.Invoke("quests");
         HoatBat.Claim = () => _main.Net.DoUiAction("hoat_bat_chest");
+        Zone.Rows = () => _main.Net.ChienTich;
         Quests.PlayerPos = () => _main.ActorInfos.Get(_main.LocalPeerKey) is { } me ? new Vector2(me.X, me.Z) : null;
         Map.QuestTargets = () => Quests.TargetPoints;
 

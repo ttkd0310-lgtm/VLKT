@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Godot;
 using VLKT.Core;
 using VLKT.Net;
@@ -24,7 +26,11 @@ public partial class ZoneInfoPanel : VBoxContainer
     private readonly Label _zone = ScreenKit.Text("", VlktTheme.FontSmall, UiColors.Accent, true, HorizontalAlignment.Center);
     private readonly PanelContainer _dungeonCard = new() { ThemeTypeVariation = "HudPanel", Visible = false, MouseFilter = MouseFilterEnum.Ignore };
     private readonly Label _dungeon = ScreenKit.Text("", VlktTheme.FontSmall, UiColors.Warn, false, HorizontalAlignment.Center);
+    private readonly ChienTichBoard _board = new() { Visible = false };
+    private PlayerSession? _session;
     private double _elapsed;
+    /// <summary>Các dòng bảng Chiến Tích do host gửi (CoopNetworkManager.ChienTich).</summary>
+    public Func<IReadOnlyList<ChienTichRow>>? Rows;
 
     public override void _Ready()
     {
@@ -42,13 +48,24 @@ public partial class ZoneInfoPanel : VBoxContainer
         AddChild(timePill);
 
         // Thẻ Chiến Tích / Khu Vực
-        var rankPill = new PanelContainer { ThemeTypeVariation = "GoldPillPanel", CustomMinimumSize = new Vector2(214, 0), MouseFilter = MouseFilterEnum.Ignore };
+        var rankPill = new PanelContainer { ThemeTypeVariation = "GoldPillPanel", CustomMinimumSize = new Vector2(214, 0), MouseFilter = MouseFilterEnum.Stop,
+            MouseDefaultCursorShape = CursorShape.PointingHand };
         var rv = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         rv.AddThemeConstantOverride("separation", 1);
         rv.AddChild(_rank);
         rv.AddChild(_zone);
         rankPill.AddChild(rv);
         AddChild(rankPill);
+        // Bấm dòng Chiến Tích để mở/thu bảng như multiboard gốc
+        rankPill.GuiInput += e =>
+        {
+            if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
+            _board.Visible = !_board.Visible;
+            if (_board.Visible && _session != null) _board.Refresh(Rows?.Invoke() ?? Array.Empty<ChienTichRow>(), _session);
+            AcceptEvent();
+        };
+        TooltipService.Attach(rankPill, "[b]Chiến Tích[/b]\nBấm để mở/thu bảng Chiến Tích: cấp, lực chiến, thời gian chơi, hoạt bát của từng người.");
+        AddChild(_board);
 
         // Thẻ thông tin Phụ bản (chỉ hiện khi vào ải)
         _dungeon.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -77,6 +94,8 @@ public partial class ZoneInfoPanel : VBoxContainer
             : s.Entity.Level >= 40 ? "Hiệp Khách"
             : "Tân Thủ";
         _rank.Text = $"Chiến Tích ({rankName})";
+        _session = s;
+        if (_board.Visible) _board.Refresh(Rows?.Invoke() ?? Array.Empty<ChienTichRow>(), s);
         _zone.Text = UiTextFormatter.Zone(s.ZoneId);
 
         if (d == null || d.Completed || d.Failed)
