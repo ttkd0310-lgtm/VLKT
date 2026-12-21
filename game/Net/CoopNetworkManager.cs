@@ -1676,8 +1676,9 @@ public partial class CoopNetworkManager : Node
         {
             foreach (var member in Sessions.Values.Where(p => p.ZoneId == ActiveDungeonZoneId))
             {
-                member.Progression.AddPoint("hoat_bat", activity);
-                if (Content.Sandbox is { } rewards)
+                var hoatBatLines = HoatBatRules.Gain(member.Progression, activity);
+                // Tử Quang Các / Yến Tiệc Long Môn đã rơi Hỏa Diệm qua RollPersonalRewards.
+                if (Content.Sandbox is { } rewards && ActiveDungeon.Def.Id is not ("tu_quang_cac" or "yen_tiec_long_mon"))
                 {
                     var ids=rewards.RollCheckpointRewards(ActiveDungeon.Def.Id,ActiveDungeon.CurrentStageIndex+1,_rng);
                     foreach (var id in ids)
@@ -1707,6 +1708,7 @@ public partial class CoopNetworkManager : Node
                     GD.Print($"[ThaiHu] stage={ActiveDungeon.CurrentStageIndex+1} unit={killedUnitId} {reward}");
                 }
                 SendSystemMsgToPeer(member.PeerId, $"{finishedStageName}: +{activity} Hoạt Bát.");
+                foreach (var line in hoatBatLines.Skip(1)) SendSystemMsgToPeer(member.PeerId, line);
 
             }
             GD.Print($"[Dungeon] {ActiveDungeon.Def.Id} stage={ActiveDungeon.CurrentStageIndex+1} activity={activity}");

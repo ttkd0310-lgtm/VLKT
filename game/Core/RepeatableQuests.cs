@@ -161,8 +161,7 @@ public sealed class RepeatableQuestEnv
 
     public void GiveHoatBat(int amount)
     {
-        Prog.AddPoint("hoat_bat", amount);
-        Say($"Nhận được {amount} điểm hoạt bát");
+        foreach (var line in HoatBatRules.Gain(Prog, amount)) Say(line);
     }
 
     public int CountItem(int jassItem)

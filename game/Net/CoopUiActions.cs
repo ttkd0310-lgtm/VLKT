@@ -197,6 +197,7 @@ public partial class CoopNetworkManager
                 GD.Print($"[Sandbox] brew {a} tier={n} success={made}");
                 break;
             case "shop_slot": msg = ActionExecuteShopSlot(peerId, a, Math.Max(1, n)); break;
+            case "hoat_bat_chest": msg = ActionClaimHoatBatChest(peerId); break;
             case "enhance_stone": msg = ActionEnhanceWithStone(peerId, a); break;
             case "downgrade_equip": msg = ActionDowngradeEquip(peerId, a); break;
             case "combine_stone": msg = ActionCombineStone(peerId, Math.Max(1, n)); break;
@@ -259,7 +260,7 @@ public partial class CoopNetworkManager
             p.DanDienChanKhi, p.KhiHaiCap, p.DanDienRealm, p.ChanKhi, p.KimXaTier, p.KimXa[0], p.KimXa[1], p.KimXa[2],
             p.CompanionTraining.Level, p.CompanionTraining.Active?.Type, p.MatTichTier, p.MatTichLevel, p.TranPhaiBookLevel,
             string.Join(',', p.YeuQuyetSlots), string.Join(',', p.YeuQuyetCaoCap),
-            p.GuildFund, p.TichLuy, p.CongTrang, p.QuanCong, p.SuMonPoints, p.HiepNghia, p.HeroMedals, p.EventPoints, p.MocNhanPoints, p.HoatBat, p.NguSacChiTinh, p.CsPath.ToString(),
+            p.GuildFund, p.TichLuy, p.CongTrang, p.QuanCong, p.SuMonPoints, p.HiepNghia, p.HiepNghiaChiChung, p.ClaimedRewards.Count, p.TotalHoatBat, p.HeroMedals, p.EventPoints, p.MocNhanPoints, p.HoatBat, p.NguSacChiTinh, p.CsPath.ToString(),
             ActiveDungeon?.InstanceId ?? "", ActiveDungeon?.CurrentStageIndex ?? -1, ActiveDungeon?.IsCompleted ?? false,
             ActiveDungeon?.Def.Id ?? "", ActiveDungeon?.Difficulty.ToString() ?? "",
             p.Repeatable.DaTauPoints, p.Repeatable.DaTauSelector, p.Repeatable.DaTauDone, p.Repeatable.DaTauCancels, p.Repeatable.DaTauMilestone,
@@ -374,6 +375,20 @@ public partial class CoopNetworkManager
         s.Entity.CurrentHp = st.MaxHp;
         s.Entity.CurrentMp = st.MaxMp;
         return need ? "Đã hồi đầy Sinh Lực và Nội Lực!" : "Sinh Lực và Nội Lực đã đầy.";
+    }
+
+    /// <summary>rRoop: bấm rương Hoạt Bát trên HUD → nhận mốc kế tiếp (z1c với SE8[Fk]).</summary>
+    public string ActionClaimHoatBatChest(long peerId)
+    {
+        if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
+        if (HoatBatRules.NextMilestone(s.Progression, Content.NpcCatalog) is not { } next)
+            return "Bạn đã nhận tất cả phần thưởng hoạt bát trong trận!";
+        if (!HoatBatRules.CanClaimNext(s.Progression, Content.NpcCatalog))
+            return next.slot.MatchReward!.Points >= HoatBatRules.HighMilestonePoints
+                && Math.Max(s.Progression.TotalHoatBat, s.Progression.HoatBat) < HoatBatRules.HighMilestoneTotal
+                ? "Cần đạt 10000 hoạt bát mới có thể nhận thưởng mốc này!"
+                : "Điểm hoạt bát chưa đủ yêu cầu!";
+        return ActionExecuteShopSlot(peerId, next.slot.Id.ToString(), 1);
     }
 
     public string ActionExecuteShopSlot(long peerId, string slotIdStr, int qty)
@@ -630,7 +645,8 @@ public partial class CoopNetworkManager
                 prog.AddPoint("su_kien", 2);
                 inv.AddItem(EquipmentEnhanceLogic.StoneThienThachId, 1, true);
                 OnAudioEvent?.Invoke("gold");
-                return "Nhận thưởng Tiết Hạ: +2.000 Bạc, +1 Thiên Thạch, +2 Điểm Sự Kiện!";
+                // z1h: Vsl(lk,4,false)
+                return "Nhận thưởng Tiết Hạ: +2.000 Bạc, +1 Thiên Thạch, +2 Điểm Sự Kiện! " + string.Join(". ", HoatBatRules.Gain(prog, 4));
             case 134: return prog.ClaimHeroMedal();
             case 132: // Nhận Thưởng Cửu Tầng Yêu Tháp
                 if (prog.ChuyenSinh < 10) return "Cần tham gia Cửu Tầng Yêu Tháp (CS10+) để nhận thưởng!";

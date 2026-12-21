@@ -48,6 +48,9 @@ public sealed class ProgressionState
     public int MatchKills { get; set; }
     public int MatchMedalsClaimed { get; set; }
     public int HeroMedals { get; set; }
+    /// <summary>wi: Hiệp Nghĩa Chi Chứng — Vsl cộng 10 mỗi khi điểm hoạt bát trong trận vượt thêm một mốc 100.
+    /// Dùng để đổi thưởng ở Hoàn Nhan Y Y (z1i). Khác HiepNghia (cL[6], trần 180000).</summary>
+    public int HiepNghiaChiChung { get; set; }
 
     public void EnterActivityMatch(Guid matchId)
     {
@@ -121,7 +124,12 @@ public sealed class ProgressionState
                 long previous = Math.Max(TotalHoatBat, HoatBat);
                 int gain = Math.Max(0, delta);
                 TotalHoatBat = Math.Min(previous, long.MaxValue - gain) + gain;
+                int hundredsBefore = HoatBat / 100;
                 HoatBat = (int)Math.Clamp((long)HoatBat + delta, 0, int.MaxValue);
+                // S2W: phần dư theo trận, cứ đủ 100 điểm thì wi += 10.
+                int crossed = HoatBat / 100 - hundredsBefore;
+                if (delta > 0 && crossed > 0)
+                    HiepNghiaChiChung = (int)Math.Min(int.MaxValue, (long)HiepNghiaChiChung + (long)crossed * HoatBatRules.ChiChungPer100);
                 break;
             case "moc_nhan": MocNhanPoints = Math.Max(0, MocNhanPoints + delta); break;
             case "su_kien": EventPoints = Math.Max(0, EventPoints + delta); break;
@@ -782,6 +790,16 @@ public sealed class DungeonInstance
             "nhat_pham_duong" when stage >= 2 => Award(6+cs,5,cs),
             // The four wave-only stages precede the boss of the second encounter.
             "luong_son_bac" when stage==1 || stage is >=6 and <=13 => Award(6+cs,9,cs),
+            // zCc(1..7): 6+SL5 mỗi ải, ải 6 thêm 9+SL5.
+            "tu_quang_cac" => Award(6+cs,6,cs),
+            // z1T(S2B): 7 mỗi đợt, đợt 7 thêm 15 (không chặn).
+            "yen_tiec_long_mon" => 7 + (stage == 7 ? 15 : 0),
+            // zKu: 5+SFU mỗi thủ lĩnh, thủ lĩnh cuối (SFh==SF5) thêm 9+SFU.
+            "quang_minh_dinh" => Math.Min(15,5+cs) + (HasNextStage ? 0 : Math.Min(15,9+cs)),
+            // zXf(1..5) từ Dạ Hành Nữ Vương (đèn 2); La Thiên Quỷ Tổ (cS==4) thêm 17. Không chặn 15.
+            "quy_mon_hoi_lang" when stage >= 2 => 10 + (stage == 5 ? 17 : 0),
+            // zK2(2..4): 8 mỗi tầng, Tần Thủy Hoàng (cS==4) thêm 16. zK2(1) là boss Tần Lăng ngoài (TombBossSchedule).
+            "tan_lang" => 8 + (stage == 3 ? 16 : 0),
             _ => 0
         };
     }

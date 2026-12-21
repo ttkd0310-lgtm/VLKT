@@ -27,6 +27,7 @@ public partial class HudRoot : Control
     public SectResourceBar Resources { get; } = new();
     public ExpBar Exp { get; } = new();
     public CurrencyPanel Currency { get; } = new();
+    public HoatBatChest HoatBat { get; } = new();
     public MenuBar Menu { get; } = new();
     public DeathOverlay Death { get; } = new();
 
@@ -79,7 +80,10 @@ public partial class HudRoot : Control
         tcBox.AddThemeConstantOverride("separation", 6);
         Currency.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         Target.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        tcBox.AddChild(Currency); tcBox.AddChild(Target);
+        var currencyRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        currencyRow.AddThemeConstantOverride("separation", 12);
+        currencyRow.AddChild(Currency); currencyRow.AddChild(HoatBat);
+        tcBox.AddChild(currencyRow); tcBox.AddChild(Target);
         topRow.AddChild(tcBox);
 
         topRow.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
@@ -147,6 +151,7 @@ public partial class HudRoot : Control
         Actions.OpenAutoWindow = () => _main.Ui.Windows.Toggle("autoplay");
         Actions.LayoutChanged = () => Actions.Layout.Save(_hotbarPath);
         Quests.OnClicked = () => OnMenu?.Invoke("quests");
+        HoatBat.Claim = () => _main.Net.DoUiAction("hoat_bat_chest");
         Quests.PlayerPos = () => _main.ActorInfos.Get(_main.LocalPeerKey) is { } me ? new Vector2(me.X, me.Z) : null;
         Map.QuestTargets = () => Quests.TargetPoints;
 
@@ -228,6 +233,7 @@ public partial class HudRoot : Control
         Resources.Refresh(s);
         Exp.Refresh(s);
         Currency.Refresh(s);
+        HoatBat.Refresh(s, _main.Content);
         if (s.Entity.Level > _lastLevel)
             ToastService.Show($"Lên cấp {s.Entity.Level}!", ToastKind.Good, 3.5);
         _lastLevel = s.Entity.Level;
