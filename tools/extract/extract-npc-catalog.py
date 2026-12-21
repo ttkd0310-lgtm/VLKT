@@ -355,18 +355,18 @@ def choose_icon_for_slot(slot_id: int, title: str, slot_type: str, action_kind: 
     return 'icons/items/mat_tay_tam_1.png'
 
 
+def xa_phu_free_tooltip(t: str) -> str:
+    """Xa Phu miễn phí: bỏ dòng giá / phụ phí chuyển sinh / 'không tốn phí', ghi 'Miễn phí'."""
+    t = re.sub(r'^\[color=#7fff00\]Giá:\[/color\][^\n]*\n', '', t)
+    t = re.sub(r'^\[color=#add8e6\]\[ Mỗi cấp chuyển sinh[^\n]*\n', '', t)
+    t = re.sub(r'\n*\[color=#ff0000\][^\n]*không tốn phí[^\n]*\[/color\]', '', t)
+    return '[color=#7fff00]Miễn phí[/color]\n\n' + t.lstrip('\n')
+
+
+# Xa Phu: đích thật lấy theo slot id trong game/Core/XaPhuTeleport.cs (JASS zbb + rect bb/bx/b0/LW);
+# targetId chỉ là zone hiển thị, giống Hồi Thành Phù: Biện Kinh = bien_kinh, nơi khác = toan_map.
 TELEPORT_ZONE_BY_TITLE = [
     ('biện kinh', 'bien_kinh'),
-    ('thiếu lâm', 'thieu_lam_son'),
-    ('ngoại ô', 'ngoai_o_bien_kinh'),
-    ('đại lý', 'bien_kinh'),
-    ('phượng tường', 'bien_kinh'),
-    ('dương môn', 'ngoai_o_bien_kinh'),
-    ('nga my', 'thieu_lam_son'),
-    ('võ đang', 'thieu_lam_son'),
-    ('đường môn', 'ngoai_o_bien_kinh'),
-    ('cái bang', 'ngoai_o_bien_kinh'),
-    ('ngũ độc', 'ngoai_o_bien_kinh'),
 ]
 
 DUNGEON_BY_TITLE = [
@@ -407,7 +407,7 @@ def classify_slot_action(slot_id: int, title: str, clean_ut: str, req: dict[str,
         for kw, zid in TELEPORT_ZONE_BY_TITLE:
             if kw in low:
                 return 'teleport', zid
-        return 'teleport', 'bien_kinh'
+        return 'teleport', 'toan_map'
     if 'khiêu chiến ' in low or 'báo danh ' in low or low.startswith('vào ') or 'giảm cấp độ ' in low:
         for kw, did in DUNGEON_BY_TITLE:
             if kw in low:
@@ -827,6 +827,8 @@ def main() -> None:
                 'qty': mat['qty'],
             })
 
+        if action_kind == 'teleport':
+            bb_ut = xa_phu_free_tooltip(bb_ut)
         shop_slots[str(sid)] = {
             'id': sid,
             'title': title,
@@ -838,7 +840,7 @@ def main() -> None:
             'outputItemId': output_item_id,
             'outputItemIdType': output_item_id_type,
             'priceGold': req['priceGold'],
-            'priceSilver': req['priceSilver'],
+            'priceSilver': 0 if action_kind == 'teleport' else req['priceSilver'],  # Xa Phu miễn phí
             'pointType': req['pointType'],
             'pointCost': req['pointCost'],
             'reqLevel': req['reqLevel'],

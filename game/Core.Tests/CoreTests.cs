@@ -74,6 +74,26 @@ public class CoreTests
     }
 
     [Fact]
+    public void PotentialCommands_CapEachStatAtHalfOfEarned()
+    {
+        // Map gốc zz1: cấp 10 = 40 điểm (qJ), trần mỗi thuộc tính 20 (qt).
+        var pot = new PotentialStats { UnspentPoints = 40 };
+        Assert.Equal(20, pot.PerStatCap);
+        Assert.True(pot.TryAllocate("-sm", 30, out _));   // cắt còn 20
+        Assert.Equal(20, pot.SucManh);
+        Assert.Equal(20, pot.UnspentPoints);
+        Assert.False(pot.TryAllocate("sm", 1, out _));    // đã chạm trần
+        Assert.True(pot.TryAllocate("-gc", 20, out _));
+        Assert.Equal(0, pot.UnspentPoints);
+        pot.UnspentPoints += 4;                            // lên cấp: +4 điểm, trần +2
+        Assert.Equal(22, pot.PerStatCap);
+        Assert.True(pot.TryAllocate("-sm", 4, out _));
+        Assert.Equal(22, pot.SucManh);
+        Assert.Equal(2, pot.UnspentPoints);
+        Assert.False(pot.TryAllocate("-xx", 1, out _));
+    }
+
+    [Fact]
     public void SkillLearning_EnforcesPrereqs_And_TranPhaiCS4()
     {
         var hero = new CombatEntity { Id = "p1", IsPlayer = true, SkillPoints = 10, ChuyenSinh = 0 };

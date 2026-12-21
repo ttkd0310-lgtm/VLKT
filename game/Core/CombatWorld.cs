@@ -180,6 +180,7 @@ public sealed partial class CombatWorld
         _tickEntities.Clear();
         _tickEntities.AddRange(AllEntities());
         BossRageRules.ApplyAura(_tickEntities);
+        MobEliteRules.ApplyAura(_tickEntities);
         SkillAuraRules.Apply(_tickEntities);
         _tickEntities.Clear();
         TickForms(dt);

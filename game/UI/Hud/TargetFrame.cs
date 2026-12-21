@@ -1,4 +1,5 @@
 using Godot;
+using VLKT.Core;
 using VLKT.Presentation;
 
 namespace VLKT.UI;
@@ -34,17 +35,18 @@ public partial class TargetFrame : PanelContainer
         if (a == null || a.Kind == "L") { Visible = false; _shownKey = ""; return; }
         Visible = true;
         bool boss = a.Kind == "M" && a.IsBoss;
+        bool elite = a.Kind == "M" && !boss && MobEliteRules.IsEliteName(a.Name);
         CustomMinimumSize = new Vector2(boss ? 640 : 380, 0);
         _hp.CustomMinimumSize = new Vector2(0, boss ? 28 : 18);
         _hp.FontSize = boss ? VlktTheme.FontBody : VlktTheme.FontSmall;
         _hp.Fill = boss ? HealthBarPainter.BossRed : (a.Kind == "M" ? HealthBarPainter.EnemyRed : HealthBarPainter.FriendGreen);
-        _hp.Frame = boss ? HealthBarPainter.BossFrame : null;
+        _hp.Frame = boss ? HealthBarPainter.BossFrame : elite ? HealthBarPainter.EliteFrame : null;
         _hp.Ticks = boss ? 10 : a.Kind == "M" ? 4 : 0;   // vạch chia giúp ước lượng % máu nhanh
         _name.AddThemeFontSizeOverride("font_size", boss ? VlktTheme.FontHeader : VlktTheme.FontBody);
-        _name.AddThemeColorOverride("font_color", boss ? UiColors.Accent : UiColors.Text);
+        _name.AddThemeColorOverride("font_color", boss ? UiColors.Accent : elite ? VLKT.Presentation.EliteLook.NameColor : UiColors.Text);
         string cs = a.ChuyenSinh > 0 ? $"CS{a.ChuyenSinh} " : "";
         _name.Text = a.Kind == "M" ? $"{a.Name}  ({cs}Lv.{a.Level})" : a.Name;
-        _tag.Text = a.Kind switch { "M" => boss ? "Thủ lĩnh" : "Quái", "P" => "Người chơi", "C" => "Đồng hành", _ => "" };
+        _tag.Text = a.Kind switch { "M" => boss ? "Thủ lĩnh" : elite ? "Tinh Anh" : "Quái", "P" => "Người chơi", "C" => "Đồng hành", _ => "" };
         _hp.Set(a.Hp, a.MaxHp);
         // Đổi mục tiêu: hiện ngay máu của mục tiêu mới, không chạy vệt sát thương từ mục tiêu cũ
         if (_shownKey != selectedKey) { _shownKey = selectedKey; _hp.Snap(); }

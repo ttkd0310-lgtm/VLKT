@@ -7,7 +7,7 @@ public static class ChatCommandHelp
     {
         ("/help", "Hiện danh sách lệnh này.", ""),
         ("/vip <tên> <cấp 0-11>", "Chủ phòng cấp VIP cho nhân vật (mở danh hiệu VIP 33-39, 45).", "/vip TieuLong 6"),
-        ("-sm | -nc | -tp | -gc <số>", "Cộng điểm tiềm năng vào Sức Mạnh, Nội Công, Thân Pháp, Gân Cốt.", "-sm 10"),
+        ("-sm | -nc | -tp | -gc <số|max>", "Cộng điểm tiềm năng vào Sức Mạnh, Nội Công, Thân Pháp, Gân Cốt. Mỗi thuộc tính tối đa một nửa tổng điểm tiềm năng (mỗi cấp +2).", "-sm 10"),
         ("-save", "Lưu nhân vật ngay lên máy chủ.", "-save"),
         ("-phai <phái> [nhánh]", "Đổi phái nhanh (chỉ ở chế độ Test).", "-phai nga_my phat_gia"),
         ("/test <phái> [nhánh]", "Bật chế độ Test cho một phái và tạo bù nhìn tập đánh.", "/test thieu_lam tuc_gia"),

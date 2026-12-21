@@ -90,24 +90,67 @@ public sealed class PotentialStats
     public int GanCot { get; set; }
     public int UnspentPoints { get; set; }
 
+    /// <summary>Tổng điểm tiềm năng đã nhận (map gốc: qJ + S84 — cấp, chuyển sinh, Bánh Ít Bát Bảo, Hóa Cảnh).</summary>
+    public int TotalEarned => UnspentPoints + SucManh + NoiCong + ThanPhap + GanCot;
+
+    /// <summary>
+    /// Trần điểm cộng vào mỗi thuộc tính (map gốc qt). Mọi nguồn trong JASS đều cộng trần bằng nửa số điểm cho
+    /// (cấp +4/+2, chuyển sinh +240/+120, Bánh Ít +40/+20, Hóa Cảnh +130/+65; bắt đầu cấp 1 là 4/2),
+    /// nên trần = nửa tổng điểm đã nhận. Chỉ giới hạn điểm tự cộng, không tính điểm sẵn / trang bị / buff.
+    /// </summary>
+    public int PerStatCap => TotalEarned / 2;
+
+    /// <summary>Chuẩn hóa mã lệnh ("-sm", "SM"...) về "sm"/"nc"/"tp"/"gc"; null nếu không phải mã tiềm năng.</summary>
+    public static string? NormalizeCode(string statCode)
+    {
+        string c = (statCode ?? "").Trim().TrimStart('-').ToLowerInvariant();
+        return c is "sm" or "nc" or "tp" or "gc" ? c : null;
+    }
+
+    public int Allocated(string statCode) => NormalizeCode(statCode) switch
+    {
+        "sm" => SucManh, "nc" => NoiCong, "tp" => ThanPhap, "gc" => GanCot, _ => 0
+    };
+
+    /// <summary>Số điểm còn cộng được vào thuộc tính này trước khi chạm trần.</summary>
+    public int RoomFor(string statCode) => Math.Max(0, PerStatCap - Allocated(statCode));
+
+    private static string NameOf(string code) => code switch
+    {
+        "sm" => "Sức Mạnh", "nc" => "Nội Công", "tp" => "Thân Pháp", _ => "Gân Cốt"
+    };
+
     /// <summary>
     /// Allocate points with VLKT chat command (-sm, -nc, -tp, -gc) or Character UI (B).
+    /// Như map gốc zzX/zz1: cần đủ điểm chưa cộng; số cộng bị cắt ở trần mỗi thuộc tính (qt − đã cộng).
     /// </summary>
     public bool TryAllocate(string statCode, int amount, out string message)
     {
+        string? code = NormalizeCode(statCode);
+        if (code == null) { message = $"Mã tiềm năng không hợp lệ: {statCode}"; return false; }
+        if (UnspentPoints <= 0) { message = "Không còn điểm tiềm năng."; return false; }
         if (amount <= 0) { message = "Số điểm phải lớn hơn 0."; return false; }
         if (amount > UnspentPoints) { message = $"Không đủ tiềm năng (còn {UnspentPoints})."; return false; }
 
-        switch (statCode.ToLowerInvariant())
+        int cap = PerStatCap;
+        int room = RoomFor(code);
+        if (room <= 0)
         {
-            case "sm": case "-sm": SucManh += amount; break;
-            case "nc": case "-nc": NoiCong += amount; break;
-            case "tp": case "-tp": ThanPhap += amount; break;
-            case "gc": case "-gc": GanCot += amount; break;
-            default: message = $"Mã tiềm năng không hợp lệ: {statCode}"; return false;
+            message = $"{NameOf(code)} đã đạt giới hạn {cap} điểm (mỗi thuộc tính tối đa một nửa tổng điểm tiềm năng, mỗi cấp +2).";
+            return false;
         }
-        UnspentPoints -= amount;
-        message = $"Đã cộng {amount} điểm vào {statCode.ToUpperInvariant()} (còn {UnspentPoints}).";
+        int applied = Math.Min(amount, room);
+        switch (code)
+        {
+            case "sm": SucManh += applied; break;
+            case "nc": NoiCong += applied; break;
+            case "tp": ThanPhap += applied; break;
+            default: GanCot += applied; break;
+        }
+        UnspentPoints -= applied;
+        message = applied < amount
+            ? $"Chỉ cộng được {applied} điểm vào {NameOf(code)} vì đã chạm giới hạn {cap} điểm (còn {UnspentPoints})."
+            : $"Tiềm Năng: còn {UnspentPoints} (đã cộng {applied} vào {NameOf(code)}).";
         return true;
     }
 }

@@ -350,7 +350,7 @@ public partial class CoopNetworkManager
         if (!Content.Items.TryGetValue(itemId, out var item)) return "Không tìm thấy vật phẩm.";
         if (qty <= 0 || qty > Inventory.MaxPurchaseBatch) return "Số lượng mua không hợp lệ.";
         long total = (long)item.BuyPriceSilver * qty;
-        if (s.Inventory.Silver < total) return $"Không đủ bạc (cần {UiTextFormatter.Number(total)}).";
+        if (!s.Inventory.CanAffordSilver(total)) return $"Không đủ ngân lượng (cần {UiTextFormatter.Number(total)} bạc, tính cả vàng).";
         bool stackable = item.Slot == EquipSlot.None;
         int bought = 0;
         for (int i = 0; i < qty; i++)
@@ -361,7 +361,7 @@ public partial class CoopNetworkManager
         }
         if (bought == 0) return "Không thể thêm vào chồng vật phẩm.";
         long paid = (long)item.BuyPriceSilver * bought;
-        s.Inventory.Silver -= paid;
+        s.Inventory.TrySpendSilver(paid);
         OnAudioEvent?.Invoke("gold");
         return $"Đã mua {item.Name} x{bought} (-{UiTextFormatter.Number(paid)} bạc).";
     }
@@ -419,11 +419,10 @@ public partial class CoopNetworkManager
         {
             case "teleport":
             {
+                // Xa Phu: miễn phí, đặt đúng rect đích của JASS zbb (khu môn phái / cổng thành).
+                if (XaPhuTeleport.ForSlot(slot.Id) is { } dest)
+                    return ActionXaPhuTeleport(s, dest);
                 string zoneId = string.IsNullOrEmpty(slot.TargetId) ? "bien_kinh" : slot.TargetId;
-                int fee = slot.PriceSilver > 0 ? slot.PriceSilver + 400 * s.Progression.ChuyenSinh : 0;
-                if (fee > 0 && s.Inventory.Silver < fee)
-                    return $"Không đủ bạc để dịch chuyển (cần {UiTextFormatter.Number(fee)} bạc).";
-                if (fee > 0) s.Inventory.Silver -= fee;
                 return ActionTeleport(peerId, zoneId);
             }
             case "dungeon_challenge":
@@ -663,6 +662,25 @@ public partial class CoopNetworkManager
         return $"Đã tới {UiTextFormatter.Zone(zone.Id)}.";
     }
 
+    private string ActionXaPhuTeleport(PlayerSession s, XaPhuTeleport.Destination dest)
+    {
+        // JASS zbb nhớ cổng Biện Kinh / Phượng Tường nơi người chơi lên xe để lúc quay về đặt đúng cổng đó.
+        int bk = XaPhuTeleport.GateAt(XaPhuTeleport.BienKinhGates, s.Entity.X, s.Entity.Z);
+        int pt = XaPhuTeleport.GateAt(XaPhuTeleport.PhuongTuongGates, s.Entity.X, s.Entity.Z);
+        int remembered = dest.GateGroup switch
+        {
+            XaPhuTeleport.BienKinhGates => s.XaPhuBienKinhGate,
+            XaPhuTeleport.PhuongTuongGates => s.XaPhuPhuongTuongGate,
+            _ => 0
+        };
+        var (x, z) = XaPhuTeleport.PickPoint(dest, remembered, Random.Shared);
+        if (bk > 0) s.XaPhuBienKinhGate = bk;
+        if (pt > 0) s.XaPhuPhuongTuongGate = pt;
+        MoveSessionTo(s, dest.ZoneId, x, z, dest.Name);
+        ClearEmptyDungeon();
+        return $"Xa Phu đã đưa bạn tới {dest.Name}.";
+    }
+
     private void ClearEmptyDungeon()
     {
         if (ActiveDungeon != null && !Sessions.Values.Any(p => p.ZoneId == ActiveDungeonZoneId))
@@ -734,7 +752,12 @@ public partial class CoopNetworkManager
             if (dto == null) return;
             var save = JsonSerializer.Deserialize<CharacterSaveData>(dto.SaveJson);
             if (save == null) return;
+            var previous = _mirrorSession;
             _mirrorSession = BuildMirrorSession(save, dto);
+            // Cấu hình Auto của client chỉ sống ở phía client (lưu file cục bộ), host không gửi về.
+            // Giữ lại khi dựng lại bản sao, nếu không mỗi lần host đẩy trạng thái Auto lại về "Tắt".
+            if (previous != null && previous.PlayerId == _mirrorSession.PlayerId)
+                _mirrorSession.AutoPlay = previous.AutoPlay;
             if (_lastLiveSelf != null) LiveSelfSync.Apply(_mirrorSession.Entity, _lastLiveSelf);
             _mirrorDungeon = dto.Dungeon;
             OnPlayerStateChanged?.Invoke();

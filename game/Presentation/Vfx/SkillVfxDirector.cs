@@ -185,7 +185,6 @@ public partial class SkillVfxDirector : Node3D
             case "MultiWaveAoE": Place(VfxProcedural.Ring(tint, radius, Math.Max(1.5f, (float)((eff?.Waves ?? 1) * (eff?.WaveInterval ?? 0)))), target, 1f, 4f); break;
             case "LinearProjectile": Launch(skill, origin, target, tint); break;
             case "LineWave": Place(VfxProcedural.Slash(tint, (float)(eff?.Length ?? 8) * 0.5f, 0.5f), origin, 1f, 0.7f, dir); break;
-            case "DashTrail": if (c.DashJumpHeight <= 0) DashTrail(origin, Ground(c.DashEx, c.DashEz), tint); break;
             case "PoisonCloud": Place(VfxProcedural.Ring(tint, radius, 2f), target, 1f, 2.5f); break;
             case "TranPhaiUltimate": Ultimate(c, origin, tint, radius); break;
         }
@@ -295,11 +294,8 @@ public partial class SkillVfxDirector : Node3D
                 {
                     var tint = VfxModelLibrary.TintFor(s.Vfx.Element);
                     var node = string.IsNullOrEmpty(s.Vfx.BuffModel) ? null : _lib.Spawn(s.Vfx.BuffModel, tint);
-                    if (node == null)
-                    {
-                        AttachTimed(actor, VfxProcedural.Ring(tint, 1.4f, 1.5f), (float)Math.Min(b.Duration, 8), 1.4f);
-                        return;
-                    }
+                    // Map gốc không gắn model buff cho các chiêu này (sources.vfx: "không có model riêng") → không vẽ gì thay thế.
+                    if (node == null) return;
                     string key = b.EntityId + "|" + b.BuffId;
                     if (_buffArt.Remove(key, out var old) && IsInstanceValid(old)) old.QueueFree(); // bộ đếm giờ cũ vẫn tự trừ _active
                     _buffArt[key] = node;
@@ -352,12 +348,6 @@ public partial class SkillVfxDirector : Node3D
         tw.TweenProperty(node, "global_position", to + Vector3.Up, dur);
         tw.TweenCallback(Callable.From(() => Release(node)));
         SpawnedTotal++;
-    }
-
-    private void DashTrail(Vector3 a, Vector3 b, Color tint)
-    {
-        Place(VfxProcedural.Ring(tint with { A = 0.35f }, 0.9f, 0.28f), a, 1f, 0.32f);
-        Place(VfxProcedural.Ring(tint with { A = 0.35f }, 0.9f, 0.28f), b, 1f, 0.36f);
     }
 
     /// <summary>Dựng một model gốc tại vị trí cho trước để đối chiếu hình ảnh (chế độ kiểm thử).</summary>

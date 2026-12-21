@@ -1,0 +1,26 @@
+VO LAM KY TRUYEN - BAN CHOI THU (Windows 64-bit)
+=================================================
+
+CAI DAT & TU DONG CAP NHAT
+- Chay "Choi game.bat" de mo game.
+- Moi lan mo, launcher se tu kiem tra phien ban moi tren GitHub Releases va chi tai dung cac file thay doi (thuong chi vai MB), sau do tu mo game.
+- Thu muc saves\ (nhan vat da luu) va data\raw\ duoc giu nguyen khi cap nhat.
+- Neu khong co mang, launcher van tu dong mo ban game hien tai.
+- Khong tach file exe ra rieng: game can thu muc data\raw va game\Content ben canh.
+- Neu Windows SmartScreen chan: bam "More info" -> "Run anyway".
+
+CHOI CO-OP QUA RADMIN VPN (toi da 4 nguoi)
+1. Ca hai cai Radmin VPN (radmin-vpn.com), cung vao chung mot network
+   (mot nguoi Create Network, nguoi kia Join Network voi ten + mat khau do).
+2. Ca hai mo "Choi game.bat" de tu dong cap nhat len CUNG mot phien ban moi nhat.
+3. Nguoi lam chu phong: vao game -> tao phong Co-op.
+   Man hinh se hien IP Radmin dang 26.x.x.x -> bam "Sao chep" va gui cho ban.
+   Lan dau Windows hoi tuong lua: tick CA "Private" va "Public" roi bam Allow.
+4. Nguoi vao: chon "Vao phong ban be", dan IP 26.x.x.x do vao.
+5. Game dung cong UDP 7777.
+
+NEU KHONG VAO DUOC PHONG
+- Kiem tra trong Radmin hai may "ping" thay nhau (chuot phai ten ban -> Ping).
+- Tuong lua: Windows Security -> Firewall -> "Allow an app through firewall"
+  -> tim VoLamKyTruyen, tick ca Private va Public (may CHU PHONG la quan trong nhat).
+- Chu phong chi nen mo 1 cua so game (cong 7777 phai trong).

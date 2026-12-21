@@ -144,7 +144,7 @@ public static class AutoRotationRules
         AutoPlayState state,
         AutoEntityInfo? target,
         out string warningKey,
-        out string warningMsg)
+        out string warningMsg, bool custom = false)
     {
         warningKey = "";
         warningMsg = "";
@@ -172,7 +172,7 @@ public static class AutoRotationRules
             }
             else if (role == AutoSkillRole.ReserveBurst)
             {
-                burstSkills.Add(sk);
+                if (!custom || !config.Combo.Contains(sk.Id)) burstSkills.Add(sk);
                 string bid = AutoSkillClassifier.PrimaryBuffId(sk);
                 if (!string.IsNullOrEmpty(bid) && self.HasBuff(bid)) anyBurstActive = true;
             }

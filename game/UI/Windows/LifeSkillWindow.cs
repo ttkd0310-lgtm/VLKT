@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Godot;
 using VLKT.Core;
@@ -64,7 +65,17 @@ public partial class LifeSkillWindow : GameWindow
         }),
     };
 
+    /// <summary>5 nghề thu thập (JASS m3[1..5]) ứng với ô nghề trong bảng.</summary>
+    private static readonly Dictionary<string, string> GatherSkillOf = new()
+    {
+        ["khai_khoang"] = "Eitn", ["chat_go"] = "KW7k", ["to_lua"] = "Hz6S", ["san_ban"] = "D2NK", ["hai_thuoc"] = "KjFc",
+    };
+
     private readonly MainController _main;
+    private PanelContainer _recipeCard = null!, _detailCard = null!, _gatherCard = null!;
+    private Label _gatherHeader = null!, _gatherHint = null!;
+    private VBoxContainer _gatherRows = null!;
+    private Dictionary<string, GatherNodes.Node>? _nodeByRegion;
     private readonly List<ItemSlot> _profSlots = new();
     private ItemSlot[] _recipeSlots = null!;
     private Label _profHeader = null!;
@@ -80,7 +91,7 @@ public partial class LifeSkillWindow : GameWindow
     {
         _main = main;
         WindowId = "lifeskill"; WindowTitle = "Kỹ Năng Sống"; HotkeyHint = "O";
-        HelpText = "Chọn 1 trong 10 nghề bên trái (2×5), chọn công thức ở lưới bên phải (3×4) để xem nguyên liệu và chế tạo.";
+        HelpText = "Nghề thu thập (Khai Khoáng, Chặt Gỗ, Tơ Lụa, Thuộc Da, Hái Thuốc): tới điểm thu thập ngoài dã ngoại (ô vuông màu trên bản đồ nhỏ), bấm vào để lấy nguyên liệu và lên cấp. Điểm thu thập không mất sau khi lấy. Nguyên liệu dùng ở Tiến Cấp (U) → Rèn / Chế thuốc.";
         SetContentSize(new Vector2(560, 470));
     }
 
@@ -118,7 +129,7 @@ public partial class LifeSkillWindow : GameWindow
         var rightV = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         rightV.AddThemeConstantOverride("separation", 8);
 
-        var recipeCard = new PanelContainer { ThemeTypeVariation = "InsetPanel" };
+        var recipeCard = _recipeCard = new PanelContainer { ThemeTypeVariation = "InsetPanel" };
         var rv = new VBoxContainer();
         rv.AddThemeConstantOverride("separation", 6);
         _profHeader = ScreenKit.Text("", VlktTheme.FontBody, UiColors.GoldBright, true);
@@ -138,7 +149,7 @@ public partial class LifeSkillWindow : GameWindow
         rightV.AddChild(recipeCard);
 
         // Khung chi tiết công thức & nút Chế tạo
-        var detailCard = new PanelContainer { ThemeTypeVariation = "InsetPanel", SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        var detailCard = _detailCard = new PanelContainer { ThemeTypeVariation = "InsetPanel", SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         var dv = new VBoxContainer();
         dv.AddThemeConstantOverride("separation", 6);
         var dHead = new HBoxContainer();
@@ -159,6 +170,23 @@ public partial class LifeSkillWindow : GameWindow
         detailCard.AddChild(dv);
         rightV.AddChild(detailCard);
 
+        // Khung nghề thu thập: cấp, độ thành thục, nguyên liệu đang có và chỗ thu thập từng cấp
+        _gatherCard = new PanelContainer { ThemeTypeVariation = "InsetPanel", SizeFlagsVertical = Control.SizeFlags.ExpandFill, Visible = false };
+        var gv = new VBoxContainer();
+        gv.AddThemeConstantOverride("separation", 6);
+        _gatherHeader = ScreenKit.Text("", VlktTheme.FontBody, UiColors.GoldBright, true);
+        _gatherHint = ScreenKit.Text("", VlktTheme.FontSmall, UiColors.TextDim, false);
+        _gatherHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _gatherRows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _gatherRows.AddThemeConstantOverride("separation", 4);
+        scroll.AddChild(_gatherRows);
+        gv.AddChild(_gatherHeader);
+        gv.AddChild(_gatherHint);
+        gv.AddChild(scroll);
+        _gatherCard.AddChild(gv);
+        rightV.AddChild(_gatherCard);
+
         split.AddChild(rightV);
     }
 
@@ -171,6 +199,15 @@ public partial class LifeSkillWindow : GameWindow
 
         for (int i = 0; i < _profSlots.Count; i++)
             _profSlots[i].SetSelected(i == _selectedProf);
+
+        bool gather = GatherSkillOf.TryGetValue(prof.Id, out var gatherSkill);
+        _recipeCard.Visible = _detailCard.Visible = !gather;
+        _gatherCard.Visible = gather;
+        if (gather)
+        {
+            RefreshGather(s, gatherSkill!);
+            return;
+        }
 
         for (int i = 0; i < _recipeSlots.Length; i++)
         {
@@ -196,8 +233,7 @@ public partial class LifeSkillWindow : GameWindow
         if (_selectedRecipe < prof.Recipes.Length)
         {
             var rec = prof.Recipes[_selectedRecipe];
-            long silver = s?.Inventory.Silver ?? 0;
-            bool enoughSilver = silver >= rec.SilverCost;
+            bool enoughSilver = s?.Inventory.CanAffordSilver(rec.SilverCost) ?? false;
             _detailIcon.Texture = UiAssets.Load(rec.IconPath);
             _detailTitle.Text = $"{rec.Name}  (Thành công {rec.SuccessPct}%)";
             _detailDesc.Text = rec.Desc;
@@ -209,9 +245,57 @@ public partial class LifeSkillWindow : GameWindow
 
     private void OnCraft()
     {
-        var prof = Professions[_selectedProf];
-        if (_selectedRecipe >= prof.Recipes.Length) return;
-        var rec = prof.Recipes[_selectedRecipe];
-        ToastService.Show($"Cần thu thập {rec.MatName} x{rec.MatCount} tại dã ngoại để chế tạo {rec.Name}.", ToastKind.Info, 4);
+        ToastService.Show("Chế tạo bằng nguyên liệu thu thập ở Tiến Cấp (U) → Rèn / Chế thuốc.", ToastKind.Info, 4);
+        _main.Ui.Windows.Open("progression");
+    }
+
+    private void RefreshGather(VLKT.Net.PlayerSession? s, string skillKey)
+    {
+        foreach (var c in _gatherRows.GetChildren()) { _gatherRows.RemoveChild(c); c.QueueFree(); }
+        var skill = GatherNodes.Skills[GatherNodes.SkillIndex(skillKey)];
+        if (s == null) return;
+        var p = s.Progression;
+        int level = GatherNodes.Level(p, skillKey);
+        int exp = GatherNodes.Experience(p, skillKey);
+        _profHeader.Text = $"{skill.ProfessionName}  ·  Cấp {level}/10";
+        _gatherHeader.Text = level >= 10
+            ? $"{skill.ProfessionName} cấp {level} (tối đa)"
+            : $"{skill.ProfessionName} cấp {level}  ·  Thành thục {exp}/{GatherNodes.Threshold(level)}";
+        _gatherHint.Text = $"Bấm vào {skill.NodeName} ngoài dã ngoại (ô vuông màu trên bản đồ nhỏ) để thu thập {GatherNodes.ChannelSeconds:0.#} giây. " +
+                           "Mỗi lần được 1–3 nguyên liệu, thành thục tăng cấp×2×số lượng. Điểm thu thập không mất, lấy bao nhiêu lần cũng được.";
+        var nodes = _nodeByRegion ??= BuildNodeIndex();
+        var sandbox = _main.Content.Sandbox;
+        foreach (var region in GatherNodes.Regions.Where(r => r.Skill.Key == skillKey))
+        {
+            int tier = region.Tier;
+            bool ok = level >= tier;
+            string mat = sandbox?.MaterialName(skillKey, tier) ?? $"Nguyên liệu cấp {tier}";
+            int have = p.CraftResources.GetValueOrDefault($"{skillKey}:{tier}");
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 6);
+            var label = ScreenKit.Text($"Cấp {tier}  ·  {mat}  ·  Có {have}", VlktTheme.FontSmall, ok ? UiColors.Text : UiColors.TextDim, false);
+            label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            row.AddChild(label);
+            var go = ScreenKit.Small("Đi tới", () =>
+            {
+                if (nodes.TryGetValue($"{skillKey}:{tier}", out var node))
+                {
+                    _main.Net.SendMoveOrder((float)node.X, (float)node.Z);
+                    ToastService.Show($"Đang đi tới {skill.NodeName} cấp {tier}.", ToastKind.Info, 3);
+                }
+            }, 80);
+            TooltipService.Attach(go, ok ? $"Đi tới điểm {skill.NodeName} cấp {tier}." : $"Cần {skill.ProfessionName} cấp {tier} mới thu thập được (vẫn có thể đi tới xem).");
+            row.AddChild(go);
+            _gatherRows.AddChild(row);
+        }
+    }
+
+    private Dictionary<string, GatherNodes.Node> BuildNodeIndex()
+    {
+        var pathing = _main.Net.Pathing;
+        var index = new Dictionary<string, GatherNodes.Node>();
+        foreach (var node in GatherNodes.Layout(pathing == null ? null : (x, z) => pathing.IsWalkable(x, z)))
+            index.TryAdd($"{node.Region.Skill.Key}:{node.Region.Tier}", node);
+        return index;
     }
 }

@@ -200,10 +200,13 @@ public partial class CharacterWindow : GameWindow
         int unspent = e.Potentials.UnspentPoints;
         int left = unspent - PendingTotal;
         _potBox.AddChild(ScreenKit.Text($"Điểm tiềm năng còn lại: {left}", VlktTheme.FontBody, left > 0 ? UiColors.Good : UiColors.TextDim, true));
+        int cap = e.Potentials.PerStatCap;
+        _potBox.AddChild(ScreenKit.Text($"Giới hạn cộng mỗi thuộc tính: {cap} (một nửa tổng điểm, mỗi cấp +2)", VlktTheme.FontTiny, UiColors.TextDim, false));
         foreach (var (code, name, desc) in Potentials)
         {
             int cur = (e.IsPlayer ? JassCombatCurves.StartingPotential : 0) + code switch { "-sm" => e.Potentials.SucManh, "-nc" => e.Potentials.NoiCong, "-tp" => e.Potentials.ThanPhap, _ => e.Potentials.GanCot };
             int add = _pending.GetValueOrDefault(code, 0);
+            int room = e.Potentials.RoomFor(code) - add;
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 6);
             var lbl = ScreenKit.Text(name, VlktTheme.FontBody, UiColors.Text, false);
@@ -214,7 +217,7 @@ public partial class CharacterWindow : GameWindow
             var sp = new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }; row.AddChild(sp);
             foreach (int n in new[] { 1, 5, 10 })
             {
-                var b = new Button { Text = $"+{n}", Disabled = left < n, FocusMode = Control.FocusModeEnum.None };
+                var b = new Button { Text = $"+{n}", Disabled = left < n || room < n, FocusMode = Control.FocusModeEnum.None };
                 string c = code; int amount = n;
                 b.Pressed += () => { _pending[c] = _pending.GetValueOrDefault(c, 0) + amount; Refresh(); };
                 row.AddChild(b);

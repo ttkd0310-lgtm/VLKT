@@ -224,7 +224,7 @@ public partial class HudRoot : Control
         Zone.Refresh(s, _main.Net.LocalDungeonState);
         if (Quests.Guide == null && _main.World.WorldSpawns != null) Quests.Guide = new StoryQuestGuide(_main.Content, _main.World.WorldSpawns);
         Quests.Refresh(s, _main.Content);
-        Actions.Refresh(s, _main.Content, actors, local, _main.SelectedEntityId);
+        Actions.Refresh(s, _main.Content, actors, local, _main.SelectedEntityId, _main.AutoPlay.State.Sequence.BossActive);
         Resources.Refresh(s);
         Exp.Refresh(s);
         Currency.Refresh(s);

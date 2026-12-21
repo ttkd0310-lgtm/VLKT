@@ -12,7 +12,7 @@ public partial class CoopNetworkManager
     private bool CanSeeLoot(PlayerSession player, GroundLoot loot)
     {
         if (loot.OwnerPeerId != 0 && loot.OwnerPeerId != player.PeerId) return false;
-        return loot.IsResourceChest
+        return loot.IsResourceChest || loot.IsGatherNode
             ? player.ZoneId != ActiveDungeonZoneId : ZoneSpace.Same(player.ZoneId, loot.ZoneId);
     }
 
@@ -50,17 +50,18 @@ public partial class CoopNetworkManager
     private bool TickChest(PlayerSession player,double delta)
     {
         if (player.OpeningChest == null) return false;
-        if (!GroundLoots.TryGetValue(player.OpeningChest,out var chest) || !chest.IsResourceChest ||
+        if (!GroundLoots.TryGetValue(player.OpeningChest,out var chest) || !(chest.IsResourceChest || chest.IsGatherNode) ||
             chest.DespawnTimer <= delta || !CanSeeLoot(player,chest) || !player.Entity.IsAlive ||
             !(double.Hypot(chest.X-player.Entity.X,chest.Z-player.Entity.Z) <= 6))
         {
             player.OpeningChest = null;
-            SendSystemMsgToPeer(player.PeerId,"Đã dừng mở Rương Tài Nguyên.");
+            SendSystemMsgToPeer(player.PeerId,chest?.IsGatherNode == true ? "Đã dừng thu thập." : "Đã dừng mở Rương Tài Nguyên.");
             return false;
         }
         player.ChestSeconds -= delta;
         if (player.ChestSeconds > 1e-8) return true;
         player.OpeningChest = null;
+        if (chest.IsGatherNode) { FinishGather(player,chest); return false; }
         if (ResourceChests.TryReward(player.Progression,_rng,out var message))
         {
             GroundLoots.Remove(chest.LootId);

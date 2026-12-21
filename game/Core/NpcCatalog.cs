@@ -425,9 +425,9 @@ public static class NpcShopLogic
             message = $"Không đủ vàng (cần {needGold:N0} vàng, hiện có {inv.Gold:N0}).";
             return false;
         }
-        if (needSilver > 0 && inv.Silver < needSilver)
+        if (needSilver > 0 && !inv.CanAffordSilver(needSilver, reserveGold: needGold))
         {
-            message = $"Không đủ bạc (cần {needSilver:N0} bạc, hiện có {inv.Silver:N0}).";
+            message = $"Không đủ ngân lượng (cần {needSilver:N0} bạc, hiện có {inv.Silver:N0} bạc + {Math.Max(0, inv.Gold - needGold):N0} vàng bù).";
             return false;
         }
         if (needPoints > 0 && !string.IsNullOrEmpty(slot.PointType))
@@ -540,7 +540,7 @@ public static class NpcShopLogic
 
         // Trừ tài nguyên
         if (needGold > 0) inv.Gold -= needGold;
-        if (needSilver > 0) inv.Silver -= needSilver;
+        if (needSilver > 0) inv.TrySpendSilver(needSilver);
         // Công trạng trong bản gốc là ngưỡng đạt cấp (không trừ), các loại tích lũy/quân công/hiệp nghĩa thì trừ
         if (needPoints > 0 && !string.IsNullOrEmpty(slot.PointType) && slot.PointType != "cong_trang")
             prog.TrySpendPoint(slot.PointType, needPoints);

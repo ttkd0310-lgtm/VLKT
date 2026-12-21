@@ -121,7 +121,7 @@ public partial class ActionBar : HBoxContainer
     }
 
     /// <summary>Cập nhật toàn bộ ô theo nhân vật, mục tiêu đang chọn (để tô đỏ khi ngoài tầm) và kho đồ.</summary>
-    public void Refresh(PlayerSession s, ContentDatabase content, ActorInfoStore actors, string localKey, string selectedKey)
+    public void Refresh(PlayerSession s, ContentDatabase content, ActorInfoStore actors, string localKey, string selectedKey, bool bossActive = false)
     {
         _content = content;
         var e = s.Entity;
@@ -132,13 +132,14 @@ public partial class ActionBar : HBoxContainer
 
         var target = selectedKey.StartsWith("M_") ? actors.Get(selectedKey) : null;
         var me = actors.Get(localKey);
+        var auto = bossActive ? s.AutoPlay.ForBoss() : s.AutoPlay;
         foreach (var (key, slot) in _slots)
         {
             string? id = Layout.Resolve(key, _branchSkills);
             var sk = id == null ? null : content.Skills.GetValueOrDefault(id);
             bool isExtra = ExtraKeys.Contains(key);
             slot.Visible = !isExtra || sk != null;
-            RefreshSkillSlot(slot, key, sk, e, target, me, s.AutoCastSkillId, s.AutoPlay);
+            RefreshSkillSlot(slot, key, sk, e, target, me, s.AutoCastSkillId, auto);
         }
         RefreshPotion(_hpPot, "pot_hp_1", s, "Dược Phẩm Hồi Sinh Lực");
         RefreshPotion(_mpPot, "pot_mp_1", s, "Dược Phẩm Hồi Nội Lực");
@@ -185,7 +186,7 @@ public partial class ActionBar : HBoxContainer
         slot.SetCooldown(cd, cdMax);
         slot.DragData = new SlotDragData { Source = "hotbar", Key = key, Icon = UiAssets.Load(sk.IconPath) };
         string state = lv == 0 ? "\n[color=#ffa633]Chưa học[/color]" : noMana ? "\n[color=#5fa8ff]Thiếu nội lực[/color]" : outOfRange ? "\n[color=#ff6b5c]Mục tiêu ngoài tầm[/color]" : "";
-        bool autoEnabled = !sk.IsPassive && !autoCfg.IsSkillDisabled(sk.Id);
+        bool autoEnabled = !sk.IsPassive && !autoCfg.IsSkillDisabled(sk.Id) && autoCfg.GetReserveMode(sk.Id) != Core.AutoPlay.ReserveSkillMode.Manual;
         bool showAutoDot = autoCfg.Tier >= Core.AutoPlay.AutoPlayTier.Combat && lv > 0 && autoEnabled;
         slot.SetBagCues(false, false, showAutoDot);
         if (canAutoCast)

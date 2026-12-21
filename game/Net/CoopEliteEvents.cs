@@ -8,7 +8,7 @@ namespace VLKT.Net;
 /// <summary>
 /// Thế giới động (không có trong map gốc): định kỳ một con quái "★ Tinh Anh" xuất hiện gần người chơi ngoài bãi.
 /// Máu ×8, công ×1,6, hạ được thì thưởng thêm kinh nghiệm, bạc và 4 lượt rơi đồ. Không ai đánh thì tự biến mất sau 5 phút.
-/// Host tính; client thấy nó như một quái thường có tên riêng (model to hơn nhờ tiền tố ★).
+/// Host tính; client nhận ra Tinh Anh nhờ tiền tố ★ và vẽ nó khác quái thường (xem MobEliteRules.IsEliteName).
 /// </summary>
 public partial class CoopNetworkManager
 {
@@ -66,6 +66,7 @@ public partial class CoopNetworkManager
         };
         var elite = BuildMobEntity($"elite_{src.UnitTypeId}_{_eliteSeq++}", sp, isPreplacedBoss: false);
         elite.Name = ElitePrefix + elite.Name;
+        elite.IsElite = true;
         elite.BaseStats.MaxHp *= 8.0;
         elite.BaseStats.NgoaiCong *= 1.6;
         elite.BaseStats.NoiKich *= 1.6;
