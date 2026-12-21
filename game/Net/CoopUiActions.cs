@@ -419,11 +419,10 @@ public partial class CoopNetworkManager
         {
             case "teleport":
             {
+                // Xa Phu: miễn phí, đặt đúng rect đích của JASS zbb (khu môn phái / cổng thành).
+                if (XaPhuTeleport.ForSlot(slot.Id) is { } dest)
+                    return ActionXaPhuTeleport(s, dest);
                 string zoneId = string.IsNullOrEmpty(slot.TargetId) ? "bien_kinh" : slot.TargetId;
-                int fee = slot.PriceSilver > 0 ? slot.PriceSilver + 400 * s.Progression.ChuyenSinh : 0;
-                if (fee > 0 && s.Inventory.Silver < fee)
-                    return $"Không đủ bạc để dịch chuyển (cần {UiTextFormatter.Number(fee)} bạc).";
-                if (fee > 0) s.Inventory.Silver -= fee;
                 return ActionTeleport(peerId, zoneId);
             }
             case "dungeon_challenge":
@@ -661,6 +660,25 @@ public partial class CoopNetworkManager
         MoveSessionTo(s, zone.Id, tx, tz, zone.DisplayName);
         if (!zone.IsDungeon) ClearEmptyDungeon();
         return $"Đã tới {UiTextFormatter.Zone(zone.Id)}.";
+    }
+
+    private string ActionXaPhuTeleport(PlayerSession s, XaPhuTeleport.Destination dest)
+    {
+        // JASS zbb nhớ cổng Biện Kinh / Phượng Tường nơi người chơi lên xe để lúc quay về đặt đúng cổng đó.
+        int bk = XaPhuTeleport.GateAt(XaPhuTeleport.BienKinhGates, s.Entity.X, s.Entity.Z);
+        int pt = XaPhuTeleport.GateAt(XaPhuTeleport.PhuongTuongGates, s.Entity.X, s.Entity.Z);
+        int remembered = dest.GateGroup switch
+        {
+            XaPhuTeleport.BienKinhGates => s.XaPhuBienKinhGate,
+            XaPhuTeleport.PhuongTuongGates => s.XaPhuPhuongTuongGate,
+            _ => 0
+        };
+        var (x, z) = XaPhuTeleport.PickPoint(dest, remembered, Random.Shared);
+        if (bk > 0) s.XaPhuBienKinhGate = bk;
+        if (pt > 0) s.XaPhuPhuongTuongGate = pt;
+        MoveSessionTo(s, dest.ZoneId, x, z, dest.Name);
+        ClearEmptyDungeon();
+        return $"Xa Phu đã đưa bạn tới {dest.Name}.";
     }
 
     private void ClearEmptyDungeon()

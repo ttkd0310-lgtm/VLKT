@@ -31,6 +31,8 @@ public sealed class PlayerSession
     internal string? OpeningChest;
     internal TownScroll? ReturnScroll;
     internal double ReturnSeconds;
+    /// <summary>Cổng Biện Kinh (1..4) / Phượng Tường (1..3) nơi lên xe Xa Phu gần nhất — JASS b9/bw.</summary>
+    internal int XaPhuBienKinhGate, XaPhuPhuongTuongGate;
     internal double ChestSeconds;
     internal readonly HeroRecovery Recovery = new();
     /// <summary>Lệnh đi tới trong lúc còn chờ hồi tìm đường (giữ chuột phải): áp khi hết RepathCooldown, chỉ giữ lệnh mới nhất.</summary>
