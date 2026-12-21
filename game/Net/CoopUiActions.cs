@@ -734,7 +734,12 @@ public partial class CoopNetworkManager
             if (dto == null) return;
             var save = JsonSerializer.Deserialize<CharacterSaveData>(dto.SaveJson);
             if (save == null) return;
+            var previous = _mirrorSession;
             _mirrorSession = BuildMirrorSession(save, dto);
+            // Cấu hình Auto của client chỉ sống ở phía client (lưu file cục bộ), host không gửi về.
+            // Giữ lại khi dựng lại bản sao, nếu không mỗi lần host đẩy trạng thái Auto lại về "Tắt".
+            if (previous != null && previous.PlayerId == _mirrorSession.PlayerId)
+                _mirrorSession.AutoPlay = previous.AutoPlay;
             if (_lastLiveSelf != null) LiveSelfSync.Apply(_mirrorSession.Entity, _lastLiveSelf);
             _mirrorDungeon = dto.Dungeon;
             OnPlayerStateChanged?.Invoke();
