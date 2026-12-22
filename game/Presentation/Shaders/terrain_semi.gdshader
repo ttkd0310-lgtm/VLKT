@@ -36,10 +36,10 @@ uniform float cliff_texture_meters = 5.0;
 uniform float cliff_slope_threshold = 0.68;
 uniform float blend_jitter = 0.35;         // độ lượn của đường chuyển tiếp giữa đất, cỏ
 uniform float blend_height_contrast = 0.45; // độ cao ảnh hưởng mạnh tới đâu (cỏ mọc qua khe đá)
-uniform float blend_sharpness = 0.18;      // nhỏ = ranh giới gọn, lớn = loang mềm
+uniform float blend_sharpness = 0.26;      // nhỏ = ranh giới gọn, lớn = loang mềm
 uniform float normal_strength = 1.0;
-uniform float macro_variation = 0.14;      // biến thiên sáng tối tầm rộng để che chỗ lặp
-uniform float detail_mix = 0.35;           // trộn mẫu thứ hai (xoay, tỉ lệ khác) để che chỗ lặp, chỉ cho đất cỏ
+uniform float macro_variation = 0.19;      // biến thiên sáng tối tầm rộng để che chỗ lặp
+uniform float detail_mix = 0.175;           // trộn mẫu thứ hai (xoay, tỉ lệ khác) để che chỗ lặp, chỉ cho đất cỏ
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
@@ -129,9 +129,11 @@ Surface sample_material(Corner c, vec2 uv, vec2 uv_detail, vec2 cell_uv) {
     }
     bool rotate = (c.flags & FLAG_ROTATE_90) != 0;
     vec2 uv_main = rotate ? uv.yx : uv;
+    // Adjust natural material scale only. Keep steps, masonry, wood and trim aligned.
+    if (c.layer >= 0 && c.layer <= 2) { uv_main *= 0.80; }
     float layer = float(c.layer);
-    vec4 a = texture(albedo_layers, vec3(uv_main, layer));
-    vec4 n = texture(normal_layers, vec3(uv_main, layer));
+    vec4 a = texture(albedo_layers, vec3(uv_main, layer), -0.48);
+    vec4 n = texture(normal_layers, vec3(uv_main, layer), -0.25);
     if ((c.flags & FLAG_MAN_MADE) == 0) {
         vec4 a2 = texture(albedo_layers, vec3(uv_detail, layer));
         a = mix(a, a2, detail_mix);
@@ -192,7 +194,7 @@ void apply_border(Corner k00, Corner k10, Corner k01, Corner k11, vec2 local, ve
 
     float along = (along_x ? world_xz.x : world_xz.y) / border_repeat_meters;
     vec2 buv = vec2(along, clamp(dist / border_width_cells, 0.0, 1.0));
-    vec4 a = texture(border_albedo, buv);
+    vec4 a = texture(border_albedo, buv, -0.35);
     vec4 n = texture(border_normal, buv);
     vec2 nxy = (n.rg * 2.0 - 1.0) * normal_strength;
     float mask = 1.0 - smoothstep(border_width_cells - 0.015, border_width_cells, dist);
@@ -225,7 +227,7 @@ void fragment() {
     vec2 world_xz = v_world_pos.xz;
     vec2 uv = world_xz / texture_meters;
     const mat2 ROT = mat2(vec2(0.7986, 0.6018), vec2(-0.6018, 0.7986)); // xoay ~37 độ
-    vec2 uv_detail = ROT * uv * 0.43 + vec2(0.31, 0.77);
+    vec2 uv_detail = ROT * uv * 1.58 + vec2(0.31, 0.77);
     vec2 cell_uv = vec2(fx, -fy);
 
     vec3 albedo;
@@ -310,7 +312,7 @@ void fragment() {
     // Bóng nướng sẵn của WC3 (nhà, cây, tường).
     if (has_shadow_map) {
         vec2 shd_uv = clamp(vec2(fx / float(cells_x), fy / float(cells_y)), vec2(0.0), vec2(1.0));
-        albedo *= mix(1.0, 0.56, texture(shadow_map, shd_uv).r);
+        albedo *= mix(1.0, 0.67, texture(shadow_map, shd_uv).r);
     }
 
     // Biên bản đồ WC3 (cờ bit 3 và 4 ở cả 4 góc).
@@ -324,6 +326,24 @@ void fragment() {
     vec3 B = cross(T, N);
     vec3 n_world = normalize(T * n_ts.x + B * n_ts.y + N * max(n_ts.z, 0.05));
 
+    // Cooler patches under the canopy, warm variation over open grass.
+    float blade = smoothstep(0.005, 0.065, albedo.g - max(albedo.r, albedo.b));
+    vec3 grass_tint = mix(vec3(0.78, 0.92, 1.08), vec3(1.17, 1.02, 0.9), smoothstep(-0.24, 0.24, macro));
+    albedo *= mix(vec3(1.0), grass_tint, blade);
+    // Giang Nam layer 22: normal array = contact, canopy, penumbra; albedo = scattered leaves.
+    // The original array has 22 layers. A missing extra map leaves that path untouched.
+    if (textureSize(normal_layers, 0).z == 23 && textureSize(albedo_layers, 0).z == 23) {
+        vec2 world_uv = clamp(vec2(fx / float(cells_x), fy / float(cells_y)), vec2(0.001), vec2(0.999));
+        vec3 canopy = textureLod(normal_layers, vec3(world_uv, 22.0), 0.0).rgb;
+        float under_tree = canopy.g;
+        float mottling = value_noise(world_xz * 1.75 + vec2(sin(TIME*0.56),cos(TIME*0.79))*0.14);
+        vec4 leaves = texture(albedo_layers, vec3(world_xz * 0.101 + 0.24, 22.0));
+        float litter = leaves.a * (under_tree * 0.92 + smoothstep(0.08,0.29,macro)*0.06);
+        albedo = mix(albedo, leaves.rgb, litter * smoothstep(0.58,0.9,slope));
+        float dapple = (mottling - 0.5) * 0.31 * under_tree;
+        albedo *= max(vec3(0.28), vec3(1.0 + dapple) - canopy.r * vec3(0.66,0.58,0.49));
+        albedo *= mix(vec3(1.0), vec3(0.95,0.95,0.96), canopy.b);
+    }
     ALBEDO = albedo;
     NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
     ROUGHNESS = rough;

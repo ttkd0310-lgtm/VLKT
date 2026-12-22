@@ -7,17 +7,17 @@ render_mode blend_mix, depth_draw_always, cull_disabled, diffuse_burley, specula
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 
-uniform vec3 shallow_color : source_color = vec3(0.17, 0.50, 0.60);
-uniform vec3 deep_color : source_color = vec3(0.05, 0.27, 0.44);
-uniform vec3 sky_color : source_color = vec3(0.45, 0.66, 0.80);
+uniform vec3 shallow_color : source_color = vec3(0.23, 0.49, 0.455);
+uniform vec3 deep_color : source_color = vec3(0.045, 0.215, 0.27);
+uniform vec3 sky_color : source_color = vec3(0.54, 0.73, 0.82);
 uniform vec3 foam_color : source_color = vec3(0.92, 0.96, 0.95);
-uniform float depth_falloff = 1.8;       // 1/m: càng lớn càng nhanh chuyển sang màu sâu
-uniform float clarity_depth = 1.1;       // mét: sâu hơn mức này thì không còn nhìn thấy đáy
+uniform float depth_falloff = 0.88;       // 1/m: càng lớn càng nhanh chuyển sang màu sâu
+uniform float clarity_depth = 1.9;       // mét: sâu hơn mức này thì không còn nhìn thấy đáy
 uniform float refraction_strength = 0.035;
 uniform float wave_scale = 0.35;         // tần số sóng nhỏ (1/m)
-uniform float wave_speed = 0.06;
-uniform float wave_normal_strength = 0.55;
-uniform float foam_width = 0.18;         // mét độ sâu có bọt quanh bờ
+uniform float wave_speed = 0.095;
+uniform float wave_normal_strength = 0.74;
+uniform float foam_width = 0.080;         // mét độ sâu có bọt quanh bờ
 uniform float vertex_wave_height = 0.04;
 
 varying vec3 v_world;
@@ -85,19 +85,38 @@ void fragment() {
     float absorb = 1.0 - exp(-ref_thickness * depth_falloff);
     vec3 water = mix(shallow_color, deep_color, absorb);
     float see_bottom = 1.0 - smoothstep(0.0, clarity_depth, ref_thickness);
-    vec3 col = mix(water, below * mix(vec3(1.0), shallow_color * 1.6, 0.5), see_bottom * 0.4);
+    vec3 col = mix(water, below * mix(vec3(1.0), shallow_color * 1.6, 0.24), see_bottom * mix(0.65,0.11,smoothstep(0.23,0.48,ref_thickness)));
 
     // Bọt ven bờ: dải mỏng nơi nước nông, vỡ theo nhiễu trôi.
     float foam_noise = vnoise(v_world.xz * 1.8 + vec2(t * 6.0, -t * 4.0)) * 0.6 + vnoise(v_world.xz * 4.5 - t * 9.0) * 0.4;
     float foam = (1.0 - smoothstep(0.0, foam_width, thickness)) * smoothstep(0.35, 0.65, foam_noise + 0.25);
 
     float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-    col = mix(col, sky_color, clamp(0.04 + fresnel * 0.5, 0.0, 0.6));
-    col = mix(col, foam_color, foam * 0.8);
+    col = mix(col, sky_color, clamp(0.025 + fresnel * 0.5, 0.0, 0.6));
+    col = mix(col, foam_color, foam * 0.55);
 
+    // Small moving highlights, dark pools and broken light on shallow water.
+    vec2 flow = v_world.xz * vec2(0.54, 1.3) + n_world.xz * 1.5;
+    float pools = vnoise(v_world.xz * 0.115 + t * 0.12);
+    float glint = vnoise(flow * 2.5 + vec2(t, t * 1.7));
+    float filaments = abs(vnoise(flow * 1.85 - t * 1.3) - 0.5);
+    float ripple = (1.0 - smoothstep(0.008, 0.075, filaments)) * smoothstep(0.49, 0.85, glint);
+    col *= mix(vec3(0.68, 0.82, 0.95), vec3(1.15, 1.16, 1.11), pools);
+    col += vec3(0.053, 0.090, 0.091) * ripple * (0.5 + see_bottom * 0.5);
+    // Broken reflections near bridges and banks. Distances are scaled in view space.
+    vec2 dv = vec2(0.021,0.034) * clamp(28.0/surface_depth, 0.45, 2.0);
+    vec2 puv = SCREEN_UV + n_world.xz*0.013;
+    float reflected = 0.0;
+    for(int i = 0; i < 4; i++) {
+        vec2 sample_uv = clamp(puv + vec2(i<2 ? (i==0 ? dv.x : -dv.x) : 0.0, i<2 ? -dv.y*0.48 : (i==2 ? -dv.y : dv.y)),vec2(0.0),vec2(1.0));
+        float delta = scene_view_depth(sample_uv, INV_PROJECTION_MATRIX)-surface_depth;
+        reflected += 1.0-smoothstep(-0.65,0.11,delta);
+    }
+    col *= mix(vec3(1.0), vec3(0.48,0.56,0.67), clamp(reflected*0.43,0.0,1.0));
     ALBEDO = col;
     ALPHA = smoothstep(0.0, 0.12, thickness); // độ trong do khúc xạ screen_tex đảm nhận; mép bờ mờ dần để không lộ cạnh lưới
-    ROUGHNESS = mix(0.06, 0.6, foam);
+    ROUGHNESS = mix(0.485, 0.70, foam);
     METALLIC = 0.0;
-    SPECULAR = 0.6;
+    SPECULAR = 0.15;
 }
+

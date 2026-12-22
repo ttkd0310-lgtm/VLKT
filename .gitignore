@@ -54,3 +54,7 @@ game-run.log
 
 # Per-session playtest recordings (PlaytestProbe)
 playtest-logs/
+
+# Throwaway files: put them in _tmp/, clean with don-rac.bat
+/_*
+/*.err

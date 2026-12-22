@@ -51,3 +51,10 @@ Godot 4.7 (C#) remake of the Warcraft III map VLKT. Game logic lives in `game/Co
 - Match existing patterns in neighbouring files; keep files focused (split around 400+ lines along real boundaries, e.g. `CombatWorld.*.cs` partials).
 - Do not commit large binaries or extracted data: `data/`, `*.w3x`, the Godot engine folder, stray `.glb` at repo root.
 - Commits: conventional format (`feat:`, `fix:`, `perf:`, `refactor:`, `test:`), only when the user asks.
+
+## Temporary files
+
+- Put every throwaway file (bundles, patches, tars, split parts, commit messages, file lists, one-off scripts, debug logs) in `_tmp/`, never in the repo root, `.git/` or a source folder. `/_*` at the root is gitignored.
+- Delete your own temp files as soon as the step that needed them is done. If deletion is not permitted, leave them in `_tmp/`.
+- `don-rac.bat` (`tools/scripts/don-rac.ps1`) lists temp files older than one day and, after the user confirms, moves them to the Recycle Bin. Do not keep anything in `_tmp/` that has no other copy.
+- Leftover `.git/*.lock` files that cannot be deleted are renamed to `.git/stale-<name>` so the same tool picks them up.
