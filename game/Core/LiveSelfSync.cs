@@ -8,6 +8,9 @@ namespace VLKT.Core;
 public sealed class LiveSelfDto
 {
     public Dictionary<string, double> Cooldowns { get; set; } = new();
+    /// <summary>Giãn cách dược phẩm còn lại (giây), dùng chung cho mọi cấp thuốc cùng loại.</summary>
+    public double HpPotionCooldown { get; set; }
+    public double MpPotionCooldown { get; set; }
     public List<LiveBuffDto> Buffs { get; set; } = new();
     public double Hp { get; set; }
     public double Mp { get; set; }
@@ -44,6 +47,7 @@ public static class LiveSelfSync
     public static LiveSelfDto Build(CombatEntity e, Func<BuffDefinition, string?>? iconOf = null) => new()
     {
         Cooldowns = new Dictionary<string, double>(e.SkillCooldowns),
+        HpPotionCooldown = e.Potions.HpCooldownRemaining, MpPotionCooldown = e.Potions.MpCooldownRemaining,
         Buffs = e.Buffs.ActiveBuffs.Select(b => new LiveBuffDto
         {
             Id = b.Def.Id, Name = b.Def.Name, IconPath = iconOf?.Invoke(b.Def) ?? b.Def.IconPath, IsDebuff = b.Def.IsDebuff, Remaining = b.Remaining, Stacks = b.Stacks,
@@ -60,6 +64,7 @@ public static class LiveSelfSync
     {
         e.SkillCooldowns.Clear();
         foreach (var (k, v) in dto.Cooldowns) e.SkillCooldowns[k] = v;
+        e.Potions.MirrorCooldowns(dto.HpPotionCooldown, dto.MpPotionCooldown);
         e.Buffs.Clear();
         foreach (var b in dto.Buffs)
         {

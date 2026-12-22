@@ -152,8 +152,8 @@ public partial class ActionBar : HBoxContainer
             slot.Visible = !isExtra || sk != null;
             RefreshSkillSlot(slot, key, sk, e, target, me, s.AutoCastSkillId, auto);
         }
-        RefreshPotion(_hpPot, "pot_hp_1", s, "Dược Phẩm Hồi Sinh Lực");
-        RefreshPotion(_mpPot, "pot_mp_1", s, "Dược Phẩm Hồi Nội Lực");
+        RefreshPotion(_hpPot, "pot_hp_1", s, "Dược Phẩm Hồi Sinh Lực", e.Potions.HpCooldownRemaining);
+        RefreshPotion(_mpPot, "pot_mp_1", s, "Dược Phẩm Hồi Nội Lực", e.Potions.MpCooldownRemaining);
         _companion.Text = s.Companion != null ? "Giải\ntán" : "Đồng\nhành";
         bool wears = s.Inventory.Equipped.ContainsKey(EquipSlot.Mount);
         _riding = NgoaiHinhRules.IsRiding(s.Progression, e, wears);
@@ -217,13 +217,14 @@ public partial class ActionBar : HBoxContainer
         slot.TooltipProvider = () => SkillTooltip.Build(sk, lv, e, key, state);
     }
 
-    private void RefreshPotion(ItemSlot slot, string itemId, PlayerSession s, string fallbackName)
+    private void RefreshPotion(ItemSlot slot, string itemId, PlayerSession s, string fallbackName, double cooldown)
     {
         int count = s.Inventory.Bag.Where(i => i.ItemId == itemId).Sum(i => i.Quantity);
         var def = _content.Items.GetValueOrDefault(itemId);
         string name = def?.Name ?? fallbackName;
         var icon = def == null || string.IsNullOrEmpty(def.IconPath) ? null : UiAssets.Load(def.IconPath);
         slot.SetContent(icon, name[..1], itemId.Contains("hp") ? UiColors.Hp : UiColors.Mp, count, 0, count == 0);
+        slot.SetCooldown(cooldown, PotionState.CooldownSeconds);
         slot.TooltipProvider = () => $"[b]{name}[/b]\nCòn {count}" + (count == 0 ? "\n[color=#ffa633]Hết! Mua ở Chủ Tiệm Dược Phẩm tại Biện Kinh.[/color]" : "");
     }
 }
