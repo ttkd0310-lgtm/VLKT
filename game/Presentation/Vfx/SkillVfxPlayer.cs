@@ -11,7 +11,7 @@ namespace VLKT.Presentation.Vfx;
 /// <summary>Dir: hướng thi triển host đã tính (Core); thiếu thì lấy từ người thi triển tới điểm đích.</summary>
 public sealed record VfxCastContext(Node3D? Caster, Vector3 CasterPos, float CasterScale, Vector3 TargetPos,
     Func<IReadOnlyList<Vector3>>? HitPoints, Vector3? Dir = null, CastGeometry? Geometry = null, Func<double, double, Vector3>? Ground = null,
-    int Level = 1);
+    int Level = 1, Node3D? HitActor = null);
 
 /// <summary>
 /// Chạy chuỗi hiệu ứng của một kỹ năng đúng trình tự map gốc: gồng đứng (model gắn người thi triển + hoạt hoạ Spell),
@@ -50,6 +50,7 @@ public sealed class SkillVfxPlayer
         // Các tia xuyên mục tiêu trong một quạt dùng chung số nhịp, không dùng chung vòng đời.
         bool contact = effect.StopOnFirstHit || effect.BurstRadius > 0;
         if (step.Speed <= 0 || (contact && _contactFlights.ContainsKey(key))) return;
+        if (_casts.TryGetValue(launch.CastId, out var song)) ChannelPreset(song)?.Shot(WorldDir((float)launch.AngleDeg));
         var context = new VfxCastContext(null, origin, 1f, origin, null);
         double distance = step.Distance;
         if (effect.SampleMissileDisc && effect.BurstRadius <= 0 && effect.TurnPerStepDeg <= 0)
@@ -114,6 +115,76 @@ public sealed class SkillVfxPlayer
 
     private readonly Dictionary<int, Cast> _casts = new();
 
+    /// <summary>Hình của các vùng nhiều đợt (trận pháp) đang sống, theo (lần thi triển, hiệu ứng).</summary>
+    private readonly Dictionary<(int Cast, int Effect), List<MdxEffect>> _zones = new();
+
+    private void TrackZone(int castId, int effectIndex, MdxEffect fx)
+    {
+        var key = (castId, effectIndex);
+        if (!_zones.TryGetValue(key, out var list)) _zones[key] = list = new List<MdxEffect>();
+        list.Add(fx);
+        fx.TreeExited += () =>
+        {
+            list.Remove(fx);
+            if (list.Count == 0) _zones.Remove(key);
+        };
+    }
+
+    /// <summary>Theo dõi hình của vùng nhiều đợt để báo từng đợt trúng và lúc vùng bị huỷ (trận pháp, hoặc hình dựng sẵn của vùng thường).</summary>
+    private void TrackWaves(SkillDefinition skill, int castId, int effectIndex, MdxEffect? fx)
+    {
+        if (fx == null || skill.Effects.ElementAtOrDefault(effectIndex) is not { } eff) return;
+        if (!string.IsNullOrEmpty(eff.ZoneGroup) || fx.Preset != null && eff.Waves > 1) TrackZone(castId, effectIndex, fx);
+    }
+
+    /// <summary>Vị trí tay của người thi triển (toạ độ thế giới), nơi các đòn bay xuất phát.</summary>
+    private static Vector3 HandOf(VfxCastContext c)
+    {
+        if (c.Caster == null || !Live(c.Caster)) return c.CasterPos + Vector3.Up * 1.2f;
+        return AttachPoint(c.Caster, "hand right")?.GlobalPosition ?? c.Caster.GlobalPosition + Vector3.Up * 1.2f * c.CasterScale;
+    }
+
+    public static Vector3 HandOf(Node3D caster) => HandOf(new VfxCastContext(caster, caster.GlobalPosition, caster.Scale.X, caster.GlobalPosition, null));
+
+    // Hình bám trên người trúng đòn (độc cắn dần): mỗi người một bản cho mỗi bước, trúng lại thì kéo dài.
+    private const int MaxLingers = 40;
+    private readonly Dictionary<(ulong Actor, string Model), MdxEffect> _lingers = new();
+
+    /// <summary>Gắn hình bám lên người vừa trúng trong Hold giây.</summary>
+    public void Linger(VfxStep step, Node3D actor)
+    {
+        if (!Live(actor)) return;
+        var key = (actor.GetInstanceId(), step.Model);
+        if (_lingers.TryGetValue(key, out var old) && Live(old)) { old.Extend((float)step.Hold); return; }
+        if (_lingers.Count >= MaxLingers || _lib.SpawnEffect(step.Model, (float)step.Hold) is not { } fx) return;
+        if (fx.Preset is Native.BodyPreset body) body.Fit(actor);
+        actor.AddChild(fx);
+        _lingers[key] = fx;
+        fx.TreeExited += () => { if (_lingers.TryGetValue(key, out var now) && now == fx) _lingers.Remove(key); };
+    }
+
+    /// <summary>Nhịp độc vừa gây sát thương: hình đang bám của chiêu đó cắn một nhịp.</summary>
+    public void LingerBeat(VfxStep step, Node3D actor)
+    {
+        if (Live(actor) && _lingers.TryGetValue((actor.GetInstanceId(), step.Model), out var fx)) fx.Preset?.Proc(null);
+    }
+
+    /// <summary>Một đợt của vùng vừa trúng: hình của vùng vẽ đòn vào từng nạn nhân.</summary>
+    public void StrikeZone(int castId, int effectIndex, IReadOnlyList<Vector3> victims)
+    {
+        if (victims.Count == 0 || !_zones.TryGetValue((castId, effectIndex), out var list)) return;
+        if (OS.GetEnvironment("VLKT_FXDEBUG") != "") GD.Print($"[ZONE] strike cast={castId} victims={victims.Count} fx={list.Count}");
+        foreach (var fx in list) fx.Strike(victims);
+    }
+
+    /// <summary>Host huỷ vùng trước hạn: tắt hình ngay để không còn trận không gây sát thương.</summary>
+    public void EndZone(int castId, int effectIndex)
+    {
+        if (!_zones.TryGetValue((castId, effectIndex), out var list)) return;
+        if (OS.GetEnvironment("VLKT_FXDEBUG") != "") GD.Print($"[ZONE] end cast={castId} fx={list.Count}");
+        foreach (var fx in list) fx.Cancel();
+    }
+
     /// <summary>
     /// Bắt đầu hiệu ứng một lần thi triển. Chiêu có cổng gồng (<see cref="SkillCastSpec.Gated"/>) chỉ hiện model gồng,
     /// các bước còn lại chờ <see cref="Release"/>; chiêu khác chạy các bước ngay. <paramref name="driveAnimation"/>:
@@ -162,6 +233,29 @@ public sealed class SkillVfxPlayer
         StopChannelFx(cast);
     }
 
+    /// <summary>Khúc đàn đủ nhịp: hình chạy đoạn kết rồi mới tắt.</summary>
+    public void Complete(int castId)
+    {
+        if (_casts.TryGetValue(castId, out var cast)) ChannelPreset(cast)?.Complete();
+        Interrupt(castId);
+    }
+
+    /// <summary>Host báo bán kính thật của đòn mỗi nhịp.</summary>
+    public void SetReach(int castId, float radius)
+    {
+        if (radius > 0 && _casts.TryGetValue(castId, out var cast)) ChannelPreset(cast)?.SetReach(radius);
+    }
+
+    private static Native.NativePreset? ChannelPreset(Cast cast) =>
+        GodotObject.IsInstanceValid(cast.ChannelFx) ? cast.ChannelFx!.Preset : null;
+
+    /// <summary>Hình dựng sẵn giữ suốt khúc đàn: báo mọi đợt trúng của khúc để vẽ vào từng nạn nhân.</summary>
+    private void TrackSong(Cast cast)
+    {
+        if (cast.Skill.Cast?.HoldFromPulses != true || cast.ChannelFx is not { Preset: not null } fx) return;
+        for (int i = 0; i < cast.Skill.Effects.Count; i++) TrackZone(cast.Id, i, fx);
+    }
+
     private static void StopChannelFx(Cast cast)
     {
         var fx = cast.ChannelFx;
@@ -203,6 +297,7 @@ public sealed class SkillVfxPlayer
     public void Pulse(int castId)
     {
         if (!_casts.TryGetValue(castId, out var cast)) return;
+        ChannelPreset(cast)?.Beat();
         foreach (var step in cast.Skill.Vfx.Steps)
             if (step.OnChannelPulse) Run(step, 0, cast);
     }
@@ -210,7 +305,7 @@ public sealed class SkillVfxPlayer
     private void RunSteps(Cast cast)
     {
         // Tâm pulse chỉ xác định lúc host phát HitEventDto.
-        foreach (var st in cast.Skill.Vfx.Steps.Where(s => !s.OnChannelPulse && !s.DuringChannel && s.Kind is not ("pulse" or "wave" or "launch" or "homing")))
+        foreach (var st in cast.Skill.Vfx.Steps.Where(s => !s.OnChannelPulse && !s.DuringChannel && s.Kind is not ("pulse" or "wave" or "launch" or "homing" or "linger")))
             for (int k = 0; k < (st.RepeatFromCast ? cast.Ctx.Geometry?.ProjectileWaves ?? 1 : Math.Max(1, st.Repeat)); k++)
             {
                 var step = st; int idx = k;
@@ -232,10 +327,16 @@ public sealed class SkillVfxPlayer
             case "channelPoint":
                 cast.ChannelFx = Spawn(st.Model, c.CasterPos, -1);
                 if (cast.ChannelFx != null) cast.ChannelFx.Scale = Vector3.One * (float)st.Scale;
+                // Chiêu bắn theo hướng: hình dựng sẵn quay +X về hướng thi triển.
+                if (cast.ChannelFx?.Preset != null) cast.ChannelFx.Rotation = new Vector3(0, Mathf.DegToRad(BaseDeg(c)), 0);
+                TrackSong(cast);
                 break;
             case "attach":
                 if (cast.Skill.Cast?.HoldFromPulses == true)
+                {
                     cast.ChannelFx = Attach(st.Model, st.Anchor, -1f, c);
+                    TrackSong(cast);
+                }
                 else
                     Attach(st.Model, st.Anchor, (float)st.Hold, c);
                 break;
@@ -255,8 +356,10 @@ public sealed class SkillVfxPlayer
                 }
                 var placeDir = WorldDir(BaseDeg(c) + (float)st.DirOffsetDeg);
                 placeDir.Z *= (float)st.WorldYScale;
-                Place(st.Model, Anchor(st, c) + placeDir * (float)(st.ForwardOffset + index * st.StepForward) + Vector3.Up * (float)st.HeightOffset,
+                var placed = Place(st.Model, Anchor(st, c) + placeDir * (float)(st.ForwardOffset + index * st.StepForward) + Vector3.Up * (float)st.HeightOffset,
                     st.Scale, st.Face ? BaseDeg(c) + (float)st.YawOffsetDeg : st.Model == "BossCastPoint.mdl" ? 270f : null, (float)st.Hold);
+                placed?.Preset?.SetSource(HandOf(c));
+                TrackWaves(cast.Skill, cast.Id, st.EffectIndex, placed);
                 break;
             case "advance":
                 if ((uint)st.EffectIndex >= (uint)cast.Skill.Effects.Count) break;
@@ -284,6 +387,7 @@ public sealed class SkillVfxPlayer
             case "converge": Converge(st, index, c); break;
             case "hit":
                 if (c.HitPoints == null) break;
+                if (c.HitActor is { } victim && st.Anchor is ("chest" or "origin" or "target")) { AttachHit(st, victim, HandOf(c)); break; }
                 foreach (var p in c.HitPoints().Take(Math.Max(1, st.Count))) Place(st.Model, p, st.Scale);
                 break;
         }
@@ -386,7 +490,8 @@ public sealed class SkillVfxPlayer
                 var sweepKey = (castId, st.EffectIndex);
                 bool steerable = skill.Vfx.Steps.Any(h => h.Kind == "homing" && h.EffectIndex == st.EffectIndex);
                 Launch(st, from + WorldDir(deg) * (float)offset + side * (float)off, deg, c, st.Scale, st.BranchAngles, distance,
-                    onLaunch: steerable ? stop => (_sweepStops.TryGetValue(sweepKey, out var l) ? l : _sweepStops[sweepKey] = new()).Add(stop) : null);
+                    onLaunch: steerable ? stop => (_sweepStops.TryGetValue(sweepKey, out var l) ? l : _sweepStops[sweepKey] = new()).Add(stop) : null,
+                    onSpawn: fx => TrackWaves(skill, castId, st.EffectIndex, fx));
                 if (steerable) After((float)(distance / Math.Max(.1, st.Speed) + .2), () => _sweepStops.Remove(sweepKey));
             }
         }
@@ -400,12 +505,13 @@ public sealed class SkillVfxPlayer
     }
 
     /// <summary>Một đạn lao thẳng; dừng khi hết quãng đường hoặc chạm điểm đích (StopRadius), rồi đặt EndModel và rẽ nhánh.</summary>
-    private void Launch(VfxStep st, Vector3 from, float deg, VfxCastContext c, double scale, List<double> branch, double? distance = null, Action<Action>? onLaunch = null)
+    private void Launch(VfxStep st, Vector3 from, float deg, VfxCastContext c, double scale, List<double> branch, double? distance = null, Action<Action>? onLaunch = null, Action<MdxEffect>? onSpawn = null)
     {
         from.Y += (float)st.HeightOffset;
         var fx = Spawn(st.Model, from, -1);
         if (OS.GetEnvironment("VLKT_FXDEBUG") != "") GD.Print($"[PLAYER] launch {st.Model} from={from} deg={deg} spawned={fx != null}");
         if (fx == null) return;
+        onSpawn?.Invoke(fx);
         fx.Scale = Vector3.One * (float)scale;
         fx.TimeScale = (float)st.TimeScale;
         var dir = WorldDir(deg);
@@ -493,12 +599,13 @@ public sealed class SkillVfxPlayer
         tween.TweenCallback(Callable.From(fx.Destroy));
     }
 
-    private void Place(string model, Vector3 at, double scale, float? yawWc3Deg = null, float hold = 0)
+    private MdxEffect? Place(string model, Vector3 at, double scale, float? yawWc3Deg = null, float hold = 0)
     {
         var fx = Spawn(model, at, hold);
-        if (fx == null) return;
+        if (fx == null) return null;
         if (Math.Abs(scale - 1) > 1e-3) fx.Scale = Vector3.One * (float)scale;
         if (yawWc3Deg is { } y) fx.Rotation = new Vector3(0, Mathf.DegToRad(y), 0);
+        return fx;
     }
 
     /// <summary>Gắn model vào người thi triển tại chest/origin/overhead (xương gần nhất), giữ pha Stand trong hold giây.</summary>
@@ -524,11 +631,13 @@ public sealed class SkillVfxPlayer
         return fx;
     }
 
-    public bool AttachHit(VfxStep step, Node3D actor)
+    public bool AttachHit(VfxStep step, Node3D actor, Vector3? source = null)
     {
         if (!Live(actor)) return false;
         var ctx = new VfxCastContext(actor, actor.GlobalPosition, actor.Scale.X, actor.GlobalPosition, null);
-        return Attach(step.Model, step.Anchor, (float)step.Hold, ctx) != null;
+        if (Attach(step.Model, step.Anchor, (float)step.Hold, ctx) is not { } fx) return false;
+        if (source is { } from) fx.Preset?.SetSource(from);
+        return true;
     }
 
     private static bool Live(Node node) => GodotObject.IsInstanceValid(node) && !node.IsQueuedForDeletion() && node.IsInsideTree();
@@ -543,7 +652,7 @@ public sealed class SkillVfxPlayer
             : anchor == "overhead" ? new[] { "head" } : new[] { "spine1", "chest", "spine" };
         foreach (var w in want)
             for (int i = 0; i < sk.GetBoneCount(); i++)
-                if (sk.GetBoneName(i).Replace(" ", "").ToLowerInvariant().EndsWith(w))
+                if (BoneKey(sk.GetBoneName(i), anchor).EndsWith(w))
                 {
                     var bone = sk.GetBoneName(i);
                     var existing = sk.GetChildren().OfType<BoneAttachment3D>().FirstOrDefault(a => a.BoneName == bone && a.HasMeta("vlkt_fx"));
@@ -554,6 +663,13 @@ public sealed class SkillVfxPlayer
                     return ba;
                 }
         return null;
+    }
+
+    /// <summary>Tên xương để so khớp; điểm gắn tay của model gốc tên "Hand Right Ref" nên bỏ đuôi Ref.</summary>
+    private static string BoneKey(string bone, string anchor)
+    {
+        string key = bone.Replace(" ", "").ToLowerInvariant();
+        return anchor.StartsWith("hand") && key.EndsWith("ref") ? key[..^3] : key;
     }
 
     private static Skeleton3D? FindSkeleton(Node n)

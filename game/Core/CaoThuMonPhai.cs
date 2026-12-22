@@ -150,7 +150,7 @@ public sealed class CaoThuMonPhaiEvent
         int pts = 100 + 50 * cS;
         long exp = RepeatableQuestConst.DF + 5L * RepeatableQuestConst.FZ * cS;
         bool hn = rng.NextDouble() * 100 <= 15 + hiepNghiaBonusPct && !hiepNghiaCapped;
-        return new CaoThuReward(pts, pts, exp, hn, Math.Min(15, 6 + cS));
+        return new CaoThuReward(pts, pts, exp, hn, HoatBatRules.CaoThu(cS));
     }
 
     /// <summary>bq theo B2 (nhánh JASS 1..19).</summary>

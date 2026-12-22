@@ -151,8 +151,8 @@ public static class NpcShopLogic
     private static bool ExchangeHiepNghia(NpcShopSlotDef slot, CombatEntity entity, Inventory inv,
         ProgressionState prog, ContentDatabase db, int qty, out string message)
     {
-        if (qty != 1 || slot.PointCost <= 0 || prog.HiepNghia < slot.PointCost)
-        { message = $"Mỗi lần đổi cần {slot.PointCost} Hiệp Nghĩa Chi Chứng."; return false; }
+        if (qty != 1 || slot.PointCost <= 0 || prog.HiepNghiaChiChung < slot.PointCost)
+        { message = $"Không đủ yêu cầu Hiệp Nghĩa Chi Chứng: {prog.HiepNghiaChiChung}/{slot.PointCost}"; return false; }
         // z1i credits these balances directly, without a token in the bag.
         var (key, amount) = slot.Id switch
         {
@@ -177,7 +177,7 @@ public static class NpcShopLogic
                     15=>0x132B, 18=>0x1335, _=>0x1324+branch };
                 if (!db.Items.TryGetValue($"map_equip_{code}",out var weapon) || !inv.AddItem(weapon.Id,1,false))
                 { message="Không thể nhận vũ khí."; return false; }
-                prog.HiepNghia-=slot.PointCost;
+                prog.HiepNghiaChiChung-=slot.PointCost;
                 message=$"Nhận {weapon.Name}.";
                 return true;
             }
@@ -189,7 +189,7 @@ public static class NpcShopLogic
             { message = "Không thể nhận vật phẩm."; return false; }
             message = $"Nhận {count} {item.Name}.";
         }
-        prog.HiepNghia -= slot.PointCost;
+        prog.HiepNghiaChiChung -= slot.PointCost;
         return true;
     }
 
@@ -425,9 +425,9 @@ public static class NpcShopLogic
             message = $"Không đủ vàng (cần {needGold:N0} vàng, hiện có {inv.Gold:N0}).";
             return false;
         }
-        if (needSilver > 0 && inv.Silver < needSilver)
+        if (needSilver > 0 && !inv.CanAffordSilver(needSilver, reserveGold: needGold))
         {
-            message = $"Không đủ bạc (cần {needSilver:N0} bạc, hiện có {inv.Silver:N0}).";
+            message = $"Không đủ ngân lượng (cần {needSilver:N0} bạc, hiện có {inv.Silver:N0} bạc + {Math.Max(0, inv.Gold - needGold):N0} vàng bù).";
             return false;
         }
         if (needPoints > 0 && !string.IsNullOrEmpty(slot.PointType))
@@ -540,7 +540,7 @@ public static class NpcShopLogic
 
         // Trừ tài nguyên
         if (needGold > 0) inv.Gold -= needGold;
-        if (needSilver > 0) inv.Silver -= needSilver;
+        if (needSilver > 0) inv.TrySpendSilver(needSilver);
         // Công trạng trong bản gốc là ngưỡng đạt cấp (không trừ), các loại tích lũy/quân công/hiệp nghĩa thì trừ
         if (needPoints > 0 && !string.IsNullOrEmpty(slot.PointType) && slot.PointType != "cong_trang")
             prog.TrySpendPoint(slot.PointType, needPoints);

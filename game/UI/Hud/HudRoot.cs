@@ -27,6 +27,7 @@ public partial class HudRoot : Control
     public SectResourceBar Resources { get; } = new();
     public ExpBar Exp { get; } = new();
     public CurrencyPanel Currency { get; } = new();
+    public HoatBatChest HoatBat { get; } = new();
     public MenuBar Menu { get; } = new();
     public DeathOverlay Death { get; } = new();
 
@@ -79,7 +80,10 @@ public partial class HudRoot : Control
         tcBox.AddThemeConstantOverride("separation", 6);
         Currency.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         Target.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        tcBox.AddChild(Currency); tcBox.AddChild(Target);
+        var currencyRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        currencyRow.AddThemeConstantOverride("separation", 12);
+        currencyRow.AddChild(Currency); currencyRow.AddChild(HoatBat);
+        tcBox.AddChild(currencyRow); tcBox.AddChild(Target);
         topRow.AddChild(tcBox);
 
         topRow.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
@@ -140,13 +144,17 @@ public partial class HudRoot : Control
         Chat.Submit = txt => _main.Net.SendChatOrCommand(txt);
         Actions.CastKey = key => _main.CastHotkeySkill(key);
         Actions.UseItem = useItem;
+        Actions.ToggleRide = () => _main.Net.DoUiAction("ngoai_hinh", "ride");
         Actions.ToggleCompanion = () => _main.Net.DoUiAction("companion");
         Actions.ToggleAutoCast = skillId => _main.Net.DoUiAction("autocast", skillId);
         Actions.ToggleAutoSkill = skillId => _main.AutoPlay.ToggleSkillDisabled(skillId);
         Actions.CycleAutoTier = () => _main.AutoPlay.CycleTier();
         Actions.OpenAutoWindow = () => _main.Ui.Windows.Toggle("autoplay");
         Actions.LayoutChanged = () => Actions.Layout.Save(_hotbarPath);
+        Quests.SuMonTravel = to => _main.Net.DoUiAction("su_mon_go", to);
         Quests.OnClicked = () => OnMenu?.Invoke("quests");
+        HoatBat.Open = () => OnMenu?.Invoke("hoatbat");
+        Zone.Rows = () => _main.Net.ChienTich;
         Quests.PlayerPos = () => _main.ActorInfos.Get(_main.LocalPeerKey) is { } me ? new Vector2(me.X, me.Z) : null;
         Map.QuestTargets = () => Quests.TargetPoints;
 
@@ -224,10 +232,11 @@ public partial class HudRoot : Control
         Zone.Refresh(s, _main.Net.LocalDungeonState);
         if (Quests.Guide == null && _main.World.WorldSpawns != null) Quests.Guide = new StoryQuestGuide(_main.Content, _main.World.WorldSpawns);
         Quests.Refresh(s, _main.Content);
-        Actions.Refresh(s, _main.Content, actors, local, _main.SelectedEntityId);
+        Actions.Refresh(s, _main.Content, actors, local, _main.SelectedEntityId, _main.AutoPlay.State.Sequence.BossActive);
         Resources.Refresh(s);
         Exp.Refresh(s);
         Currency.Refresh(s);
+        HoatBat.Refresh(s, _main.Content);
         if (s.Entity.Level > _lastLevel)
             ToastService.Show($"Lên cấp {s.Entity.Level}!", ToastKind.Good, 3.5);
         _lastLevel = s.Entity.Level;

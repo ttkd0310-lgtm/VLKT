@@ -17,12 +17,22 @@ public sealed class StrikeRecord
     public string SkillId { get; init; } = "";
     public int EffectIndex { get; init; }
     public int Wave { get; init; }
+    /// <summary>Đòn con sinh từ đòn chính (nhịp độc, nổ phụ): dùng chung EffectIndex với đòn cha.</summary>
+    public bool FollowUp { get; init; }
     public double X { get; init; }
     public double Z { get; init; }
     public List<HitEntry> Hits { get; } = new();
 }
 
-public sealed record BuffRecord(string EntityId, string BuffId, double Duration, bool Applied);
+public sealed record BuffRecord(string EntityId, string BuffId, double Duration, bool Applied)
+{
+    /// <summary>Số tầng hiện có sau khi gắn (BuffInstance.Stacks).</summary>
+    public int Stacks { get; init; } = 1;
+    /// <summary>Số lần triệt tiêu khống chế của buff (BuffInstance.Charges); 0 nếu buff không có.</summary>
+    public int Charges { get; init; }
+    /// <summary>Ngũ hành buff đang ép cho người mang (BuffDefinition.OverrideElement, ví dụ đổi theo vòng); rỗng nếu không có.</summary>
+    public string Element { get; init; } = "";
+}
 public sealed record TrapRecord(string TrapId, string OwnerId, string SkillId, double X, double Z, double Radius, double Lifetime);
 public sealed record SummonRecord(string EntityId, string OwnerId, string SkillId, string UnitId, double X, double Z, double Lifetime);
 public sealed record HealRecord(string EntityId, double Amount);

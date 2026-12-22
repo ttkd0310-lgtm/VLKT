@@ -30,18 +30,36 @@ public partial class SkillVfxDirector : Node3D
     public HashSet<string> CastSkillIds { get; } = new();
     public VfxModelLibrary Library => _lib;
     private SkillVfxPlayer? _player;
+    private MobAttackVfx? _mobAttacks;
+    /// <summary>Hình đòn đánh thường của quái (đạn, vết trúng).</summary>
+    public MobAttackVfx MobAttacks
+    {
+        get
+        {
+            if (_mobAttacks != null) return _mobAttacks;
+            AddChild(_mobAttacks = new MobAttackVfx { Name = "MobAttacks" });
+            _mobAttacks.Setup(FindActorForEntity, (x, z) => _height(x, z));
+            return _mobAttacks;
+        }
+    }
 
-    public override void _ExitTree() => _lib?.ClearTemplates();
+    public override void _ExitTree()
+    {
+        _lib?.ClearTemplates();
+        if (Native.NativeVfxJuice.GroundHeight == _height) Native.NativeVfxJuice.GroundHeight = null;
+    }
 
     public void Setup(IReadOnlyDictionary<string, SkillDefinition> skills, string rawDir, Func<float, float, float> height,
         Func<string, Node3D?> findActor, Func<string> localEntityId, Camera3D? camera)
     {
         _lib?.ClearTemplates();
         _skills = skills; _lib = new VfxModelLibrary(rawDir); _height = height;
+        Native.NativeVfxJuice.GroundHeight = height;
         // VFX đã duyệt trong phòng thử (data/vfx-custom) thay model gốc trong game thật.
         int ovr = _lib.LoadOverrides(skills.Values);
         if (ovr > 0) GD.Print($"[VFX] {ovr} VFX thay thế từ {_lib.OverridesDir}");
         _findActor = findActor; _localEntityId = localEntityId; _camera = camera;
+        _ = MobAttacks; // dựng sớm để kịp nạp shader trước đòn đánh đầu tiên
     }
 
     public void OnCombatEvent(string kind, string json)
@@ -66,7 +84,12 @@ public partial class SkillVfxDirector : Node3D
                         (_player ??= new SkillVfxPlayer(this, _lib)).LaunchFromHost(launch, step, Ground(launch.X, launch.Z), skill.Effects[launch.EffectIndex]);
                     break;
                 case CombatNetEvents.Cast: OnCast(CombatNetEvents.Deserialize<CastEventDto>(json)!); break;
+                case CombatNetEvents.MobShot: MobAttacks.Shoot(CombatNetEvents.Deserialize<MobShotDto>(json)!); break;
+                case CombatNetEvents.MobHit: MobAttacks.Hit(CombatNetEvents.Deserialize<MobHitDto>(json)!); break;
                 case CombatNetEvents.Hit: OnHit(CombatNetEvents.Deserialize<HitEventDto>(json)!); break;
+                case CombatNetEvents.ZoneEnd:
+                    if (CombatNetEvents.Deserialize<ZoneEndDto>(json) is { } zone) _player?.EndZone(zone.CastId, zone.EffectIndex);
+                    break;
                 case CombatNetEvents.Buff: OnBuff(CombatNetEvents.Deserialize<BuffEventDto>(json)!); break;
                 case CombatNetEvents.Trap: OnTrap(CombatNetEvents.Deserialize<TrapEventDto>(json)!); break;
                 case CombatNetEvents.Summon: OnSummon(CombatNetEvents.Deserialize<SummonEventDto>(json)!); break;
@@ -95,10 +118,11 @@ public partial class SkillVfxDirector : Node3D
         if (_skills.TryGetValue(c.SkillId, out var channel) && channel.Cast is { HoldFromPulses: true, FlyHeight: > 0 } song
             && FindActorForEntity(c.CasterId) is { } performer)
             ActorForm?.Invoke(performer, song, c.Phase == "start" ? c.Seconds : 0);
+        if (c.Phase == "start") _player?.SetReach(c.CastId, (float)c.Radius);
         if (c.Phase == "release") _player?.Release(c.CastId, geometry: c.Geometry);
         else if (c.Phase == "interrupt") _player?.Interrupt(c.CastId);
         else if (c.Phase == "end" && _skills.TryGetValue(c.SkillId, out var ended) && ended.Cast?.HoldFromPulses == true)
-            _player?.Interrupt(c.CastId);
+            _player?.Complete(c.CastId);
         if (c.Phase is "form" or "formend")
         {
             var actor = FindActorForEntity(c.CasterId);
@@ -185,7 +209,6 @@ public partial class SkillVfxDirector : Node3D
             case "MultiWaveAoE": Place(VfxProcedural.Ring(tint, radius, Math.Max(1.5f, (float)((eff?.Waves ?? 1) * (eff?.WaveInterval ?? 0)))), target, 1f, 4f); break;
             case "LinearProjectile": Launch(skill, origin, target, tint); break;
             case "LineWave": Place(VfxProcedural.Slash(tint, (float)(eff?.Length ?? 8) * 0.5f, 0.5f), origin, 1f, 0.7f, dir); break;
-            case "DashTrail": if (c.DashJumpHeight <= 0) DashTrail(origin, Ground(c.DashEx, c.DashEz), tint); break;
             case "PoisonCloud": Place(VfxProcedural.Ring(tint, radius, 2f), target, 1f, 2.5f); break;
             case "TranPhaiUltimate": Ultimate(c, origin, tint, radius); break;
         }
@@ -204,6 +227,8 @@ public partial class SkillVfxDirector : Node3D
         foreach (var victim in h.Hits)
             if (victim.DirectHpLoss is > 0 and < 1)
                 DirectHpLoss?.Invoke(Ground(victim.Vx, victim.Vz), (float)(100 * victim.DirectHpLoss));
+        if (!h.GroundWarning && !h.FollowUp)
+            _player?.StrikeZone(h.CastId, h.EffectIndex, h.Hits.Select(v => Ground(v.Vx, v.Vz)).ToList());
         var pos = Ground(h.X, h.Z);
         if (SkillVfxPlayer.Handles(skill) && (skill.Effects.FirstOrDefault()?.DashStep is not > 0 || string.IsNullOrEmpty(skill.Vfx.CastModel)))
         {
@@ -222,12 +247,17 @@ public partial class SkillVfxDirector : Node3D
                     pulse.GlobalPosition = pos + Vector3.Up * (float)step.HeightOffset;
                     pulse.Scale = Vector3.One * (float)step.Scale;
                 }
+            LingerOn(h, skill);
             var hitStep = skill.Vfx.Steps.FirstOrDefault(x => x.Kind == "hit");
             if (hitStep == null) return;
+            var art = _lib.Overrides?.Resolve(hitStep.Model, _lib.UseOverrides, out _);
+            if (art is { DirectOnly: true } && h.FollowUp || art?.EffectIndex is { } only && only != h.EffectIndex) return;
+            var caster = FindActorForEntity(h.CasterId);
+            Vector3? hand = caster != null && IsInstanceValid(caster) ? SkillVfxPlayer.HandOf(caster) : null;
             foreach (var hit in h.Hits)
             {
                 if ((hitStep.Anchor is "chest" or "origin") && FindActorForEntity(hit.VictimId) is { } actor
-                    && (_player ??= new SkillVfxPlayer(this, _lib)).AttachHit(hitStep, actor)) continue;
+                    && (_player ??= new SkillVfxPlayer(this, _lib)).AttachHit(hitStep, actor, hand)) continue;
                 if (_lib.SpawnEffect(hitStep.Model, 0) is not { } hfx) continue;
                 AddChild(hfx);
                 hfx.GlobalPosition = Ground(hit.Vx, hit.Vz);
@@ -242,6 +272,24 @@ public partial class SkillVfxDirector : Node3D
         else Place(VfxProcedural.Pillar(tint, 0.3f * scale, 2.5f, 0.35f), pos, 1f, 0.5f);
     }
 
+    /// <summary>Bước linger: hình bám trên từng người trúng đòn chính, cắn theo từng nhịp độc của đòn đó.</summary>
+    private void LingerOn(HitEventDto h, SkillDefinition skill)
+    {
+        if (h.GroundWarning) return;
+        foreach (var step in skill.Vfx.Steps)
+        {
+            if (step.Kind != "linger" || step.EffectIndex != h.EffectIndex) continue;
+            bool onDodge = skill.Effects.ElementAtOrDefault(h.EffectIndex)?.OnHitOnDodge == true;
+            foreach (var hit in h.Hits)
+            {
+                if (FindActorForEntity(hit.VictimId) is not { } actor) continue;
+                _player ??= new SkillVfxPlayer(this, _lib);
+                if (h.FollowUp) _player.LingerBeat(step, actor);
+                else if (!hit.Killed && (!hit.IsDodged || onDodge)) _player.Linger(step, actor);
+            }
+        }
+    }
+
     private void OnBuff(BuffEventDto b)
     {
         if (!b.Applied)
@@ -252,17 +300,8 @@ public partial class SkillVfxDirector : Node3D
         }
         var actor = FindActorForEntity(b.EntityId);
         if (actor == null) return;
-        // Choáng: hiệu ứng buff mặc định của WC3 (Storm Bolt / B006) gắn trên đầu suốt thời gian choáng.
-        if (b.BuffId.StartsWith("stun", StringComparison.Ordinal))
-        {
-            var stars = _lib.Spawn("ThunderclapTarget", Colors.White);
-            if (stars != null)
-            {
-                AttachTimed(actor, stars, (float)Math.Max(0.2, b.Duration), 1f);
-                stars.Position = new Vector3(0, 2.2f, 0);
-            }
-            return;
-        }
+        // Choáng (sao ThunderclapTarget trên đầu) và hình chung của buff/debuff: BuffFeedback dựng theo danh sách buff.
+        if (b.BuffId.StartsWith("stun", StringComparison.Ordinal)) return;
         // Boss Cuồng Bạo: map gốc AddSpecialEffectTarget(RoarCaster, boss, "origin") một lần khi bật.
         if (b.BuffId == BossRageRules.AuraBuffId)
         {
@@ -295,11 +334,8 @@ public partial class SkillVfxDirector : Node3D
                 {
                     var tint = VfxModelLibrary.TintFor(s.Vfx.Element);
                     var node = string.IsNullOrEmpty(s.Vfx.BuffModel) ? null : _lib.Spawn(s.Vfx.BuffModel, tint);
-                    if (node == null)
-                    {
-                        AttachTimed(actor, VfxProcedural.Ring(tint, 1.4f, 1.5f), (float)Math.Min(b.Duration, 8), 1.4f);
-                        return;
-                    }
+                    // Map gốc không gắn model buff cho các chiêu này (sources.vfx: "không có model riêng") → không vẽ gì thay thế.
+                    if (node == null) return;
                     string key = b.EntityId + "|" + b.BuffId;
                     if (_buffArt.Remove(key, out var old) && IsInstanceValid(old)) old.QueueFree(); // bộ đếm giờ cũ vẫn tự trừ _active
                     _buffArt[key] = node;
@@ -354,12 +390,6 @@ public partial class SkillVfxDirector : Node3D
         SpawnedTotal++;
     }
 
-    private void DashTrail(Vector3 a, Vector3 b, Color tint)
-    {
-        Place(VfxProcedural.Ring(tint with { A = 0.35f }, 0.9f, 0.28f), a, 1f, 0.32f);
-        Place(VfxProcedural.Ring(tint with { A = 0.35f }, 0.9f, 0.28f), b, 1f, 0.36f);
-    }
-
     /// <summary>Dựng một model gốc tại vị trí cho trước để đối chiếu hình ảnh (chế độ kiểm thử).</summary>
     public Mdx.MdxEffect? DebugSpawn(string model, double x, double z, float hold)
     {
@@ -386,6 +416,10 @@ public partial class SkillVfxDirector : Node3D
     }
 
     private readonly Dictionary<string, Node3D> _buffArt = new();
+
+    /// <summary>Đang gắn model buff gốc của chiêu (BuffModel / hào quang địch) cho người này.</summary>
+    public bool HasBuffArt(string entityId, string buffId)
+        => _buffArt.TryGetValue(entityId + "|" + buffId, out var n) && IsInstanceValid(n) && !n.IsQueuedForDeletion();
 
     /// <summary>Điểm gắn WC3 (Targetattach) → độ cao trên người (m).</summary>
     private static float AttachHeight(string attach) => attach switch

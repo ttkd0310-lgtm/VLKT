@@ -137,6 +137,31 @@ public sealed class Inventory
 
     public long Silver { get; set; } = 500; // Bạc
     public long Gold { get; set; } = 0;     // Vàng
+
+    /// <summary>Tổng ngân lượng quy ra bạc (1 vàng = Fh bạc), như bản gốc: thiếu bạc thì vàng bù vào.</summary>
+    public long TotalSilverValue => Gold > (long.MaxValue - Silver) / RepeatableQuestConst.Fh ? long.MaxValue : Gold * RepeatableQuestConst.Fh + Silver;
+
+    /// <summary>Đủ trả <paramref name="silverCost"/> bạc (tính cả vàng bù), sau khi đã giữ lại <paramref name="reserveGold"/> vàng.</summary>
+    public bool CanAffordSilver(long silverCost, long reserveGold = 0)
+    {
+        if (silverCost <= 0) return Gold >= reserveGold;
+        if (Gold < reserveGold) return false;
+        if (Silver >= silverCost) return true;
+        long goldNeeded = (silverCost - Silver + RepeatableQuestConst.Fh - 1) / RepeatableQuestConst.Fh;
+        return Gold - reserveGold >= goldNeeded;
+    }
+
+    /// <summary>Trừ bạc; thiếu thì đổi số vàng tối thiểu ra bạc để bù (giữ nguyên phần bạc thừa). false nếu không đủ, không trừ gì.</summary>
+    public bool TrySpendSilver(long silverCost)
+    {
+        if (silverCost <= 0) return true;
+        if (!CanAffordSilver(silverCost)) return false;
+        if (Silver >= silverCost) { Silver -= silverCost; return true; }
+        long goldNeeded = (silverCost - Silver + RepeatableQuestConst.Fh - 1) / RepeatableQuestConst.Fh;
+        Gold -= goldNeeded;
+        Silver = Silver + goldNeeded * RepeatableQuestConst.Fh - silverCost;
+        return true;
+    }
     public List<ItemInstance> Bag { get; set; } = new();
     public Dictionary<EquipSlot, GearSpirit> Spirits { get; set; } = new();
     public Dictionary<EquipSlot, ItemInstance> Equipped { get; set; } = new();
@@ -302,8 +327,7 @@ public sealed class Inventory
         var eq = Equipped.Values.Concat(Bag).FirstOrDefault(i => i.InstanceId == equipInstanceId);
         if (eq == null) { error = "Không tìm thấy trang bị."; return false; }
         if (eq.EnhanceLevel >= 15) { error = "Đã đạt cường hóa tối đa (+15)."; return false; }
-        if (Silver < silverCost) { error = $"Cần {silverCost} bạc."; return false; }
-        Silver -= silverCost;
+        if (!TrySpendSilver(silverCost)) { error = $"Cần {silverCost} bạc (thiếu bạc sẽ dùng vàng bù)."; return false; }
         eq.EnhanceLevel++;
         error = "";
         return true;

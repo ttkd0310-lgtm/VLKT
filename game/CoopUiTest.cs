@@ -22,6 +22,8 @@ public partial class MainController
         if (args.Contains("wipe")) { RunWipeTest(); return; }
         if (args.Contains("inventory-sections"))
             Net.SaveRootDir = Path.Combine(Path.GetTempPath(), "vlkt-coop-bag-" + Guid.NewGuid().ToString("N"));
+        if (args.Contains("look"))
+            Net.SaveRootDir = Path.Combine(Path.GetTempPath(), "vlkt-coop-look-" + Guid.NewGuid().ToString("N"));
         bool host = args.Contains("host");
         int secs = int.TryParse(args.FirstOrDefault(a => a.StartsWith("secs="))?.Substring(5), out var sv) ? sv : 60;
         if (Ui.FrontEnd != null) Ui.FrontEnd.Visible = false;   // bỏ qua màn tiêu đề: vào thẳng phòng
@@ -80,6 +82,7 @@ public partial class MainController
         }
         else GetTree().CreateTimer(secs - 8).Timeout += () => { CoopShot("coop-host"); CoopReport("host"); };
         if (OS.GetCmdlineUserArgs().Contains("die")) CoopDeathScript(true, session);
+        if (OS.GetCmdlineUserArgs().Contains("look")) { CoopLookScript(true); return; }
         GetTree().CreateTimer(secs).Timeout += () => GetTree().Quit(0);
     }
 
@@ -119,6 +122,7 @@ public partial class MainController
                     t.CreateTimer(8).Timeout += () => PrintBagOrder("client", Net.LocalSession!);
                     return;
                 }
+                if (OS.GetCmdlineUserArgs().Contains("look")) { CoopLookScript(false); return; }
                 var q = Content.Quests.Keys.First();
                 t.CreateTimer(4).Timeout += () => { Net.DoUiAction("buy", "pot_hp_1", "", 3); Net.DoUiAction("accept", q); Ui.Windows.Open("inventory"); };
                 t.CreateTimer(8).Timeout += () => { Ui.Windows.Open("quests"); CoopShot("coop-client"); };

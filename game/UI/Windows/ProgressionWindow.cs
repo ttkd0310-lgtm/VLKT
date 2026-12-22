@@ -24,7 +24,7 @@ public partial class ProgressionWindow : GameWindow
     {
         _main = main;
         WindowId = "progression"; WindowTitle = "Tiến Cấp"; HotkeyHint = "U";
-        HelpText = "Chuyển Sinh: về cấp 40 nhưng mạnh hơn vĩnh viễn. Hoá Cảnh: dùng kinh nghiệm dư sau cấp 100. Kinh Mạch: dùng điểm nhận khi Chuyển Sinh.";
+        HelpText = "Chuyển Sinh: về cấp 40 nhưng mạnh hơn vĩnh viễn. Hoá Cảnh: ở cấp 100, mỗi 100 kinh nghiệm nhận được thành 1 kinh nghiệm Hoá Cảnh. Kinh Mạch: dùng điểm nhận khi Chuyển Sinh.";
         SetContentSize(new Vector2(600, 560));
     }
 

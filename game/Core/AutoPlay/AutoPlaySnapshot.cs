@@ -219,7 +219,7 @@ public sealed class AutoPlaySnapshot
             MaxNoKhi = entity.MaxNoKhi,
             Stamina = staminaOverride ?? entity.Stamina,
             IsAlive = entity.IsAlive,
-            IsMounted = stats.IsMounted || inventory.Equipped.ContainsKey(EquipSlot.Mount),
+            IsMounted = stats.IsMounted || NgoaiHinhRules.IsRiding(progression, entity, inventory.Equipped.ContainsKey(EquipSlot.Mount)),
             IsChanneling = isChannelingOverride ?? entity.IsChanneling,
             IsDancing = entity.IsDancing,
             DanceSkillId = entity.DanceSkillId,

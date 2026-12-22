@@ -28,15 +28,19 @@ public partial class CastBar : Control
         AddChild(_name);
     }
 
-    public void Begin(string skillName, double seconds)
+    /// <summary>Nhãn của thanh đang hiện; rỗng khi tắt.</summary>
+    public string CurrentLabel => Visible ? _skillName : "";
+
+    /// <param name="elapsed">Phần đã chạy (thanh bắt đầu giữa chừng, ví dụ máy khách nhận trạng thái trễ).</param>
+    public void Begin(string skillName, double seconds, double elapsed = 0)
     {
-        if (seconds <= 0) return;
-        _total = seconds; _elapsed = 0;
+        if (seconds <= 0 || elapsed >= seconds) return;
+        _total = seconds; _elapsed = System.Math.Max(0, elapsed);
         _skillName = skillName;
         _tenths = -1;
         UpdateCountdown();
         Visible = true;
-        SetFrame(0);
+        SetFrame((int)(_elapsed / _total * (FrameCount - 1)));
     }
 
     public void Cancel() => Visible = false;

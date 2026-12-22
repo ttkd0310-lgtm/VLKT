@@ -22,6 +22,7 @@ public partial class ActionBar : HBoxContainer
     public Action<string>? CastKey;
     public Action<string>? UseItem;
     public Action? ToggleCompanion;
+    public Action? ToggleRide;
     /// <summary>Chuột phải ô kỹ năng chính: bật/tắt tự động dùng khi đánh thường.</summary>
     public Action<string>? ToggleAutoCast;
     /// <summary>Chuột phải ô kỹ năng: bật/tắt Auto dùng chiêu đó.</summary>
@@ -35,6 +36,8 @@ public partial class ActionBar : HBoxContainer
     private readonly Dictionary<string, ItemSlot> _slots = new();
     private ItemSlot _hpPot = null!, _mpPot = null!;
     private Button _companion = null!;
+    private Button _ride = null!;
+    private bool _riding, _canRide;
     private Button _autoBtn = null!;
     private ContentDatabase _content = null!;
     private List<SkillDefinition> _branchSkills = new();
@@ -53,6 +56,14 @@ public partial class ActionBar : HBoxContainer
         _companion.Pressed += () => ToggleCompanion?.Invoke();
         TooltipService.Attach(_companion, "[b]Đồng Hành[/b]\nGọi hoặc giải tán người bạn đồng hành.");
         AddChild(_companion);
+
+        _ride = new Button { CustomMinimumSize = new Vector2(72, SlotSize), FocusMode = FocusModeEnum.None };
+        _ride.AddThemeFontSizeOverride("font_size", VlktTheme.FontSmall);
+        _ride.Pressed += () => ToggleRide?.Invoke();
+        TooltipService.Attach(_ride, () => $"[b]Thú cưỡi[/b] (phím {Keybinds.Label("ride")})\n" +
+            (_riding ? "Đang cưỡi, bấm để xuống." : _canRide ? "Bấm để lên thú, chạy nhanh hơn." : $"[color=#ffa633]Chưa có thú cưỡi.[/color] {NgoaiHinhRules.FirstMountHint}") +
+            $"\n[color=#9fb5b0]Chọn thú: phím {Keybinds.Label("lichduyet")}, Ngoại Hình, Thú cưỡi.[/color]");
+        AddChild(_ride);
 
         _autoBtn = new Button { Text = "Auto\nTắt", CustomMinimumSize = new Vector2(68, SlotSize), FocusMode = FocusModeEnum.None };
         _autoBtn.AddThemeFontSizeOverride("font_size", VlktTheme.FontSmall);
@@ -121,7 +132,7 @@ public partial class ActionBar : HBoxContainer
     }
 
     /// <summary>Cập nhật toàn bộ ô theo nhân vật, mục tiêu đang chọn (để tô đỏ khi ngoài tầm) và kho đồ.</summary>
-    public void Refresh(PlayerSession s, ContentDatabase content, ActorInfoStore actors, string localKey, string selectedKey)
+    public void Refresh(PlayerSession s, ContentDatabase content, ActorInfoStore actors, string localKey, string selectedKey, bool bossActive = false)
     {
         _content = content;
         var e = s.Entity;
@@ -132,17 +143,23 @@ public partial class ActionBar : HBoxContainer
 
         var target = selectedKey.StartsWith("M_") ? actors.Get(selectedKey) : null;
         var me = actors.Get(localKey);
+        var auto = bossActive ? s.AutoPlay.ForBoss() : s.AutoPlay;
         foreach (var (key, slot) in _slots)
         {
             string? id = Layout.Resolve(key, _branchSkills);
             var sk = id == null ? null : content.Skills.GetValueOrDefault(id);
             bool isExtra = ExtraKeys.Contains(key);
             slot.Visible = !isExtra || sk != null;
-            RefreshSkillSlot(slot, key, sk, e, target, me, s.AutoCastSkillId, s.AutoPlay);
+            RefreshSkillSlot(slot, key, sk, e, target, me, s.AutoCastSkillId, auto);
         }
         RefreshPotion(_hpPot, "pot_hp_1", s, "Dược Phẩm Hồi Sinh Lực");
         RefreshPotion(_mpPot, "pot_mp_1", s, "Dược Phẩm Hồi Nội Lực");
         _companion.Text = s.Companion != null ? "Giải\ntán" : "Đồng\nhành";
+        bool wears = s.Inventory.Equipped.ContainsKey(EquipSlot.Mount);
+        _riding = NgoaiHinhRules.IsRiding(s.Progression, e, wears);
+        _canRide = NgoaiHinhRules.MountToRide(s.Progression, e, wears) != null;
+        _ride.Text = (_riding ? "Xuống thú\n" : "Lên thú\n") + Keybinds.Label("ride");
+        _ride.Modulate = _riding ? UiColors.GoldBright : _canRide ? Colors.White : new Color(1, 1, 1, .5f);
         var tier = s.AutoPlay.Tier;
         _autoBtn.Text = "Auto\n" + VLKT.AutoPlay.AutoPlayDriver.TierLabel(tier);
         _autoBtn.Modulate = tier switch
@@ -185,7 +202,7 @@ public partial class ActionBar : HBoxContainer
         slot.SetCooldown(cd, cdMax);
         slot.DragData = new SlotDragData { Source = "hotbar", Key = key, Icon = UiAssets.Load(sk.IconPath) };
         string state = lv == 0 ? "\n[color=#ffa633]Chưa học[/color]" : noMana ? "\n[color=#5fa8ff]Thiếu nội lực[/color]" : outOfRange ? "\n[color=#ff6b5c]Mục tiêu ngoài tầm[/color]" : "";
-        bool autoEnabled = !sk.IsPassive && !autoCfg.IsSkillDisabled(sk.Id);
+        bool autoEnabled = !sk.IsPassive && !autoCfg.IsSkillDisabled(sk.Id) && autoCfg.GetReserveMode(sk.Id) != Core.AutoPlay.ReserveSkillMode.Manual;
         bool showAutoDot = autoCfg.Tier >= Core.AutoPlay.AutoPlayTier.Combat && lv > 0 && autoEnabled;
         slot.SetBagCues(false, false, showAutoDot);
         if (canAutoCast)

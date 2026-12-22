@@ -11437,8 +11437,30 @@
     "vfxModelPath": "",
     "branchIndex": 0,
     "vfx": {
-      "archetype": "",
-      "element": ""
+      "archetype": "LineWave",
+      "element": "Kim",
+      "missileModel": "DruidoftheTalonMissile.mdl",
+      "impactModel": "DevourEffectArt.mdl",
+      "attach": "chest",
+      "steps": [
+        {
+          "kind": "sweep",
+          "model": "DruidoftheTalonMissile.mdl",
+          "from": "caster",
+          "angles": [
+            0
+          ],
+          "anglesRelative": true,
+          "speed": 10,
+          "distance": 14.0625,
+          "heightOffset": 1.5625
+        },
+        {
+          "kind": "hit",
+          "model": "DevourEffectArt.mdl",
+          "anchor": "chest"
+        }
+      ]
     },
     "tags": [
       "passive"
@@ -11489,7 +11511,8 @@
       "requirements": "jass:SKILL_RQ",
       "manaCooldown": "jass:level-up fn",
       "basicAttackProc": "jass:L106063 bộ xử lý sát thương đánh thường: có MXip thì zdj(lA,BL) mỗi đòn trúng",
-      "matTich": "jass:zdj L67664 DsF ×(1+.01·qd3) (JASS không kiểm W9; port theo lệ chung: cần trang bị yếu quyết ô 3)"
+      "matTich": "jass:zdj L67664 DsF ×(1+.01·qd3) (JASS không kiểm W9; port theo lệ chung: cần trang bị yếu quyết ô 3)",
+      "vfx": "jass:zdj L67665 DsE=DruidoftheTalonMissile cao +100wc3=1.5625m; hv86 L67616 DsB=DevourEffectArt gắn chest mỗi mục tiêu trúng"
     }
   },
   {
@@ -11701,7 +11724,7 @@
       "archetype": "MultiWaveAoE",
       "element": "Moc",
       "castModel": "MGB_trankymoc.mdl",
-      "impactModel": "MGB_trankymoc.mdl",
+      "impactModel": "MGB_comoc.mdl",
       "attach": "ground",
       "channel": {
         "seconds": 1.5,
@@ -11709,6 +11732,12 @@
         "attach": "origin"
       },
       "steps": [
+        {
+          "kind": "point",
+          "model": "MGB_comoc.mdl",
+          "anchor": "target",
+          "hold": 10
+        },
         {
           "kind": "point",
           "model": "MGB_trankymoc.mdl",
@@ -11861,7 +11890,7 @@
     "sources": {
       "requirements": "jass:SKILL_RQ",
       "manaCooldown": "jass:level-up fn",
-      "vfx": "jass:zFL Smj=MGB_trankymoc.mdl 10s; âm thanh banmoctransound.mp3",
+      "vfx": "jass:zFL Smj=MGB_trankymoc.mdl 10s; âm thanh banmoctransound.mp3; cờ MGB_comoc.mdl 10s (jass:sk_F7lk_MGB05BanMocTran L55673)",
       "sectGearXg": "jass:zFL L55750 Xg>0: z8m(fT,+100) trong lúc gồng trận pháp (không bị khống chế)."
     }
   },
@@ -12367,7 +12396,7 @@
       "archetype": "MultiWaveAoE",
       "element": "Tho",
       "castModel": "MGB_trankytho.mdl",
-      "impactModel": "MGB_trankytho.mdl",
+      "impactModel": "MGB_cotho.mdl",
       "attach": "ground",
       "channel": {
         "seconds": 1.5,
@@ -12375,6 +12404,12 @@
         "attach": "origin"
       },
       "steps": [
+        {
+          "kind": "point",
+          "model": "MGB_cotho.mdl",
+          "anchor": "target",
+          "hold": 10
+        },
         {
           "kind": "point",
           "model": "MGB_trankytho.mdl",
@@ -12512,7 +12547,7 @@
     "sources": {
       "requirements": "jass:SKILL_RQ",
       "manaCooldown": "jass:level-up fn",
-      "vfx": "jass:zOV V6u=MGB_trankytho.mdl 10s; âm thanh tholaotransound.mp3",
+      "vfx": "jass:zOV V6u=MGB_trankytho.mdl 10s; âm thanh tholaotransound.mp3; cờ MGB_cotho.mdl 10s (jass:sk_X4QX_MGB10ThoLaoTran L74871)",
       "sectGearXg": "jass:zOV L74945 Xg>0: z8m(fT,+100) trong lúc gồng trận pháp (không bị khống chế).",
       "kinhMachNx15": "jass:zOV L74920 ×zdG = 1+.07Nx[15]."
     }
@@ -12903,7 +12938,8 @@
         "model": "MGB_nguhanhaura2.mdl",
         "attach": "origin"
       },
-      "buffModel": "MGB_nguhanhaura2.mdl"
+      "buffModel": "MGB_nguhanhaura2.mdl",
+      "fiveElements": true
     },
     "cast": {
       "targeting": "self",
@@ -13020,7 +13056,8 @@
           "at": 0,
           "hold": 1.5
         }
-      ]
+      ],
+      "fiveElements": true
     },
     "cast": {
       "targeting": "self",
@@ -13610,7 +13647,9 @@
       "archetype": "AuraBuff",
       "element": "Hoa",
       "attach": "origin",
-      "buffModel": "VDK_caster3.mdl"
+      "buffModel": "VDK_caster3.mdl",
+      "paletteBase": "1FD1BA",
+      "paletteHighlight": "B8FFF2"
     },
     "cast": {
       "targeting": "self",
@@ -18586,7 +18625,7 @@
       "pulseEffectIndex": 0,
       "pulseManaCost": 10,
       "interruptHealPctMaxHp": 0.1,
-      "locksSkillSlots": true,
+      "blocksRecast": true,
       "pulseTimerStep": 0.03125,
       "pulseAnim": "Attack",
       "scaleSongInterval": true,
@@ -18841,7 +18880,7 @@
       "pulseEffectIndex": 0,
       "pulseManaCost": 15,
       "interruptHealPctMaxHp": 0.1,
-      "locksSkillSlots": true,
+      "blocksRecast": true,
       "pulseTimerStep": 0.03125,
       "pulseAnim": "Attack",
       "scaleSongInterval": true,
@@ -18925,13 +18964,15 @@
             "chanceBase": 7,
             "chancePerLevel": 1,
             "chanceCap": 80,
-            "damageMultiplier": 1.5
+            "damageMultiplier": 1.5,
+            "playerManaLossOfMaxPct": 0.1
           }
         ],
         "sources": {
           "damage": "jass:qS9ix/sivvt z8y(1.4+0.6L) (L1=200%) mỗi 1.2s trong 10s + đốt 3.5+0.5L% máu địch không phải Thủ Lĩnh",
           "waves": "jass:onCast SN6=10+.5×cấp ô 7 (Dư Âm Nhiễu Lương Công), F9=1.2×(1−DtG−.1Xg), số đợt R2I(SN6/F9)",
-          "element": "jass:VrK(...,fZ) DAMAGE_TYPE_UNKNOWN: bIfx8 chỉ đổi DAMAGE_TYPE_NORMAL sang hệ người đánh (zq2), fZ giữ nguyên → zqi tính như Vô hệ"
+          "element": "jass:VrK(...,fZ) DAMAGE_TYPE_UNKNOWN: bIfx8 chỉ đổi DAMAGE_TYPE_NORMAL sang hệ người đánh (zq2), fZ giữ nguyên → zqi tính như Vô hệ",
+          "procMana": "jass:sivvt mH==1.5 và UNIT_TYPE_HERO: trừ .1×nội lực tối đa"
         },
         "durationWavesSeconds": 10,
         "durationBonusSkillId": "nga_my_tg_07",
@@ -19081,7 +19122,7 @@
       "pulseEffectIndex": 0,
       "pulseManaCost": 20,
       "interruptHealPctMaxHp": 0.1,
-      "locksSkillSlots": true,
+      "blocksRecast": true,
       "pulseTimerStep": 0.03125,
       "pulseAnim": "Attack",
       "scaleSongInterval": true,
@@ -19106,6 +19147,21 @@
         "op": "set",
         "slot": 5,
         "caoCap": true
+      },
+      {
+        "path": "Effects[*].Radius",
+        "op": "add",
+        "caoCap": true,
+        "scale": 0.46875
+      },
+      {
+        "path": "Effects[1].Enabled",
+        "op": "enable"
+      },
+      {
+        "path": "Effects[1].StatScale",
+        "op": "set",
+        "scale": 0.01
       },
       {
         "gate": "Xg",
@@ -19174,7 +19230,9 @@
                 "value": 0.18
               }
             ],
-            "modifierPerLevel": 0.02
+            "modifierPerLevel": 0.02,
+            "maxStacks": 99,
+            "stacksShareFirstExpiry": true
           }
         ],
         "procs": [
@@ -19196,7 +19254,8 @@
         "sources": {
           "control": "jass:jMvv/zOO mỗi 1.5s zzj(46+4L%,2s) + z8m(TO/rX, 18+2L%) 7.5s; proc zzj(100%,4s)",
           "waves": "jass:onCast SN6=10+.5×cấp ô 7 (Dư Âm Nhiễu Lương Công), F9=1.5×(1−DtG−.1Xg), số đợt R2I(SN6/F9)",
-          "element": "jass:VrK(...,fZ) DAMAGE_TYPE_UNKNOWN: bIfx8 chỉ đổi DAMAGE_TYPE_NORMAL sang hệ người đánh (zq2), fZ giữ nguyên → zqi tính như Vô hệ"
+          "element": "jass:VrK(...,fZ) DAMAGE_TYPE_UNKNOWN: bIfx8 chỉ đổi DAMAGE_TYPE_NORMAL sang hệ người đánh (zq2), fZ giữ nguyên → zqi tính như Vô hệ",
+          "stacks": "jass:jMvv kiểm tra WDwP trên người đàn (không phải mục tiêu) nên mỗi nhịp gọi zOO cộng thêm TO/rX; bộ đếm đầu hết 7.5s gỡ WDwP, cTcer của các lần sau thấy mất dấu nên cùng hết"
         },
         "durationWavesSeconds": 10,
         "durationBonusSkillId": "nga_my_tg_07",
@@ -19205,6 +19264,22 @@
         "procPerWave": true,
         "procReplacesStun": false,
         "element": "VoHe"
+      },
+      {
+        "kind": "AoE",
+        "damageKind": "Internal",
+        "shape": "SelfCircle",
+        "statScale": 0,
+        "radius": 7.5,
+        "waves": 1,
+        "enabled": false,
+        "fireOnInterrupt": true,
+        "interruptOnly": true,
+        "outOfManaInterruptFires": 2,
+        "element": "VoHe",
+        "sources": {
+          "damage": "jass:sxxg/jMvv qd[6]>0: z8y(.01×qd) hệ fZ lên vùng khi khúc bị ngắt; thiếu nội lực thì nhánh thiếu nội lực và nhánh đổi lệnh cùng chạy (2 lần)"
+        }
       }
     ],
     "audio": {
@@ -19376,7 +19451,7 @@
       "pulseEffectIndex": 0,
       "pulseManaCost": 25,
       "interruptHealPctMaxHp": 0.1,
-      "locksSkillSlots": true,
+      "blocksRecast": true,
       "pulseTimerStep": 0.03125,
       "pulseAnim": "Spell One",
       "scaleSongInterval": true,
@@ -19710,7 +19785,7 @@
       "pulseManaCost": 30,
       "interruptHealPctMaxHp": 0.1,
       "buffEndsWithChannel": true,
-      "locksSkillSlots": true,
+      "blocksRecast": true,
       "pulseTimerStep": 0.03125,
       "pulseAnim": "Attack",
       "scaleSongInterval": true,
@@ -19932,7 +20007,7 @@
       "pulseEffectIndex": 0,
       "pulseManaCost": 35,
       "interruptHealPctMaxHp": 0.1,
-      "locksSkillSlots": true,
+      "blocksRecast": true,
       "pulseTimerStep": 0.03125,
       "pulseAnim": "Attack",
       "scaleSongInterval": true,
@@ -20126,7 +20201,7 @@
       "interruptHealPctMaxHp": 0.1,
       "buffEndsWithChannel": true,
       "endHealPctMaxHp": 1,
-      "locksSkillSlots": true,
+      "blocksRecast": true,
       "pulseTimerStep": 0.03125,
       "pulseAnim": "Spell Two",
       "flyHeight": 1.5625

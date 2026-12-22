@@ -5,13 +5,14 @@ namespace VLKT.Core;
 
 /// <summary>
 /// Dự đoán di chuyển của chính nhân vật trên máy khách co-op: đi ngay theo lệnh chuột thay vì chờ host trả snapshot
-/// (độ trễ = ping + chu kỳ snapshot). Bước đi giống host: A* cùng PathingMap, tốc độ từ host, bỏ waypoint khi &lt; 0.28m,
+/// (độ trễ = ping + chu kỳ snapshot). Bước đi giống host: A* cùng PathingMap, tốc độ từ host, cùng ngưỡng bỏ waypoint,
 /// trượt tường bằng TryResolveStep. Host vẫn là gốc: nếu vị trí host lệch khỏi vết đi gần đây quá ngưỡng thì
 /// bỏ dự đoán và theo host (bị choáng, bị đẩy, khinh công…).
 /// </summary>
 public sealed class LocalMovePredictor
 {
-    public const double WaypointReach = 0.28;
+    /// <summary>Phải tới đúng waypoint rồi mới rẽ: A* chỉ bảo đảm đoạn nối giữa hai waypoint là trống, rẽ sớm sẽ quệt góc tường rồi kẹt.</summary>
+    public const double WaypointReach = 0.02;
     /// <summary>Lệch tối đa giữa vị trí host và vết đi dự đoán trước khi chịu theo host.</summary>
     public const double DivergeMeters = 1.6;
     /// <summary>Độ dài vết đi giữ lại để so với vị trí host (host trễ khoảng ping + 1 snapshot).</summary>

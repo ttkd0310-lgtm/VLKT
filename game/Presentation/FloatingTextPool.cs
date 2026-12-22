@@ -50,6 +50,28 @@ public partial class FloatingTextPool : Node3D
     }
 
     /// <summary>
+    /// Tên chiêu phụ vừa phát động (JASS V5y): chữ vàng, bay lên chậm, sống 1 giây, luôn hiện kể cả khi tắt số sát thương.
+    /// </summary>
+    public void SpawnProcName(Vector3 worldPos, string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var lbl = Acquire();
+        lbl.Text = text; lbl.Modulate = ProcNameColor; lbl.FontSize = 34; lbl.Visible = true;
+        lbl.Scale = Vector3.One;
+        Vector3 start = worldPos + new Vector3(-0.5f, 2.2f, 0f);
+        lbl.GlobalPosition = start;
+        var tw = CreateTween().SetParallel();
+        tw.TweenProperty(lbl, "global_position:y", start.Y + 0.9f, 1.0);
+        tw.TweenProperty(lbl, "modulate:a", 0f, 0.3).SetDelay(0.7);
+        var node = _active.AddLast((lbl, tw));
+        tw.Chain().TweenCallback(Callable.From(() => Release(node)));
+        while (_active.Count > MaxActive) Release(_active.First!);
+    }
+
+    /// <summary>|cffffff00 của map gốc.</summary>
+    public static readonly Color ProcNameColor = new(1f, 1f, 0f);
+
+    /// <summary>
     /// PixelSize cho Label3D FixedSize: chữ giữ cùng cỡ trên màn ở mọi mức zoom. Với FOV 36° trên màn 1080p,
     /// cỡ trên màn ≈ FontSize × 0,57 px (sát thương thường 36 → ~20 px, chí mạng 52 → ~30 px).
     /// </summary>

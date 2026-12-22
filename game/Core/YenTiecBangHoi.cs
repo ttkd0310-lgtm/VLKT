@@ -73,7 +73,7 @@ public static class YenTiecRules
 
     /// <summary>ywtc7 khi S2G về 0.</summary>
     public static YenTiecEndReward EndReward(YenTiecFeast f, Random rng) =>
-        new(10, rng.NextDouble() * 100 <= 30, f.DishCount > 0 ? 1 << (f.DishCount - 1) : 0, rng.Next(0, 101) <= 30);
+        new(HoatBatRules.YenTiec, rng.NextDouble() * 100 <= 30, f.DishCount > 0 ? 1 << (f.DishCount - 1) : 0, rng.Next(0, 101) <= 30);
 
     /// <summary>z1n: dâng món đầu tiên chưa dâng mà có trong túi (4..8) hoặc hành trang (takeItem($B9..$BD)).</summary>
     public static string Offer(YenTiecFeast f, Dictionary<int, int> bag, Func<int, bool> takeItem)

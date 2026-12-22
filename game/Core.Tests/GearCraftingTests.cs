@@ -25,6 +25,18 @@ public class GearCraftingTests
     }
 
     [Fact]
+    public void CraftedGearUsesTheJassIconOfItsSlotAndWeaponType()
+    {
+        // zok: icon = oF[OG][Cl] + "_" + dq; zpa(30,1,ob,..,61,61), zpa(30,10,oa,..,$9B,$9B), zpa(30,13,ov,..,$A6,$A6).
+        Assert.Equal("icons/lifeskill/TB_non_61.png", Db.Items["map_equip_3001"].IconPath);
+        Assert.Equal("icons/lifeskill/TB_ao_62.png", Db.Items["map_equip_3004"].IconPath);
+        Assert.Equal("icons/lifeskill/TB_quan_63.png", Db.Items["map_equip_3007"].IconPath);
+        Assert.Equal("icons/lifeskill/VK_trienthu_155.png", Db.Items["map_equip_3010"].IconPath);
+        Assert.Equal("icons/lifeskill/VK_truong_166.png", Db.Items["map_equip_3013"].IconPath);
+        Assert.All(Data.CraftedGear, g => Assert.StartsWith("icons/lifeskill/", g.IconPath));
+    }
+
+    [Fact]
     public void CraftingUsesServerBranchAndDoesNotChargeOnFailure()
     {
         var rng=new Random(34);

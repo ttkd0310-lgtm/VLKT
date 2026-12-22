@@ -80,7 +80,7 @@ public class CaoThuMonPhaiTests
         Assert.Null(CaoThuMonPhaiEvent.RewardFor(2, 5, new Random(1), false));
         var r = CaoThuMonPhaiEvent.RewardFor(3, 5, new Random(1), false)!.Value;
         Assert.Equal((350, 350, 100_000 + 250_000L, 11), (r.DanhVong, r.SuMon, r.Exp, r.HoatBat));
-        Assert.Equal(15, CaoThuMonPhaiEvent.RewardFor(12, 12, new Random(1), false)!.Value.HoatBat);
+        Assert.Equal(18, CaoThuMonPhaiEvent.RewardFor(12, 12, new Random(1), false)!.Value.HoatBat);
         Assert.False(CaoThuMonPhaiEvent.RewardFor(5, 5, new Random(1), true)!.Value.HiepNghiaRoll);
     }
 

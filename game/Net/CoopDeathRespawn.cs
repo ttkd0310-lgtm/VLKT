@@ -106,7 +106,7 @@ public partial class CoopNetworkManager
     {
         var casterSession = SessionOfEntity(caster.Id);
         var target = Sessions.Values.FirstOrDefault(p => p.Death.IsDead && p.Death.ReviveOfferPct == 0 && p.Entity.Id != caster.Id
-            && (casterSession == null || p.ZoneId == casterSession.ZoneId) && p.Entity.Team == caster.Team
+            && (casterSession == null || ZoneSpace.Same(p.ZoneId, casterSession.ZoneId)) && p.Entity.Team == caster.Team
             && double.Hypot(p.Entity.X - x, p.Entity.Z - z) <= radius);
         if (target == null) return false;
         if (pct <= 0) return true;

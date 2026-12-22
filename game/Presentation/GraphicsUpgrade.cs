@@ -149,6 +149,9 @@ public partial class GraphicsUpgrade : Node3D
     /// </summary>
     public void ApplyRegion(string zoneId, float groundReferenceY, bool instant = false)
     {
+        _climate.Enter(zoneId, instant);
+        if (instant || !_climate.Outside) _outdoorMix = _climate.Outside ? 1f : 0f;
+        _lightUpdate = 0;
         var target = RegionAtmosphereCatalog.For(zoneId);
         _groundReferenceY = groundReferenceY;
         _blendFrom = CurrentProfile;
@@ -157,6 +160,8 @@ public partial class GraphicsUpgrade : Node3D
         _blendDuration = instant ? 0f : RegionBlendSeconds;
         _ambientParticles.SetKinds(target.Particles);
         if (instant) ApplyProfile(target);
+        // Dừng ngay hạt ngoài trời khi chuyển vào phòng, kể cả trước khung hình kế.
+        if (_view != null && !_climate.Outside) TickOutdoor(0f);
     }
 
     /// <summary>Áp ngay một hồ sơ tuỳ ý (dùng khi tinh chỉnh/chụp so sánh), bỏ qua danh mục khu.</summary>
@@ -215,6 +220,13 @@ public partial class GraphicsUpgrade : Node3D
             ApplyProfile(t >= 1f ? _blendTo : RegionAtmosphereProfile.Lerp(_blendFrom, _blendTo, eased));
         }
 
+        if (_view != null)
+        {
+            if (EnableDayNightCycle && DayLengthSeconds > 0)
+                TimeOfDayHours = (TimeOfDayHours + (float)delta * 24f / DayLengthSeconds) % 24f;
+            TickOutdoor((float)delta);
+            return;
+        }
         if (!EnableDayNightCycle || DayLengthSeconds <= 0) return;
         TimeOfDayHours = (TimeOfDayHours + (float)delta * (24f / DayLengthSeconds)) % 24f;
         ApplyTimeOfDay();

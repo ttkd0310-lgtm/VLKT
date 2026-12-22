@@ -53,7 +53,9 @@ public sealed class SkillCastSpec
     public double PulseManaCost { get; set; }
     /// <summary>Thời gian gồng = Delay + (số nhịp − 1) × WaveInterval của Effects[PulseEffectIndex] (đổi theo cấp ô kéo dài khúc).</summary>
     public bool HoldFromPulses { get; set; }
-    public bool LocksSkillSlots { get; set; }
+    /// <summary>Đang gồng chiêu này thì bấm lại chính nó không có tác dụng; chiêu khác vẫn ngắt để đổi.
+    /// Cố ý khác map gốc: z8j khoá mọi ô 2..14 suốt cầm khúc.</summary>
+    public bool BlocksRecast { get; set; }
     public bool ScaleSongInterval { get; set; }
     public double PulseTimerStep { get; set; }
     public string PulseAnim { get; set; } = "";
@@ -138,4 +140,7 @@ public sealed class SkillCastSpec
     /// <summary>Chuỗi AnimState gửi cho client để phát đúng clip: "Clip:&lt;tên&gt;*&lt;tốc độ&gt;".</summary>
     public static string ClipState(string clip, double speed) =>
         FormattableString.Invariant($"Clip:{clip}*{speed:0.###}");
+
+    /// <summary>Như <see cref="ClipState"/> nhưng client phát lại clip mỗi khi hết (dấu "+" sau tên), tới khi host đổi trạng thái.</summary>
+    public static string RepeatClipState(string clip, double speed) => ClipState(clip + "+", speed);
 }

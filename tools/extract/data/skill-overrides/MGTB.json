@@ -225,7 +225,8 @@
       "passiveMods": [],
       "sources": {
         "basicAttackProc": "jass:L106063 bộ xử lý sát thương đánh thường: có MXip thì zdj(lA,BL) mỗi đòn trúng",
-        "matTich": "jass:zdj L67664 DsF ×(1+.01·qd3) (JASS không kiểm W9; port theo lệ chung: cần trang bị yếu quyết ô 3)"
+        "matTich": "jass:zdj L67664 DsF ×(1+.01·qd3) (JASS không kiểm W9; port theo lệ chung: cần trang bị yếu quyết ô 3)",
+        "vfx": "jass:zdj L67665 DsE=DruidoftheTalonMissile cao +100wc3=1.5625m; hv86 L67616 DsB=DevourEffectArt gắn chest mỗi mục tiêu trúng"
       },
       "basicAttackProc": {
         "onHit": true,
@@ -260,7 +261,33 @@
           "op": "mul",
           "scale": 0.01
         }
-      ]
+      ],
+      "vfx": {
+        "archetype": "LineWave",
+        "element": "Kim",
+        "missileModel": "DruidoftheTalonMissile.mdl",
+        "impactModel": "DevourEffectArt.mdl",
+        "attach": "chest",
+        "steps": [
+          {
+            "kind": "sweep",
+            "model": "DruidoftheTalonMissile.mdl",
+            "from": "caster",
+            "angles": [
+              0
+            ],
+            "anglesRelative": true,
+            "speed": 10,
+            "distance": 14.0625,
+            "heightOffset": 1.5625
+          },
+          {
+            "kind": "hit",
+            "model": "DevourEffectArt.mdl",
+            "anchor": "chest"
+          }
+        ]
+      }
     },
     "4": {
       "tags": [
@@ -417,7 +444,7 @@
         "archetype": "MultiWaveAoE",
         "element": "Moc",
         "castModel": "MGB_trankymoc.mdl",
-        "impactModel": "MGB_trankymoc.mdl",
+        "impactModel": "MGB_comoc.mdl",
         "attach": "ground",
         "channel": {
           "seconds": 1.5,
@@ -425,6 +452,12 @@
           "attach": "origin"
         },
         "steps": [
+          {
+            "kind": "point",
+            "model": "MGB_comoc.mdl",
+            "anchor": "target",
+            "hold": 10
+          },
           {
             "kind": "point",
             "model": "MGB_trankymoc.mdl",
@@ -532,7 +565,7 @@
         "barLabel": "Bàn Mộc Trận"
       },
       "sources": {
-        "vfx": "jass:zFL Smj=MGB_trankymoc.mdl 10s; âm thanh banmoctransound.mp3",
+        "vfx": "jass:zFL Smj=MGB_trankymoc.mdl 10s; âm thanh banmoctransound.mp3; cờ MGB_comoc.mdl 10s (jass:sk_F7lk_MGB05BanMocTran L55673)",
         "sectGearXg": "jass:zFL L55750 Xg>0: z8m(fT,+100) trong lúc gồng trận pháp (không bị khống chế)."
       },
       "matTich": [
@@ -909,7 +942,7 @@
         "archetype": "MultiWaveAoE",
         "element": "Tho",
         "castModel": "MGB_trankytho.mdl",
-        "impactModel": "MGB_trankytho.mdl",
+        "impactModel": "MGB_cotho.mdl",
         "attach": "ground",
         "channel": {
           "seconds": 1.5,
@@ -917,6 +950,12 @@
           "attach": "origin"
         },
         "steps": [
+          {
+            "kind": "point",
+            "model": "MGB_cotho.mdl",
+            "anchor": "target",
+            "hold": 10
+          },
           {
             "kind": "point",
             "model": "MGB_trankytho.mdl",
@@ -1003,7 +1042,7 @@
         "barLabel": "Thổ Lao Trận"
       },
       "sources": {
-        "vfx": "jass:zOV V6u=MGB_trankytho.mdl 10s; âm thanh tholaotransound.mp3",
+        "vfx": "jass:zOV V6u=MGB_trankytho.mdl 10s; âm thanh tholaotransound.mp3; cờ MGB_cotho.mdl 10s (jass:sk_X4QX_MGB10ThoLaoTran L74871)",
         "sectGearXg": "jass:zOV L74945 Xg>0: z8m(fT,+100) trong lúc gồng trận pháp (không bị khống chế).",
         "kinhMachNx15": "jass:zOV L74920 ×zdG = 1+.07Nx[15]."
       },
@@ -1344,7 +1383,8 @@
           "model": "MGB_nguhanhaura2.mdl",
           "attach": "origin"
         },
-        "buffModel": "MGB_nguhanhaura2.mdl"
+        "buffModel": "MGB_nguhanhaura2.mdl",
+        "fiveElements": true
       },
       "effects": [
         {
@@ -1431,7 +1471,8 @@
             "at": 0,
             "hold": 1.5
           }
-        ]
+        ],
+        "fiveElements": true
       },
       "cast": {
         "targeting": "self",

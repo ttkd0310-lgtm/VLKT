@@ -30,8 +30,6 @@ public sealed class ProgressionState
     public StoryQuestState Story { get; set; } = new();
     /// <summary>Hiệp Khách Hành (ly / lT / lQ / l5).</summary>
     public HiepKhachHanhState HiepKhach { get; set; } = new();
-    /// <summary>Cấp VIP 0..11 do chủ phòng đặt bằng lệnh /vip.</summary>
-    public int VipLevel { get; set; }
     /// <summary>Cổ Mẫu (Ngũ Độc Cổ Sư): hệ, độ đói khát, số Cổ.</summary>
     public CoMauState CoMau { get; set; } = new();
     /// <summary>Linh Điêu (Thúy Yên Linh Nữ): cấp, độ đói khát, ngũ hành.</summary>
@@ -45,35 +43,45 @@ public sealed class ProgressionState
     public int MocNhanPoints { get; set; } = 0;  // Tích lũy Mộc Nhân
     public int EventPoints { get; set; } = 0;    // Điểm Sự Kiện
     public Guid ActivityMatchId { get; set; }
-    public int MatchKills { get; set; }
-    public int MatchMedalsClaimed { get; set; }
+    /// <summary>Số quái đã hạ chưa đủ đổi thành 1 điểm hoạt bát (0..15).</summary>
+    public int ActivityKills { get; set; }
+    /// <summary>Số vòng hoạt bát đã hoàn thành; vòng đang chơi là số này + 1.</summary>
+    public int HoatBatCycles { get; set; }
+    /// <summary>Huân Chương Anh Hùng đã đủ điểm nhưng chưa tới NPC nhận: 1 mỗi 100 điểm hoạt bát, không giới hạn.</summary>
+    public int HeroMedalsPending { get; set; }
     public int HeroMedals { get; set; }
+    /// <summary>wi: Hiệp Nghĩa Chi Chứng — Vsl cộng 10 mỗi khi điểm hoạt bát vượt thêm một mốc 100.
+    /// Dùng để đổi thưởng ở Hoàn Nhan Y Y (z1i). Khác HiepNghia (cL[6], trần 180000).</summary>
+    public int HiepNghiaChiChung { get; set; }
 
     public void EnterActivityMatch(Guid matchId)
     {
         if (matchId == Guid.Empty) throw new ArgumentException(nameof(matchId));
         if (ActivityMatchId == matchId) return;
         TotalHoatBat = Math.Max(TotalHoatBat, HoatBat);
-        HoatBat = MatchKills = MatchMedalsClaimed = 0;
-        ClaimedRewards.RemoveWhere(key => key.StartsWith("hoatbat_", StringComparison.Ordinal));
+        // Save cũ có thể dừng ở lúc đã nhận đủ rương của trận.
+        if (ClaimedRewards.Contains(HoatBatRules.ClaimKey(HoatBatRules.CycleLength))) HoatBatRules.StartNextCycle(this);
         ActivityMatchId = matchId;
         Repeatable.EnterMatch(matchId);
+        KyTran.EnterMatch();
     }
 
     public string ClaimHeroMedal()
     {
-        if (MatchMedalsClaimed >= 20) return "Mỗi trận chỉ được đổi 20 Huân Chương Anh Hùng.";
-        if (MatchMedalsClaimed < 0 || HoatBat < 100 * (MatchMedalsClaimed + 1))
-            return "Chưa đủ điểm Hoạt Bát trong trận để đổi huân chương.";
-        if (HeroMedals == int.MaxValue) return "Không thể cộng thêm huân chương.";
-        HeroMedals++;
-        MatchMedalsClaimed++;
-        return $"Nhận Huân Chương Anh Hùng: {MatchMedalsClaimed}/20 trong trận, tổng {HeroMedals}.";
+        if (HeroMedalsPending <= 0)
+            return $"Chưa có huân chương để nhận, cần thêm {100 - HoatBat % 100} điểm hoạt bát.";
+        int count = Math.Min(HeroMedalsPending, int.MaxValue - HeroMedals);
+        if (count == 0) return "Không thể cộng thêm huân chương.";
+        HeroMedals += count;
+        HeroMedalsPending -= count;
+        return $"Nhận {count} Huân Chương Anh Hùng, tổng {HeroMedals}.";
     }
 
+    public NgoaiHinhState NgoaiHinh { get; set; } = new();
+    public KyTranState KyTran { get; set; } = new();
     public Dictionary<int,int> GemStock { get; set; } = new();
     public long TotalHoatBat { get; set; }
-    public int HoatBat { get; set; } = 0;        // Điểm Hoạt Bát
+    public int HoatBat { get; set; } = 0;        // Điểm trong vòng hoạt bát hiện tại, giữ qua các lần chơi
     public int NguSacChiTinh { get; set; } = 0;  // Ngũ Sắc Chi Tinh
     /// <summary>Gk: Ngọn Lửa đã tích theo màu 1..5 (Thánh Hỏa Đàn).</summary>
     public Dictionary<int, int> ThanhHoaFlames { get; set; } = new();
@@ -121,7 +129,15 @@ public sealed class ProgressionState
                 long previous = Math.Max(TotalHoatBat, HoatBat);
                 int gain = Math.Max(0, delta);
                 TotalHoatBat = Math.Min(previous, long.MaxValue - gain) + gain;
+                int hundredsBefore = HoatBat / 100;
                 HoatBat = (int)Math.Clamp((long)HoatBat + delta, 0, int.MaxValue);
+                // S2W: cứ đủ 100 điểm thì wi += 10. Độ dài vòng chia hết cho 100 nên phần dư không mất khi sang vòng.
+                int crossed = HoatBat / 100 - hundredsBefore;
+                if (delta > 0 && crossed > 0)
+                {
+                    HiepNghiaChiChung = (int)Math.Min(int.MaxValue, (long)HiepNghiaChiChung + (long)crossed * HoatBatRules.ChiChungPer100);
+                    HeroMedalsPending = (int)Math.Min(int.MaxValue, (long)HeroMedalsPending + crossed);
+                }
                 break;
             case "moc_nhan": MocNhanPoints = Math.Max(0, MocNhanPoints + delta); break;
             case "su_kien": EventPoints = Math.Max(0, EventPoints + delta); break;
@@ -213,6 +229,8 @@ public sealed class ProgressionState
     /// <summary>Yếu quyết đang khảm vào 5 ô mật tịch (map gốc ql[1..5]; 0 = trống).</summary>
     public List<int> YeuQuyetSlots { get; set; } = new();
 
+    private const long HoaCanhExpRatio = 100;
+
     public static long ExpRequiredForLevel(int level) => 100L * level * level;
 
     public bool AddExp(CombatEntity hero, long amount, out int levelsGained)
@@ -220,8 +238,9 @@ public sealed class ProgressionState
         levelsGained = 0;
         if (hero.Level >= 100)
         {
-            // Overflow XP after Lv100 converts to Hoá Cảnh XP per wiki!
-            HoaCanhExp += amount;
+            // Vs7: ở cấp 100, cứ 100 kinh nghiệm thành 1 kinh nghiệm Hoá Cảnh; phần đổi được phải lớn hơn 1.
+            long converted = amount / HoaCanhExpRatio;
+            if (converted > 1) HoaCanhExp += converted;
             return true;
         }
 
@@ -760,7 +779,7 @@ public sealed class DungeonInstance
         return true;
     }
 
-    // Vsl caps each grant independently. The bonus checkpoint can precede extra stages.
+    // Vsl gốc chặn mỗi lần cộng ở 15 điểm; bản Godot cố ý bỏ mức chặn. Ải thưởng thêm có thể đứng trước ải cuối.
     private int lastActivityStage = -1;
     public int TakeStageActivity()
     {
@@ -769,8 +788,7 @@ public sealed class DungeonInstance
         lastActivityStage = CurrentStageIndex;
         int cs = Math.Clamp(EffectiveChuyenSinh, Def.ReqChuyenSinh, 12);
         int stage = CurrentStageIndex + 1;
-        int Award(int amount, int bonusAt, int tier) => Math.Min(15,amount) +
-            (stage == bonusAt ? Math.Min(15,9+tier) : 0);
+        int Award(int amount, int bonusAt, int tier) => amount + (stage == bonusAt ? 9+tier : 0);
         // zKD and zKG count the initial, pre-rebirth tier as 1.
         return Def.Id switch
         {
@@ -782,6 +800,16 @@ public sealed class DungeonInstance
             "nhat_pham_duong" when stage >= 2 => Award(6+cs,5,cs),
             // The four wave-only stages precede the boss of the second encounter.
             "luong_son_bac" when stage==1 || stage is >=6 and <=13 => Award(6+cs,9,cs),
+            // zCc(1..7): 6+SL5 mỗi ải, ải 6 thêm 9+SL5.
+            "tu_quang_cac" => Award(6+cs,6,cs),
+            // z1T(S2B): 7 mỗi đợt, đợt 7 thêm 15.
+            "yen_tiec_long_mon" => 7 + (stage == 7 ? 15 : 0),
+            // zKu: 5+SFU mỗi thủ lĩnh, thủ lĩnh cuối (SFh==SF5) thêm 9+SFU.
+            "quang_minh_dinh" => 5+cs + (HasNextStage ? 0 : 9+cs),
+            // zXf(1..5) từ Dạ Hành Nữ Vương (đèn 2); La Thiên Quỷ Tổ (cS==4) thêm 17.
+            "quy_mon_hoi_lang" when stage >= 2 => 10 + (stage == 5 ? 17 : 0),
+            // zK2(2..4): 8 mỗi tầng, Tần Thủy Hoàng (cS==4) thêm 16. zK2(1) là boss Tần Lăng ngoài (TombBossSchedule).
+            "tan_lang" => 8 + (stage == 3 ? 16 : 0),
             _ => 0
         };
     }

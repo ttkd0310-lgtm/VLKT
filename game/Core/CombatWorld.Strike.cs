@@ -38,7 +38,7 @@ public sealed partial class CombatWorld
         }
         if (song.PulseManaCost > 0 && !p.Caster.FreeCasting)
         {
-            if (p.Caster.CurrentMp < song.PulseManaCost) { InterruptChannel(p.Caster); return false; }
+            if (p.Caster.CurrentMp < song.PulseManaCost) { InterruptChannel(p.Caster, outOfMana: true); return false; }
             p.Caster.CurrentMp -= song.PulseManaCost;
         }
         p.PulseCharged = true;
@@ -60,6 +60,7 @@ public sealed partial class CombatWorld
         {
             p.DamageMult *= proc.DamageMultFor(p.Caster);
             p.KnockbackGuaranteed |= proc.KnockbackGuaranteed;
+            p.PlayerManaLossOfMaxPct += proc.PlayerManaLossOfMaxPct;
             p.ExtraStun += proc.StunSeconds;
             if (proc.NoKhiGain != 0) p.Caster.AddNoKhi(proc.NoKhiGain);
             if (proc.SelfBuff != null) GiveBuff(p.Caster, p.Caster, proc.SelfBuff, null);
@@ -170,7 +171,13 @@ public sealed partial class CombatWorld
     {
         var eff = p.Effect ?? p.Skill.Effects[p.EffectIndex];
         if (eff.HomingSpeed > 0) { StepHoming(p, eff); return null; }
-        if (!p.Caster.IsAlive && p.CastId != 0 && !p.ScatterLocked) return null;
+        if (!p.Caster.IsAlive && p.CastId != 0 && !p.ScatterLocked)
+        {
+            if (p.ZoneInstanceId > 0) EndZone(p.ZoneInstanceId);
+            else if (p.Effect == null && eff.Waves > 1 && _silencedWaves.Add((p.CastId, p.EffectIndex)))
+                OnZoneEnd?.Invoke(new ZoneEndDto(p.CastId, p.EffectIndex));
+            return null;
+        }
         if (eff.AllyPulses.Count > 0 && p.Caster.IsAlive) ApplyAllyPulses(p, eff);
 
         if ((eff.LaunchFacingJitterDeg > 0 || eff.LiveFacingVolley || eff.ProcPerWave && eff.Procs.Exists(pr => pr.FanAnglesDeg.Count > 0)) && !p.ScatterLocked)
@@ -288,7 +295,7 @@ public sealed partial class CombatWorld
         var rec = new StrikeRecord
         {
             CastId = p.CastId, StrikeIndex = p.StrikeIndex, CasterId = p.Caster.Id, SkillId = p.Skill.Id,
-            EffectIndex = p.EffectIndex, Wave = p.Wave,
+            EffectIndex = p.EffectIndex, Wave = p.Wave, FollowUp = p.Effect != null,
             X = eff.Shape == SkillShape.SelfCircle ? p.OriginX : p.CenterX,
             Z = eff.Shape == SkillShape.SelfCircle ? p.OriginZ : p.CenterZ
         };
@@ -445,6 +452,8 @@ public sealed partial class CombatWorld
                 if (h == 0 && lossLands && eff.TargetManaLossPct > 0) v.CurrentMp *= 1.0 - eff.TargetManaLossPct;
                 if (h == 0 && lossLands && eff.TargetManaLossOfMaxPct > 0)
                     v.CurrentMp = Math.Max(0, v.CurrentMp - eff.TargetManaLossOfMaxPct * def.MaxMp);
+                if (h == 0 && p.PlayerManaLossOfMaxPct > 0 && v.IsPlayer)
+                    v.CurrentMp = Math.Max(0, v.CurrentMp - p.PlayerManaLossOfMaxPct * def.MaxMp);
                 if (h == 0 && p.SourcePet is { IsAlive: true } sp && (eff.SourcePetHealPctMaxHp > 0 || eff.SourcePetHealPctOfFlat > 0))
                 {
                     double spMax = sp.GetEffectiveStats().MaxHp;

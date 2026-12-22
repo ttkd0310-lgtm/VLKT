@@ -56,14 +56,20 @@ public sealed partial class CombatWorld
                 ? Math.Clamp((proc.ChanceBase + proc.ChancePerLevel * procLv) / 100.0 + stats.TiLePhatDongPhuPct, 0.0, 1.0)
                 : Math.Clamp(proc.Chance(procLv) / 100.0 + stats.TiLePhatDongPhuPct, 0.0, 0.80);
             double roll;
+            bool fresh = true;
             if (cast != null && eff.SharedProcKey.Length > 0)
             {
                 var rolls = cast.SharedRolls ??= new();
                 string key = eff.SharedProcKey + ":" + proc.Name;
-                if (!rolls.TryGetValue(key, out roll)) rolls[key] = roll = Rng.NextDouble();
+                fresh = !rolls.TryGetValue(key, out roll);
+                if (fresh) rolls[key] = roll = Rng.NextDouble();
             }
             else roll = Rng.NextDouble();
-            if (roll < chance) hit.Add(proc);
+            if (roll >= chance) continue;
+            hit.Add(proc);
+            // Lần roll dùng chung của cùng một lần thi triển chỉ báo một lần, như V5y chạy một lần trong nhánh trúng.
+            if (fresh && proc.ShowText && proc.Name.Length > 0)
+                OnProcText?.Invoke(new ProcTextEventDto(caster.Id, proc.Name, caster.X, caster.Z));
         }
         return hit;
     }
@@ -468,7 +474,10 @@ public sealed partial class CombatWorld
         {
             if (!victim.IsAlive || !attacker.IsAlive || double.Hypot(attacker.X - victim.X, attacker.Z - victim.Z) > b.Def.AttackedReflectRange + 1e-9) continue;
             if (b.Def.AttackedReflectGanCotScale > 0)
+            {
                 Sink.Apply(victim, attacker, b.Def.AttackedReflectGanCotScale * victim.GetEffectiveStats().GanCotTotal, "reflect");
+                victim.NoteBuffProc(b, BuffProcKind.Reflect, attacker.Id);
+            }
             if (victim.IsAlive && b.Def.AttackedHealChancePct > 0 && Rng.NextDouble() * 100 < b.Def.AttackedHealChancePct)
             {
                 double mx = victim.GetEffectiveStats().MaxHp;

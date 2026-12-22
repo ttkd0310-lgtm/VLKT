@@ -101,7 +101,7 @@ public static class AutoMovementRules
         AutoPlayConfig config,
         AutoBranchPreset? preset,
         AutoPlayState state,
-        AutoEntityInfo target)
+        AutoEntityInfo target, double nextSkillRange = double.PositiveInfinity)
     {
         if (config.Tier != AutoPlayTier.Afk) return null;
         var self = snap.Self;
@@ -109,6 +109,8 @@ public static class AutoMovementRules
 
         double dist = double.Hypot(target.X - self.X, target.Z - self.Z);
         double desiredRange = DesiredEngageRange(snap, preset);
+        if (double.IsFinite(nextSkillRange))
+            desiredRange = Math.Min(desiredRange, Math.Max(0, nextSkillRange - 0.15));
 
         if (dist <= desiredRange + 0.15)
         {

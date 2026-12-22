@@ -30,13 +30,17 @@ public sealed class MdxParticleEmitter
     private float _carry;
     private float _lastKey = -1;
     private readonly RandomNumberGenerator _rng = new();
+    private readonly bool _followScale;
+    private float _nodeScale = 1f;
 
     public int Alive => _alive;
     public float Lifespan => _d.Lifespan;
     public MdxParticleDef Def => _d;
 
-    public MdxParticleEmitter(MdxParticleDef d, MdxSidecar sc, Node3D owner, Func<Transform3D> nodeTransform)
+    /// <param name="followScale">Cỡ hạt và trọng lực nhân theo cỡ của nút phát.</param>
+    public MdxParticleEmitter(MdxParticleDef d, MdxSidecar sc, Node3D owner, Func<Transform3D> nodeTransform, bool followScale = false)
     {
+        _followScale = followScale;
         _d = d; _sc = sc; _owner = owner; _xform = nodeTransform;
         _rng.Randomize();
         var quad = new QuadMesh { Size = new Vector2(2, 2) };
@@ -70,6 +74,7 @@ public sealed class MdxParticleEmitter
             }
             if (_carry > 4f) _carry = 0;
         }
+        if (_followScale) _nodeScale = _xform().Basis.X.Length();
         Simulate(dt);
         Render();
     }
@@ -106,7 +111,7 @@ public sealed class MdxParticleEmitter
         {
             ref var p = ref _p[i];
             p.Health -= dt;
-            if (p.Health > 0) { p.Vel.Y -= _gravity * dt; p.Pos += p.Vel * dt; }
+            if (p.Health > 0) { p.Vel.Y -= _gravity * (_d.ModelSpace ? 1f : _nodeScale) * dt; p.Pos += p.Vel * dt; }
         }
         for (int i = _alive - 1; i >= 0; i--)
             if (_p[i].Health <= 0) { _p[i] = _p[--_alive]; }
@@ -126,7 +131,7 @@ public sealed class MdxParticleEmitter
             float factor = Mathf.Clamp((_d.Lifespan - p.Health) / Math.Max(1e-4f, _d.Lifespan), 0f, 1f);
             int seg; float f;
             if (factor < tm) { seg = 0; f = factor / tm; } else { seg = 1; f = Math.Min(1f, (factor - tm) / (1f - tm)); }
-            float scale = Mathf.Lerp(_d.SegmentScaling[seg], _d.SegmentScaling[seg + 1], f);
+            float scale = Mathf.Lerp(_d.SegmentScaling[seg], _d.SegmentScaling[seg + 1], f) * _nodeScale;
             var c0 = _d.SegmentColors[seg]; var c1 = _d.SegmentColors[seg + 1];
             float alpha = Mathf.Lerp(_d.SegmentAlphas[seg], _d.SegmentAlphas[seg + 1], f) / 255f;
             var color = new Color(Mathf.Lerp(c0[0], c1[0], f), Mathf.Lerp(c0[1], c1[1], f), Mathf.Lerp(c0[2], c1[2], f), alpha);

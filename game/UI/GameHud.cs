@@ -65,6 +65,10 @@ public partial class GameHud : CanvasLayer
         w.Register("comau", () => new CoMauWindow(_main));
         w.Register("jianghu", () => new JianghuWindow(_main));
         w.Register("titles", () => new TitleWindow(_main));
+        w.Register("lichduyet", () => new LichDuyetWindow(_main));
+        w.Register("hoatbat", () => new HoatBatWindow(_main));
+        w.Register("ngoaihinh", () => new NgoaiHinhWindow(_main));
+        w.Register("kytrancac", () => new KyTranCacWindow(_main));
         w.Register("linhdieu", () => new LinhDieuWindow(_main));
         w.Register("lifeskill", () => new LifeSkillWindow(_main));
         w.Register("activity", () => new ActivityTimerWindow(_main));
@@ -127,7 +131,13 @@ public partial class GameHud : CanvasLayer
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (id is "character" or "inventory" or "skills" or "mattich" or "lifeskill" or "activity" or "guild" or "quests" or "kinhmach" or "progression" or "map" or "settings" or "test_sect" or "autoplay")
+        if (id == "ride")
+        {
+            _main.Net.DoUiAction("ngoai_hinh", "ride");
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (id is "character" or "inventory" or "skills" or "mattich" or "lifeskill" or "activity" or "guild" or "quests" or "kinhmach" or "progression" or "lichduyet" or "map" or "settings" or "test_sect" or "autoplay")
         {
             _main.Ui.Windows.Toggle(id);
             GetViewport().SetInputAsHandled();
@@ -139,6 +149,8 @@ public partial class GameHud : CanvasLayer
         SeenBagItems.Clear();
         SeenBagItems.UnionWith(session.Inventory.Bag.Concat(session.Inventory.Equipped.Values).Select(i => i.InstanceId));
         _currentSession = session;
+        _lichDuyetLevel = -1;   // nhân vật khác: lấy mốc lại, không báo lên cấp
+        _rideHinted = false;
         NewHud?.OnEnteredGame(session);
         PushLog("[color=#9fe8a0]Chào mừng tới Biện Kinh! Chuột phải: di chuyển hoặc tấn công. Click NPC để nói chuyện. Q W E R D F Z X C T: dùng chiêu. Gõ /help để xem lệnh.[/color]");
     }
@@ -147,6 +159,8 @@ public partial class GameHud : CanvasLayer
     {
         _currentSession = session;
         NewHud?.Refresh(session);
+        NotifyLichDuyet(session);
+        NotifyRide(session);
         // Chỉ dựng lại nội dung cửa sổ đang mở khi trạng thái liên quan thực sự đổi,
         // tránh hủy & tạo lại Button ở tần số 20Hz làm trượt click (ví dụ nút vào phụ bản).
         string sig = BuildWindowSignature(session);
@@ -155,6 +169,35 @@ public partial class GameHud : CanvasLayer
             _lastWindowSignature = sig;
             _main.Ui.Windows.RefreshOpen();
         }
+    }
+
+    private int _lichDuyetLevel = -1;
+
+    /// <summary>Báo khi Lịch Duyệt lên cấp và chỉ chỗ xem quyền lợi.</summary>
+    private void NotifyLichDuyet(PlayerSession session)
+    {
+        int level = LichDuyetRules.Level(session.Progression), before = _lichDuyetLevel;
+        _lichDuyetLevel = level;
+        if (before < 0 || level <= before) return;
+        string msg = $"Lịch Duyệt lên cấp {level}! Nhấn {Keybinds.Label("lichduyet")} để xem quyền lợi và nhận Phúc Lợi.";
+        PushLog($"[color=#ffd166]{msg}[/color]");
+        ToastService.Show(msg, ToastKind.Good, 5);
+    }
+
+    private bool _rideHinted;
+
+    /// <summary>Nhắc phím lên thú một lần mỗi lượt chơi, ngay khi nhân vật có thú cưỡi được mà chưa cưỡi.</summary>
+    private void NotifyRide(PlayerSession session)
+    {
+        if (_rideHinted) return;
+        bool wears = session.Inventory.Equipped.ContainsKey(EquipSlot.Mount);
+        if (NgoaiHinhRules.MountToRide(session.Progression, session.Entity, wears) == null) return;
+        _rideHinted = true;
+        string key = Keybinds.Label("ride");
+        string msg = NgoaiHinhRules.IsRiding(session.Progression, session.Entity, wears)
+            ? $"Đang cưỡi thú. Nhấn {key} để xuống hoặc lên lại." : $"Bạn đã có thú cưỡi! Nhấn {key} để lên thú, nhấn lại để xuống.";
+        PushLog($"[color=#ffd166]{msg}[/color]");
+        ToastService.Show(msg, ToastKind.Good, 5);
     }
 
     private string BuildWindowSignature(PlayerSession s)
@@ -173,6 +216,8 @@ public partial class GameHud : CanvasLayer
             s.Quests.Count, s.Quests.Sum(q => q.Counts.Values.Sum()), s.Quests.Count(q => q.Completed), s.Quests.Count(q => q.TurnedIn),
             s.Companion != null,
             p.ChuyenSinh, p.HoaCanhLevel, p.HoaCanhMeridian, p.KinhMachPoints, p.Acupoints.Values.Sum(), p.DanDienChanKhi, p.KhiHaiCap, p.DanDienRealm, p.ChanKhi, p.KimXaTier, p.KimXa[0], p.KimXa[1], p.KimXa[2],
+            p.Repeatable.SuMonPoints, p.Repeatable.SuMonMob, p.Repeatable.SuMonBoss, p.Repeatable.SuMonRemaining, p.Repeatable.SuMonMilestone,
+            string.Join(',', p.Repeatable.SuMonOffers.Select(o => o.UnitId)),
             p.MatTichTier, p.MatTichLevel, p.SuMonPoints, string.Join(',', p.YeuQuyetSlots),
             string.Join(',', p.Repeatable.YeuQuyet), string.Join(',', p.YeuQuyetCaoCap),
             dg?.Name ?? "", dg?.Stage ?? 0, dg?.Completed ?? false, dg?.Failed ?? false);

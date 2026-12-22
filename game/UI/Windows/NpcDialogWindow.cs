@@ -17,7 +17,7 @@ namespace VLKT.UI;
 /// </summary>
 public partial class NpcDialogWindow : GameWindow
 {
-    private enum ViewMode { Menu, ShopGrid, Sell, Enhance, Quest }
+    private enum ViewMode { Menu, ShopGrid, Sell, Enhance, Quest, SuMon }
 
     private readonly MainController _main;
     private string _npcId = "";
@@ -32,6 +32,7 @@ public partial class NpcDialogWindow : GameWindow
     private string _activePointLabel = "";
     private string _activePointKey = "";
     private string _selectedEnhanceInstanceId = "";
+    private readonly HashSet<string> _sellSelected = new();
 
     private VBoxContainer _content = null!;
 
@@ -49,6 +50,8 @@ public partial class NpcDialogWindow : GameWindow
         _npcId = npcId;
         _rawUnitId = string.IsNullOrWhiteSpace(rawUnitId) ? null : rawUnitId;
         _displayNameOverride = string.IsNullOrWhiteSpace(displayNameOverride) ? null : displayNameOverride;
+        _sellSelected.Clear();
+        _xaPhuTab = 0;
         _npc = _main.Content.Npcs.GetValueOrDefault(npcId)
             ?? _main.Content.Npcs.GetValueOrDefault("npc_giang_ho");
 
@@ -111,6 +114,9 @@ public partial class NpcDialogWindow : GameWindow
                 break;
             case ViewMode.Quest:
                 BuildQuestView(s);
+                break;
+            case ViewMode.SuMon:
+                BuildSuMonView(s);
                 break;
         }
     }
@@ -228,6 +234,8 @@ public partial class NpcDialogWindow : GameWindow
 
     private void HandleMenuOption(int optId, string title, PlayerSession s)
     {
+        if (optId == SuMonMenuOption) { OpenSuMon(s); return; }
+
         // 1. Kiểm tra nếu option mở lưới 5×4 (theo đúng bJoo trong war3map.readable.j)
         var grid = _main.Content.NpcCatalog.GetOptionGrid(optId, _binding?.UnitId ?? _rawUnitId);
         if (grid != null && grid.Slots.Any(x => x > 0))
@@ -419,7 +427,14 @@ public partial class NpcDialogWindow : GameWindow
 
     private void BuildShopGridView(PlayerSession s)
     {
-        SetContentSize(new Vector2(395, 375));
+        SetContentSize(new Vector2(395, IsXaPhu ? 415 : 375));
+        if (IsXaPhu)
+        {
+            BuildXaPhuTabs();
+            if (_xaPhuTab == 1) { BuildXaPhuIndirect(s); return; }
+            BuildXaPhuDirect(s);
+            return;
+        }
 
         var gridPanel = new PanelContainer { ThemeTypeVariation = "InsetPanel" };
         var grid = new GridContainer { Columns = 5 };
@@ -520,7 +535,7 @@ public partial class NpcDialogWindow : GameWindow
             return;
         }
         _main.Net.DoUiAction("shop_slot", slot.Id.ToString(), "", qty);
-        if (slot.ActionKind is "teleport" or "dungeon_challenge" or "dungeon_enter" or "dungeon_reduce")
+        if (slot.Id == XaPhuTeleport.OwnSectSlot || slot.ActionKind is "teleport" or "dungeon_challenge" or "dungeon_enter" or "dungeon_reduce")
             Manager?.Close(WindowId);
         else
             ScheduleRefresh();
@@ -589,8 +604,9 @@ public partial class NpcDialogWindow : GameWindow
         }
         if (slot.PriceSilver > 0)
         {
-            bool ok = s.Inventory.Silver >= slot.PriceSilver;
-            checks.Add($"[color=#{UiColors.Hex(ok ? UiColors.Good : UiColors.Error)}]Bạc: {s.Inventory.Silver:N0}/{slot.PriceSilver:N0}[/color]");
+            bool ok = s.Inventory.CanAffordSilver(slot.PriceSilver, reserveGold: Math.Max(0, slot.PriceGold));
+            string bu = ok && s.Inventory.Silver < slot.PriceSilver ? " (dùng vàng bù)" : "";
+            checks.Add($"[color=#{UiColors.Hex(ok ? UiColors.Good : UiColors.Error)}]Bạc: {s.Inventory.Silver:N0}/{slot.PriceSilver:N0}{bu}[/color]");
         }
         if (slot.PointCost > 0 && !string.IsNullOrEmpty(slot.PointType))
         {
@@ -633,8 +649,8 @@ public partial class NpcDialogWindow : GameWindow
 
     private void BuildSellView(PlayerSession s)
     {
-        SetContentSize(new Vector2(420, 420));
-        _content.AddChild(ScreenKit.Text("Chọn vật phẩm trong hành trang để bán nhận Bạc:", VlktTheme.FontSmall, UiColors.TextDim, false));
+        SetContentSize(new Vector2(420, 460));
+        _content.AddChild(ScreenKit.Text("Bấm để chọn nhiều vật phẩm rồi bấm \"Bán đã chọn\". Chuột phải: bán ngay một món.", VlktTheme.FontSmall, UiColors.TextDim, false));
 
         var sc = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         var grid = new GridContainer { Columns = 6 };
@@ -644,6 +660,9 @@ public partial class NpcDialogWindow : GameWindow
         _content.AddChild(sc);
 
         var sellable = s.Inventory.Bag.Where(i => _main.Content.Items.GetValueOrDefault(i.ItemId)?.SellPriceSilver > 0).ToList();
+        // Bỏ những món đã chọn nhưng không còn trong túi (đã bán / đã dùng)
+        _sellSelected.IntersectWith(sellable.Select(i => i.InstanceId));
+
         if (sellable.Count == 0)
         {
             _content.AddChild(ScreenKit.Text("Không có trang bị/vật phẩm nào có thể bán.", VlktTheme.FontSmall, UiColors.TextDim, false));
@@ -655,12 +674,22 @@ public partial class NpcDialogWindow : GameWindow
                 var def = _main.Content.Items[inst.ItemId];
                 var slot = new ItemSlot(56);
                 var icon = string.IsNullOrEmpty(def.IconPath) ? null : UiAssets.Load(def.IconPath);
-                slot.SetContent(icon, def.Name[..1], UiColors.ForRarity(def.Rarity), inst.Quantity, inst.EnhanceLevel);
-                slot.TooltipProvider = () => ItemTooltip.Build(inst, s, _main.Content) + $"\n[color=#ffd24a]Bấm để bán (+{UiTextFormatter.Number(def.SellPriceSilver)} bạc)[/color]";
                 string id = inst.InstanceId;
                 int qty = inst.Quantity;
-                slot.LeftClicked = () => ConfirmDialog.Ask($"Bán {def.Name}{(qty > 1 ? $" x{qty}" : "")} lấy {UiTextFormatter.Number((long)def.SellPriceSilver * qty)} bạc?", () =>
+                bool sel = _sellSelected.Contains(id);
+                slot.SetContent(icon, def.Name[..1], sel ? new Color(1f, 0.85f, 0.2f) : UiColors.ForRarity(def.Rarity), inst.Quantity, inst.EnhanceLevel);
+                slot.SetSelected(sel);
+                slot.TooltipProvider = () => ItemTooltip.Build(inst, s, _main.Content)
+                    + $"\n[color=#ffd24a]Giá bán: {UiTextFormatter.Number((long)def.SellPriceSilver * qty)} bạc[/color]"
+                    + "\n[color=#9fb5b0]Bấm: chọn/bỏ chọn · Chuột phải: bán ngay[/color]";
+                slot.LeftClicked = () =>
                 {
+                    if (!_sellSelected.Remove(id)) _sellSelected.Add(id);
+                    ScheduleRefresh();
+                };
+                slot.RightClicked = () => ConfirmDialog.Ask($"Bán {def.Name}{(qty > 1 ? $" x{qty}" : "")} lấy {UiTextFormatter.Number((long)def.SellPriceSilver * qty)} bạc?", () =>
+                {
+                    _sellSelected.Remove(id);
                     _main.Net.DoUiAction("sell", id, "", qty);
                     ScheduleRefresh();
                 }, "Bán");
@@ -668,8 +697,37 @@ public partial class NpcDialogWindow : GameWindow
             }
         }
 
+        var chosen = sellable.Where(i => _sellSelected.Contains(i.InstanceId)).ToList();
+        long total = chosen.Sum(i => (long)_main.Content.Items[i.ItemId].SellPriceSilver * i.Quantity);
+
+        var pick = new HBoxContainer();
+        pick.AddThemeConstantOverride("separation", 6);
+        pick.AddChild(ScreenKit.Small("Chọn tất cả", () =>
+        {
+            foreach (var i in sellable) _sellSelected.Add(i.InstanceId);
+            ScheduleRefresh();
+        }, 95));
+        pick.AddChild(ScreenKit.Small("Bỏ chọn", () => { _sellSelected.Clear(); ScheduleRefresh(); }, 80));
+        var sellBtn = ScreenKit.Small(chosen.Count > 0 ? $"Bán đã chọn ({chosen.Count})" : "Bán đã chọn", () =>
+        {
+            var ids = chosen.Select(i => i.InstanceId).ToList();
+            if (ids.Count == 0) return;
+            ConfirmDialog.Ask($"Bán {ids.Count} món đã chọn lấy {UiTextFormatter.Number(total)} bạc?", () =>
+            {
+                _sellSelected.Clear();
+                _main.Net.DoUiAction("sell_many", string.Join("|", ids));
+                ScheduleRefresh();
+            }, "Bán");
+        }, 130);
+        sellBtn.Disabled = chosen.Count == 0;
+        sellBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        pick.AddChild(sellBtn);
+        _content.AddChild(pick);
+        if (chosen.Count > 0)
+            _content.AddChild(ScreenKit.Text($"Đã chọn {chosen.Count} món · Tổng: {UiTextFormatter.Number(total)} bạc", VlktTheme.FontSmall, new Color(1f, 0.84f, 0.25f), false));
+
         var foot = new HBoxContainer();
-        foot.AddChild(ScreenKit.Small("← Quay lại", () => { _mode = ViewMode.Menu; _gridTitle = ""; ScheduleRefresh(); }, 105));
+        foot.AddChild(ScreenKit.Small("← Quay lại", () => { _mode = ViewMode.Menu; _gridTitle = ""; _sellSelected.Clear(); ScheduleRefresh(); }, 105));
         var money = ScreenKit.Text($"Vàng: {UiTextFormatter.Number(s.Inventory.Gold)}   Bạc: {UiTextFormatter.Number(s.Inventory.Silver)}", VlktTheme.FontSmall, new Color(1f, 0.84f, 0.25f), true, HorizontalAlignment.Right);
         money.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         foot.AddChild(money);

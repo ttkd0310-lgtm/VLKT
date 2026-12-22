@@ -35,7 +35,13 @@ public partial class UiCapture : Node
         }
         var size = DisplayServer.WindowGetSize();
         string root = ProjectSettings.GlobalizePath("res://").Replace('\\', '/');
-        _outDir = args.Contains("room-smoke") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "room-discovery"))
+        _outDir = args.Contains("autoplay") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "auto-combo"))
+            : args.Contains("room-smoke") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "room-discovery"))
+            : args.Contains("hoatbat") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "hoatbat"))
+            : args.Contains("lichduyet") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "lichduyet"))
+            : args.Contains("ngoaihinh") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "ngoaihinh"))
+            : args.Contains("sumon") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "sumon"))
+            : args.Contains("lifeskill") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "lifeskill"))
             : args.Contains("mattich") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "mattich")) : args.Contains("inventory-sections")
             ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "inventory-sections"))
             : args.Contains("ui-text")
@@ -75,6 +81,92 @@ public partial class UiCapture : Node
 
     private void BuildSteps()
     {
+        if (OS.GetCmdlineUserArgs().Contains("autoplay"))
+        {
+            _main.Net.SaveRootDir = Path.Combine(Path.GetTempPath(), "vlkt-auto-" + Guid.NewGuid().ToString("N"));
+            _steps.Add(("", () => _main.StartHostGame("auto_ui", "VoTong", "thieu_lam", "vo_tong", false), 4));
+            AutoPlayWindow window = null!;
+            TabContainer tabs = null!;
+            void Click(string name) => window.FindChildren("*", "Button", true, false).OfType<Button>()
+                .First(b => b.Text == name).EmitSignal(BaseButton.SignalName.Pressed);
+            _steps.Add(("basic", () =>
+            {
+                _main.Hud.NewHud?.HideTutorial();
+                var hero = _main.Net.LocalSession!.Entity;
+                foreach (var id in _main.Content.Sects["thieu_lam"].Branches.First(b => b.Id == "vo_tong").SkillIds)
+                    hero.SkillLevels[id] = 1;
+                window = (AutoPlayWindow)_main.Ui.Windows.Open("autoplay")!;
+                tabs = window.FindChildren("*", "TabContainer", true, false).OfType<TabContainer>().First();
+            }, 0.6));
+            _steps.Add(("skills", () => { tabs.CurrentTab = 1; Click("Đánh Boss"); }, 0.5));
+            foreach (string id in new[] { "thieu_lam_vt_03", "thieu_lam_vt_07", "thieu_lam_vt_11" })
+            {
+                _steps.Add((id, () =>
+                {
+                    var select = window.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>()
+                        .First(b => b.IsVisibleInTree());
+                    select.Selected = Enumerable.Range(0, select.ItemCount).First(i => select.GetItemText(i) == _main.Content.Skills[id].Name);
+                    Click("+ Thêm chiêu");
+                }, 0.45));
+            }
+            _steps.Add(("stats", () =>
+            {
+                var cfg = _main.Net.LocalSession!.AutoPlay;
+                var ids = new[] { "thieu_lam_vt_03", "thieu_lam_vt_07", "thieu_lam_vt_11" };
+                if (!cfg.Boss.Combo.SequenceEqual(ids) || cfg.Combo.Count != 0 || tabs.GetTabCount() != 3)
+                    GD.PushError("[AutoUI] Sai bộ kỹ năng, chuỗi chiêu hoặc số thẻ.");
+                tabs.CurrentTab = 2;
+                GD.Print($"[AutoUI] steps={cfg.Boss.Combo.Count}");
+            }, 0.5));
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().Contains("lifeskill"))
+        {
+            // Đứng cạnh điểm thu thập cấp 1 của từng nghề để xem model điểm thu thập.
+            _main.Net.SaveRootDir = Path.Combine(Path.GetTempPath(), "vlkt-lifeskill-" + Guid.NewGuid().ToString("N"));
+            _steps.Add(("", () => _main.StartHostGame("kns_ui", "HiepKhach", "nga_my", "phat_gia", false), 4));
+            _steps.Add(("", () => { }, 2));
+            foreach (var skill in VLKT.Core.GatherNodes.Skills)
+            {
+                _steps.Add((skill.Key, () =>
+                {
+                    _main.Hud.NewHud?.HideTutorial();
+                    var node = VLKT.Core.GatherNodes.Layout(_main.Net.Pathing == null ? null : (x, z) => _main.Net.Pathing.IsWalkable(x, z))
+                        .First(n => n.Region.Skill.Key == skill.Key && n.Region.Tier == 1);
+                    var hero = _main.Net.LocalSession!.Entity;
+                    hero.X = node.X + 1.5; hero.Z = node.Z + 1.5;
+                }, 2.5));
+            }
+            // Chế tạo vũ khí, nón, áo, quần cấp 1 rồi mở Hành Trang để xem icon đồ chế tạo.
+            _steps.Add(("crafted", () =>
+            {
+                var p = _main.Net.LocalSession!.Progression;
+                foreach (var key in new[] { "Eitn:1", "KW7k:1", "Hz6S:1", "D2NK:1" }) p.CraftResources[key] = 30;
+                for (int category = 1; category <= 4; category++) _main.Net.DoUiAction("craft_gear", category.ToString(), "", 1);
+                _main.Ui.Windows.Open("inventory");
+            }, 1.0));
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().Contains("hoatbat"))
+        {
+            BuildHoatBatSteps();
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().Contains("lichduyet"))
+        {
+            BuildLichDuyetSteps();
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().Contains("ngoaihinh"))
+        {
+            BuildNgoaiHinhSteps();
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().Contains("sumon"))
+        {
+            BuildSuMonSteps();
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Contains("mattich"))
         {
             _main.Net.SaveRootDir = Path.Combine(Path.GetTempPath(), "vlkt-mattich-" + Guid.NewGuid().ToString("N"));

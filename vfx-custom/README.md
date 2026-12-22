@@ -12,3 +12,23 @@ bấm **Lưu vào game** để ghi `overrides.json`.
   `size` mét, `billboard` camera | y | ground | none, `additive`, `tint`). `shader` (tuỳ chọn): file `.gdshader`
   của bộ xuất; atlas gán vào `sampler2D` đầu tiên, các uniform `h_frames/cols`, `v_frames/rows`, `fps`, `frame` được điền nếu có.
 - Chung: `scale`, `offsetY` (mét), `life` (giây, 0 = theo hoạt hoạ hoặc một vòng flipbook).
+- `adds`: khoá `<mã chiêu>#+<tên>`, thêm bước mới cho chiêu: `stepKind` (point | attach | hit | linger | wave), `anchor`, `at`, `hold`, `repeat`, `every`.
+  - `linger`: bám lên từng người trúng đòn, trúng lại thì kéo dài. `wave`: nổ tại chỗ khi đòn trễ của chiêu phát ra.
+  - `effectIndex`: bước thuộc hiệu ứng thứ mấy của chiêu. `directOnly`: chỉ hiện ở đòn trực tiếp, bỏ qua nhịp độc đi kèm. `duringChannel`: hiện trong lúc gồng.
+- `buffs`: khoá là id buff hoặc debuff, giá trị như một bước preset. Hình này thay hình chung trên người mang, kể cả quái, và nhận thời gian còn lại, số lần còn lại, lúc buff phát huy tác dụng.
+
+## Hiệu ứng dựng bằng code (`"kind": "preset"`)
+
+`{ "kind": "preset", "preset": "<tên>", "scale": 1, "offsetY": 0, "life": 0 }`, không cần file. Tên nằm trong
+`game/Presentation/Vfx/Native/NativeVfxPresets.cs`. VFX ngoài và preset luôn dựng theo mét thật: scale của bước gốc (ví dụ 0.6) KHÔNG áp dụng, nên trận pháp phải để `scale` 1 thì hình mới bằng vùng sát thương (game in cảnh báo nếu lệch).
+
+- `formation_metal | water | wood | fire | earth`: trận pháp bán kính 7.8125 m, bám địa hình, nhịp sóng 1 s. Mỗi đợt trúng, `NativePreset.Strike` nhận vị trí nạn nhân và vẽ đòn vào từng người (trừ Thủy); host huỷ trận (`zoneend`) thì hình tắt theo. Phòng thử tự dựng cọc gỗ làm nạn nhân, `zone-end=4` thử huỷ ở giây thứ 4.
+- `gather_metal | water | wood | fire | earth`: tụ khí một hệ quanh người khi gồng.
+- `five_element_gather`, `five_element_merge`, `five_element_aura`, `five_element_burst`, `five_element_missile`: nhóm ngũ hành.
+- `chain_seal` (xích phong bế 3.125 m), `blink_depart`, `blink_arrive`, `smoke_veil`, `brush_stroke`, `brush_hit`.
+
+Nhóm cổ trùng (Ngũ Độc Cổ Sư): `gu_hand_*` (cổ trùng quanh tay khi gồng), `gu_deliver_*`, `gu_stream`, `gu_swarm_zone` (5,47 m), `shadow_web` (6,25 m), `silk_burst` (4,69 m), `claw_marks`; bám trên người: `gu_crawl`, `gu_cling_*`, `blood_veins`, `silk_*`, `claw_wounds`, `moth_powder`, `moth_orbit`, `centipede_guard`, `cocoon_shell`, `jade_gu`.
+
+Xem buff trong phòng thử: `debuffs=id,id` (lên mục tiêu), `buffs=id,id` (lên người tung), `remain=`, `charges=`, `proc=`, `end=` (giây), `burst=` (giây nổ của đòn trễ), `quality=Low`. Đo FPS có nhiều nạn nhân: thêm `bench-mobs=10 debuffs=...`.
+
+Đo tốc độ khung: `Godot --path game res://VfxLab.tscn -- hero=minh_giao:tran_binh video bench=Q,W,E,R,T quality=High` (hoặc `Low`; `bench=none` đo nền trống).

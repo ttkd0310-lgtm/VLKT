@@ -178,4 +178,21 @@ public class VfxOverrideTests
         Assert.Empty(a.Vfx.Steps);
         Assert.Contains("\"adds\"", set.ToJson());
     }
+
+    [Fact]
+    public void Buff_section_and_new_step_fields_survive_a_save_and_reach_the_added_step()
+    {
+        var set = new VfxOverrideSet();
+        set.Buffs["poison"] = new VfxOverrideEntry { Kind = "preset", Preset = "gu_crawl" };
+        set.Adds["A#+boom"] = new VfxOverrideEntry { Kind = "preset", Preset = "silk_burst", StepKind = "wave", EffectIndex = 2 };
+        set.Steps["A#0"] = new VfxOverrideEntry { Kind = "preset", Preset = "silk_thread", EffectIndex = 0, DirectOnly = true };
+        var back = VfxOverrideSet.Parse(set.ToJson());
+        Assert.Equal("gu_crawl", back.Buffs["poison"].Preset);
+        Assert.True(back.Steps["A#0"].DirectOnly);
+        var a = Skill("A", "Hit.mdl");
+        back.ApplyTo(new[] { a });
+        Assert.True(a.Vfx.Steps[1].MatchesWave(2, 0));
+        Assert.False(a.Vfx.Steps[1].MatchesWave(0, 0));
+        Assert.Empty(VfxOverrideSet.Parse("{}").Buffs);
+    }
 }

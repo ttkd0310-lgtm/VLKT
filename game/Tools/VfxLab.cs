@@ -5,6 +5,7 @@ using Godot;
 using VLKT.Core;
 using VLKT.Presentation.Vfx;
 using VLKT.Presentation.Vfx.Mdx;
+using VLKT.UI;
 
 namespace VLKT.Tools;
 
@@ -58,6 +59,9 @@ public partial class VfxLab : Node3D
         int hi = _heroes.FindIndex(h => h.Label == hero || h.Id == hero || h.Id.StartsWith(hero + ":")), bi = _bosses.FindIndex(b => b.Label.StartsWith(boss + " "));
         if (hero != "" && hi >= 0) { _heroPick.Select(hi + 1); SetCaster(_heroes[hi]); SelectSect(_heroes[hi].Id); }
         if (boss != "" && bi >= 0) { _bossPick.Select(bi + 1); SetTarget(_bosses[bi]); }
+        // quality=Low|Medium|High: chụp ở mức đồ hoạ khác, chỉ trong lần chạy này.
+        if (Enum.TryParse<GraphicsQuality>(Arg("quality"), true, out var wanted)) { UiSettings.Quality = wanted; UiSettings.Apply(GetWindow()); }
+        SetupVictimArgs();
         if (args.Contains("chest")) _where.Select(1);
         if (pre != "") { _current = pre; Play(); }
         if (_fx != null && double.TryParse(args.FirstOrDefault(a => a.StartsWith("destroy-after="))?.Substring(14),
@@ -65,18 +69,21 @@ public partial class VfxLab : Node3D
             && double.IsFinite(seconds) && seconds >= 0) _fx.DestroyAfter(seconds);
         string? mobCast = args.FirstOrDefault(a => a.StartsWith("mob-cast="))?[9..];
         if (!string.IsNullOrEmpty(mobCast)) PreviewMobCast(mobCast, raw);
+        if (Arg("mob-attack") is { Length: > 0 } mobAttack) { SetupVideo(args); PreviewMobAttacks(mobAttack, raw); return; }
         string castId = args.FirstOrDefault(a => a.StartsWith("cast-id="))?[8..] ?? "";
         if (castId != "") GetTree().CreateTimer(0.8).Timeout += () => CastById(castId);
         if (float.TryParse(args.FirstOrDefault(a => a.StartsWith("quit="))?[5..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var quitAt))
             GetTree().CreateTimer(quitAt).Timeout += () => GetTree().Quit();
         if (args.Contains("video")) SetupVideo(args);
+        if (args.FirstOrDefault(a => a.StartsWith("bench="))?[6..] is { Length: > 0 } bench) RunBench(bench, args.FirstOrDefault(a => a.StartsWith("quality="))?[8..] ?? "");
         string castKey = args.FirstOrDefault(a => a.StartsWith("cast="))?.Substring(5) ?? "";
         if (castKey != "") GetTree().CreateTimer(0.6).Timeout += () => { var sk = _sectSkills.FirstOrDefault(x => x.Hotkey == castKey); if (sk != null) Cast(sk); };
         float shotAt = float.TryParse(args.FirstOrDefault(a => a.StartsWith("at="))?.Substring(3), out var sa) ? sa : 1.2f;
         string shot = args.FirstOrDefault(a => a.StartsWith("shot="))?.Substring(5) ?? "";
-        if (shot != "")
+        if (shot != "" && Arg("shots") is { } series) ShootSeries(shot, series);
+        else if (shot != "")
         {
-            if (args.Contains("close")) { _dist = 7; _target = new Vector3(0, 2, 0); UpdateCam(); }
+            if (args.Contains("close")) { _dist = Number("dist", 7); _target = new Vector3(Number("look", 0), _dist < 6 ? 1.1f : 2, 0); UpdateCam(); }
             GetTree().CreateTimer(shotAt).Timeout += () => { GetViewport().GetTexture().GetImage().SavePng(shot); GetTree().Quit(); };
         }
     }

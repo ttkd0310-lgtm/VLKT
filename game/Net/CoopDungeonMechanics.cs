@@ -1074,8 +1074,11 @@ public partial class CoopNetworkManager
 
         // Thuộc tính Âm (ZNqk / GH[6] trong war3map.readable.j L105651-105754): giảm 50% sát thương Ngoại & Nội
         bool isAmElement = unitId is "n07F" or "n0ED" or "n0EE";
+        // Quái nội công: công gốc nằm ở phần nội, phần vật lý còn 10 (hhhs), như quái ngoài bản đồ.
+        bool isInternal = cat?.IsInternalAttack == true && !isStaticProp;
         var ent = new CombatEntity
         {
+            IsInternalAttack = isInternal,
             Id = mobId,
             Name = !string.IsNullOrWhiteSpace(cat?.Name) ? cat.Name : "Hộ Vệ Phụ Bản",
             UnitTypeId = unitId,
@@ -1088,12 +1091,12 @@ public partial class CoopNetworkManager
             HomeX = mx,
             HomeZ = mz,
             CollisionRadius = cat?.CollisionRadius ?? 0.5,
-            ExpReward = cat?.ExpReward ?? 800,
             DropTableId = dropTableId,
             BaseStats = new CombatStats
             {
                 MaxHp = gHp,
-                NgoaiCong = gAtk,
+                NgoaiCong = isInternal ? 10 : gAtk,
+                NoiKich = isInternal ? gAtk : 0,
                 NgoaiPhong = gPhyDef,
                 NoiPhong = gIntDef,
                 GiamStNgoaiPct = isAmElement ? 0.50 : 0.0,
@@ -1139,7 +1142,6 @@ public partial class CoopNetworkManager
             HomeX = bx,
             HomeZ = bz,
             CollisionRadius = bossCat?.CollisionRadius ?? 0.5,
-            ExpReward = bossCat?.ExpReward ?? 15000,
             DropTableId = dropTableId,
             BaseStats = new CombatStats
             {

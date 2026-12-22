@@ -7,7 +7,7 @@ namespace VLKT.UI;
 
 /// <summary>
 /// Thanh đỉnh giữa chuẩn VLKT 2.396:
-/// Trái: 6 phím tắt nhanh (TAB, H, U, M, J, P) · Giữa: Banner Lực Chiến đỏ son (có số +/- bay lên) · Phải: Bạc & Vàng.
+/// Trái: 6 phím tắt nhanh (TAB, H, U, N, M, J, P) · Giữa: Banner Lực Chiến đỏ son (có số +/- bay lên) · Phải: Bạc & Vàng.
 /// </summary>
 public partial class CurrencyPanel : HBoxContainer
 {
@@ -23,12 +23,13 @@ public partial class CurrencyPanel : HBoxContainer
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 12);
 
-        // 6 phím tắt nhanh trên đỉnh (chuẩn vị trí bản gốc: TAB, H, U, M, J, P)
+        // 7 phím tắt nhanh trên đỉnh (chuẩn vị trí bản gốc: TAB, H, U, N, M, J, P)
         var quickBox = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         quickBox.AddThemeConstantOverride("separation", 4);
         AddQuick(quickBox, "activity", "TAB", "Thời Gian Hoạt Động (TAB)");
         AddQuick(quickBox, "guild", "H", "Bang Hội (H)");
         AddQuick(quickBox, "progression", "U", "Tiến Cấp (U)");
+        AddQuick(quickBox, "lichduyet", "N", "Lịch Duyệt & Phúc Lợi (N)");
         AddQuick(quickBox, "map", "M", "Bản Đồ & Phụ Bản (M)");
         AddQuick(quickBox, "quests", "J", "Nhiệm Vụ (J)");
         AddQuick(quickBox, "settings", "P", "Cài Đặt (P)");

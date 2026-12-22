@@ -12,6 +12,9 @@ public static class NativeVfxJuice
 {
     private static int _lights;
 
+    /// <summary>Độ cao mặt đất thế giới tại (x, z); null trong phòng thử (đất phẳng y = 0). Gán khi vào bản đồ.</summary>
+    public static Func<float, float, float>? GroundHeight { get; set; }
+
     /// <summary>Ngân sách theo mức đồ hoạ đang áp dụng.</summary>
     public static VfxQualityBudget Budget => VfxQualityBudget.For(VLKT.UI.UiSettings.AppliedQuality);
 

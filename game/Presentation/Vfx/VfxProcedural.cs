@@ -1,4 +1,5 @@
 using Godot;
+using VLKT.Presentation.Vfx.Native;
 
 namespace VLKT.Presentation.Vfx;
 
@@ -14,20 +15,30 @@ public static class VfxProcedural
         CullMode = BaseMaterial3D.CullModeEnum.Disabled
     };
 
-    /// <summary>Vòng sáng phẳng nở ra rồi mờ dần (sóng xung kích / vòng trận).</summary>
+    /// <summary>
+    /// Sóng xung kích phẳng sát đất (shader Wave: mép mảnh + dải nhiễu + nan hoa), chỉ dùng khi thiếu model gốc.
+    /// Nở rất nhanh ở 15% đầu đời rồi tắt dần theo đường cong, thay cho vòng torus đặc màu cũ.
+    /// </summary>
     public static Node3D Ring(Color tint, float radius, float life)
     {
+        var palette = new NativePalette(tint.Darkened(0.45f), tint, tint.Lerp(Colors.White, 0.7f), tint, tint);
+        var mat = NativeVfxShaders.Material(NativeVfxShaders.Wave, palette);
+        mat.SetShaderParameter("seed", (float)GD.RandRange(0.0, 40.0));
+        mat.SetShaderParameter("intensity", 1.4f);
+        mat.SetShaderParameter("gain", 0.85f);
+        // Lưới 2.4: mép sóng (r = 1 trong shader) nằm đúng ở bán kính = Scale của nút.
         var mi = new MeshInstance3D
         {
-            Mesh = new TorusMesh { InnerRadius = 0.88f, OuterRadius = 1.0f, Rings = 24, RingSegments = 6 },
-            MaterialOverride = Glow(tint),
-            Scale = new Vector3(0.2f, 0.05f, 0.2f)
+            Mesh = new PlaneMesh { Size = new Vector2(2.4f, 2.4f) }, MaterialOverride = mat,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Scale = Vector3.One * (radius * 0.25f),
         };
         mi.Ready += () =>
         {
             var tw = mi.CreateTween().SetParallel(true);
-            tw.TweenProperty(mi, "scale", new Vector3(radius, 0.05f, radius), life * 0.5f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-            tw.TweenProperty(mi.MaterialOverride, "albedo_color:a", 0f, life);
+            tw.TweenProperty(mi, "scale", Vector3.One * radius, Mathf.Max(0.12f, life * 0.15f))
+                .SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
+            tw.TweenProperty(mat, "shader_parameter/age", 1f, life);
+            tw.TweenProperty(mat, "shader_parameter/gain", 0f, life).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         };
         return mi;
     }

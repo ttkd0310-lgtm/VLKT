@@ -33,6 +33,7 @@ const ITEM_MODEL_DEFS = {
   wood:      { wc3Id: 'I01X', model: 'war3mapImported\\Unit_go.mdl', scale: 0.75 },
   silk:      { wc3Id: 'I01Y', model: 'war3mapImported\\Unit_tolua.mdl', scale: 0.75 },
   leather:   { wc3Id: 'I01Z', model: 'war3mapImported\\Unit_thuocda.mdl', scale: 0.75 },
+  herb:      { wc3Id: 'I07B', model: 'Objects\\InventoryItems\\Shimmerweed\\Shimmerweed.mdl', scale: 0.75 },
   silver:    { wc3Id: 'gold', model: 'Objects\\InventoryItems\\PotofGold\\PotofGold.mdl', scale: 1.15 },
 };
 

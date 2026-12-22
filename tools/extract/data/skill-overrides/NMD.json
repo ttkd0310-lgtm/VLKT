@@ -120,7 +120,7 @@
         "pulseEffectIndex": 0,
         "pulseManaCost": 10,
         "interruptHealPctMaxHp": 0.1,
-        "locksSkillSlots": true,
+        "blocksRecast": true,
         "pulseTimerStep": 0.03125,
         "pulseAnim": "Attack",
         "scaleSongInterval": true,
@@ -268,13 +268,15 @@
               "chanceBase": 7,
               "chancePerLevel": 1,
               "chanceCap": 80,
-              "damageMultiplier": 1.5
+              "damageMultiplier": 1.5,
+              "playerManaLossOfMaxPct": 0.1
             }
           ],
           "sources": {
             "damage": "jass:qS9ix/sivvt z8y(1.4+0.6L) (L1=200%) mỗi 1.2s trong 10s + đốt 3.5+0.5L% máu địch không phải Thủ Lĩnh",
             "waves": "jass:onCast SN6=10+.5×cấp ô 7 (Dư Âm Nhiễu Lương Công), F9=1.2×(1−DtG−.1Xg), số đợt R2I(SN6/F9)",
-            "element": "jass:VrK(...,fZ) DAMAGE_TYPE_UNKNOWN: bIfx8 chỉ đổi DAMAGE_TYPE_NORMAL sang hệ người đánh (zq2), fZ giữ nguyên → zqi tính như Vô hệ"
+            "element": "jass:VrK(...,fZ) DAMAGE_TYPE_UNKNOWN: bIfx8 chỉ đổi DAMAGE_TYPE_NORMAL sang hệ người đánh (zq2), fZ giữ nguyên → zqi tính như Vô hệ",
+            "procMana": "jass:sivvt mH==1.5 và UNIT_TYPE_HERO: trừ .1×nội lực tối đa"
           },
           "durationWavesSeconds": 10,
           "durationBonusSkillId": "nga_my_tg_07",
@@ -294,7 +296,7 @@
         "pulseEffectIndex": 0,
         "pulseManaCost": 15,
         "interruptHealPctMaxHp": 0.1,
-        "locksSkillSlots": true,
+        "blocksRecast": true,
         "pulseTimerStep": 0.03125,
         "pulseAnim": "Attack",
         "scaleSongInterval": true,
@@ -455,7 +457,9 @@
                   "value": 0.18
                 }
               ],
-              "modifierPerLevel": 0.02
+              "modifierPerLevel": 0.02,
+              "maxStacks": 99,
+              "stacksShareFirstExpiry": true
             }
           ],
           "procs": [
@@ -477,7 +481,8 @@
           "sources": {
             "control": "jass:jMvv/zOO mỗi 1.5s zzj(46+4L%,2s) + z8m(TO/rX, 18+2L%) 7.5s; proc zzj(100%,4s)",
             "waves": "jass:onCast SN6=10+.5×cấp ô 7 (Dư Âm Nhiễu Lương Công), F9=1.5×(1−DtG−.1Xg), số đợt R2I(SN6/F9)",
-            "element": "jass:VrK(...,fZ) DAMAGE_TYPE_UNKNOWN: bIfx8 chỉ đổi DAMAGE_TYPE_NORMAL sang hệ người đánh (zq2), fZ giữ nguyên → zqi tính như Vô hệ"
+            "element": "jass:VrK(...,fZ) DAMAGE_TYPE_UNKNOWN: bIfx8 chỉ đổi DAMAGE_TYPE_NORMAL sang hệ người đánh (zq2), fZ giữ nguyên → zqi tính như Vô hệ",
+            "stacks": "jass:jMvv kiểm tra WDwP trên người đàn (không phải mục tiêu) nên mỗi nhịp gọi zOO cộng thêm TO/rX; bộ đếm đầu hết 7.5s gỡ WDwP, cTcer của các lần sau thấy mất dấu nên cùng hết"
           },
           "durationWavesSeconds": 10,
           "durationBonusSkillId": "nga_my_tg_07",
@@ -486,6 +491,22 @@
           "procPerWave": true,
           "procReplacesStun": false,
           "element": "VoHe"
+        },
+        {
+          "kind": "AoE",
+          "damageKind": "Internal",
+          "shape": "SelfCircle",
+          "statScale": 0,
+          "radius": 7.5,
+          "waves": 1,
+          "enabled": false,
+          "fireOnInterrupt": true,
+          "interruptOnly": true,
+          "outOfManaInterruptFires": 2,
+          "element": "VoHe",
+          "sources": {
+            "damage": "jass:sxxg/jMvv qd[6]>0: z8y(.01×qd) hệ fZ lên vùng khi khúc bị ngắt; thiếu nội lực thì nhánh thiếu nội lực và nhánh đổi lệnh cùng chạy (2 lần)"
+          }
         }
       ],
       "cast": {
@@ -497,7 +518,7 @@
         "pulseEffectIndex": 0,
         "pulseManaCost": 20,
         "interruptHealPctMaxHp": 0.1,
-        "locksSkillSlots": true,
+        "blocksRecast": true,
         "pulseTimerStep": 0.03125,
         "pulseAnim": "Attack",
         "scaleSongInterval": true,
@@ -531,6 +552,21 @@
           "op": "set",
           "slot": 5,
           "caoCap": true
+        },
+        {
+          "path": "Effects[*].Radius",
+          "op": "add",
+          "caoCap": true,
+          "scale": 0.46875
+        },
+        {
+          "path": "Effects[1].Enabled",
+          "op": "enable"
+        },
+        {
+          "path": "Effects[1].StatScale",
+          "op": "set",
+          "scale": 0.01
         },
         {
           "gate": "Xg",
@@ -683,7 +719,7 @@
         "pulseEffectIndex": 0,
         "pulseManaCost": 25,
         "interruptHealPctMaxHp": 0.1,
-        "locksSkillSlots": true,
+        "blocksRecast": true,
         "pulseTimerStep": 0.03125,
         "pulseAnim": "Spell One",
         "scaleSongInterval": true,
@@ -964,7 +1000,7 @@
         "pulseManaCost": 30,
         "interruptHealPctMaxHp": 0.1,
         "buffEndsWithChannel": true,
-        "locksSkillSlots": true,
+        "blocksRecast": true,
         "pulseTimerStep": 0.03125,
         "pulseAnim": "Attack",
         "scaleSongInterval": true,
@@ -1114,7 +1150,7 @@
         "pulseEffectIndex": 0,
         "pulseManaCost": 35,
         "interruptHealPctMaxHp": 0.1,
-        "locksSkillSlots": true,
+        "blocksRecast": true,
         "pulseTimerStep": 0.03125,
         "pulseAnim": "Attack",
         "scaleSongInterval": true,
@@ -1306,7 +1342,7 @@
         "interruptHealPctMaxHp": 0.1,
         "buffEndsWithChannel": true,
         "endHealPctMaxHp": 1,
-        "locksSkillSlots": true,
+        "blocksRecast": true,
         "pulseTimerStep": 0.03125,
         "pulseAnim": "Spell Two",
         "flyHeight": 1.5625

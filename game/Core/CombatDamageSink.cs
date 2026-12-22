@@ -50,6 +50,8 @@ public sealed class CombatDamageSink
         foreach (var b in source.Buffs.ActiveBuffs) flat += b.Def.DealtDamageReflectFlat;
         if (flat <= 0 || source.Invulnerable) return;
         if (victim.IsPlayer) flat *= ReflectHeroFactor;
+        foreach (var b in source.Buffs.ActiveBuffs)
+            if (b.Def.DealtDamageReflectFlat > 0) { source.NoteBuffProc(b, BuffProcKind.Reflect, victim.Id); break; }
         Apply(victim, source, flat, "reflect");
     }
 

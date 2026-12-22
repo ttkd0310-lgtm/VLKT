@@ -121,6 +121,7 @@ public partial class AutoPlayDriver : Node
         var s = _main.Net.LocalSession;
         if (s == null) return;
         if (tier != AutoPlayTier.Off) _lastActiveTier = tier;
+        State.Sequence.Reset();
         s.AutoPlay.Tier = tier;
         if (tier == AutoPlayTier.Afk)
         {
@@ -143,8 +144,16 @@ public partial class AutoPlayDriver : Node
     {
         var s = _main.Net.LocalSession;
         if (s == null || string.IsNullOrEmpty(skillId)) return;
-        bool next = !s.AutoPlay.IsSkillDisabled(skillId);
-        s.AutoPlay.SetSkillDisabled(skillId, next);
+        AutoSkillSet set = State.Sequence.BossActive ? s.AutoPlay.Boss : s.AutoPlay;
+        if (set.Combo.Contains(skillId) && !set.IsSkillDisabled(skillId))
+        {
+            ToastService.Show("Hãy bỏ chiêu khỏi combo trong F7 trước khi tắt.", ToastKind.Warn);
+            return;
+        }
+        bool manual = set.GetReserveMode(skillId) == ReserveSkillMode.Manual;
+        if (manual) set.ReserveModes.Remove(skillId);
+        bool next = !manual && !set.IsSkillDisabled(skillId);
+        set.SetSkillDisabled(skillId, next);
         SaveConfig();
         string name = _main.Content.Skills.GetValueOrDefault(skillId)?.Name ?? skillId;
         ToastService.Show(next ? $"Auto: tắt {name}" : $"Auto: bật {name}", ToastKind.Info, 1.8);
@@ -155,6 +164,7 @@ public partial class AutoPlayDriver : Node
         var s = _main.Net.LocalSession;
         if (s == null) return;
         var preset = _main.Content.GetAutoPreset(s.Entity.SectId, s.Entity.Branch);
+        State.Sequence.Reset();
         s.AutoPlay.ApplyPresetDefaults(preset);
         SaveConfig();
         ToastService.Show("Đã đưa cấu hình Auto về mặc định theo nhánh.", ToastKind.Good, 2.2);
@@ -335,6 +345,8 @@ public partial class AutoPlayDriver : Node
             }
             else if (info.Kind == "L")
             {
+                // Điểm thu thập kỹ năng sống không bao giờ mất: Auto mà nhặt thì sẽ đứng thu thập mãi.
+                if (GatherNodes.SkillForItem(info.UnitTypeId) != null) continue;
                 string lootId = info.Key.StartsWith("L_") ? info.Key[2..] : info.Key;
                 loots.Add(new AutoLootInfo(lootId, info.UnitTypeId, info.X, info.Z));
             }
@@ -492,6 +504,7 @@ public partial class AutoPlayDriver : Node
                 {
                     _hasPending = false;
                     _pendingKind = "";
+                    State.Sequence.Confirm(dto.SkillId);
                     State.Log.UpdateLastResult("đã tung");
                 }
                 if (!_main.Net.IsHost && _main.Content.Skills.TryGetValue(dto.SkillId, out var sk) && sk.ComboOpenSeconds > 0)

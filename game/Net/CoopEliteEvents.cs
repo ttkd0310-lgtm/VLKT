@@ -8,7 +8,7 @@ namespace VLKT.Net;
 /// <summary>
 /// Thế giới động (không có trong map gốc): định kỳ một con quái "★ Tinh Anh" xuất hiện gần người chơi ngoài bãi.
 /// Máu ×8, công ×1,6, hạ được thì thưởng thêm kinh nghiệm, bạc và 4 lượt rơi đồ. Không ai đánh thì tự biến mất sau 5 phút.
-/// Host tính; client thấy nó như một quái thường có tên riêng (model to hơn nhờ tiền tố ★).
+/// Host tính; client nhận ra Tinh Anh nhờ tiền tố ★ và vẽ nó khác quái thường (xem MobEliteRules.IsEliteName).
 /// </summary>
 public partial class CoopNetworkManager
 {
@@ -66,6 +66,7 @@ public partial class CoopNetworkManager
         };
         var elite = BuildMobEntity($"elite_{src.UnitTypeId}_{_eliteSeq++}", sp, isPreplacedBoss: false);
         elite.Name = ElitePrefix + elite.Name;
+        elite.IsElite = true;
         elite.BaseStats.MaxHp *= 8.0;
         elite.BaseStats.NgoaiCong *= 1.6;
         elite.BaseStats.NoiKich *= 1.6;
@@ -75,16 +76,13 @@ public partial class CoopNetworkManager
         _eliteLife[elite.Id] = EliteLifetimeSeconds;
         Godot.GD.Print($"[ELITE] sinh {elite.Name} ({elite.Id}) HP={elite.CurrentHp:F0} cách người chơi {double.Hypot(elite.X - player.Entity.X, elite.Z - player.Entity.Z):F0} m");
 
-        foreach (var p in players.Where(p => double.Hypot(p.Entity.X - elite.X, p.Entity.Z - elite.Z) <= 80.0))
-            SendSystemMsgToPeer(p.PeerId, $"{elite.Name} vừa xuất hiện gần đây! Hạ nó trong 5 phút để nhận thưởng lớn.");
+        // Tinh Anh không phát thông báo khi xuất hiện. Người chơi nhận biết qua bản đồ và tên trên đầu.
     }
 
-    /// <summary>Thưởng thêm khi hạ quái Tinh Anh (gọi từ HandleMobKilled, trước phần thưởng thường).</summary>
+    /// <summary>Bạc và vật phẩm thêm khi hạ quái Tinh Anh sự kiện. Kinh nghiệm do GrantKillExperience lo.</summary>
     private void GrantEliteKillBonus(PlayerSession killer, CombatEntity mob)
     {
         if (!mob.Id.StartsWith("elite_")) return;
-        long bonusExp = Math.Max(1200, (long)mob.ExpReward * 10);
-        killer.Progression.AddExp(killer.Entity, bonusExp, out _);
         int silver = Math.Max(500, mob.Level * 200);
         killer.Inventory.Silver += silver;
 
@@ -110,7 +108,7 @@ public partial class CoopNetworkManager
                 }
             }
         }
-        SendSystemMsgToPeer(killer.PeerId, $"Đã hạ {mob.Name}: +{bonusExp:N0} kinh nghiệm, +{silver:N0} Bạc và thêm vật phẩm rơi.");
+        SendSystemMsgToPeer(killer.PeerId, $"Đã hạ {mob.Name}: +{silver:N0} Bạc và thêm vật phẩm rơi.");
         PushAllPlayerStates();
         OnPlayerStateChanged?.Invoke();
     }

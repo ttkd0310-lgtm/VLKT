@@ -35,6 +35,7 @@ public sealed class VfxLayerDef
     public bool TwoSided { get; set; }
     public bool Unshaded { get; set; }
     public float Alpha { get; set; } = 1f;
+    public VfxGeosetTracksDef? Tracks { get; set; }
 }
 
 public sealed class VfxGeosetDef
@@ -131,6 +132,22 @@ public static class VfxSidecarLoader
         return _softGlowTex;
     }
 
+    /// <summary>Model kèm bộ phát hạt đúng theo dữ liệu MDX, dùng cho ngoại hình.</summary>
+    public static Node3D? LoadModelWithMdxEmitters(string glbAbsolutePath)
+    {
+        if (!File.Exists(glbAbsolutePath)) return null;
+        string key = glbAbsolutePath + "|mdx";
+        if (!_templateCache.TryGetValue(key, out var tmpl) || !GodotObject.IsInstanceValid(tmpl))
+        {
+            tmpl = LoadModelFromDisk(glbAbsolutePath, false, null, emitters: false);
+            if (tmpl == null) return null;
+            _templateCache[key] = tmpl;
+        }
+        if (tmpl.Duplicate() is not Node3D model) return null;
+        Vfx.Mdx.MdxEmitterHost.AttachTo(model, glbAbsolutePath);
+        return model;
+    }
+
     public static Node3D? LoadModelWithVfx(string glbAbsolutePath, bool isVfxEffect = false, Color? vfxTint = null)
     {
         if (!File.Exists(glbAbsolutePath)) return null;
@@ -150,7 +167,7 @@ public static class VfxSidecarLoader
         return LoadModelFromDisk(glbAbsolutePath, isVfxEffect, vfxTint);
     }
 
-    private static Node3D? LoadModelFromDisk(string glbAbsolutePath, bool isVfxEffect, Color? vfxTint)
+    private static Node3D? LoadModelFromDisk(string glbAbsolutePath, bool isVfxEffect, Color? vfxTint, bool emitters = true)
     {
         var doc = new GltfDocument();
         var state = new GltfState();
@@ -182,11 +199,24 @@ public static class VfxSidecarLoader
             if (ap != null) ActorAnimator.ConfigureLoopModes(ap);
         }
 
-        if (vfx != null)
+        if (vfx != null && emitters)
         {
             AttachVfxFromSidecar(scene, vfx, vfxTint);
         }
         return scene;
+    }
+
+    /// <summary>Mọi lớp của vật liệu có đường khoá độ mờ toàn số 0: map gốc không bao giờ vẽ mặt này.</summary>
+    private static bool LayersNeverShow(VfxSidecar vfx, int materialId)
+    {
+        if (materialId < 0 || materialId >= vfx.Materials.Count || vfx.Materials[materialId].Layers.Count == 0) return false;
+        foreach (var layer in vfx.Materials[materialId].Layers)
+        {
+            if (layer.Tracks?.Alpha is not { Values.Count: > 0 } track) return false;
+            foreach (var v in track.Values)
+                if (v.ValueKind != JsonValueKind.Number || v.GetSingle() > 0.01f) return false;
+        }
+        return true;
     }
 
     internal static HashSet<int> ComputeHiddenStandSurfaces(VfxSidecar? vfx, int surfCount)
@@ -251,7 +281,7 @@ public static class VfxSidecarLoader
                     }
                 }
             }
-            if (alpha < 0.05f) hidden.Add(s);
+            if (alpha < 0.05f || LayersNeverShow(vfx, g.MaterialId)) hidden.Add(s);
         }
 
         // Safety guard: never hide all surfaces of a model (e.g. WatchTower where Stand keys live in another clip)

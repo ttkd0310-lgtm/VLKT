@@ -41,12 +41,30 @@ public sealed class MobAiController
     /// Quái đang đuổi / đánh / về nhà: host phải chạy AI tiếp kể cả khi không còn người chơi ở gần,
     /// nếu không quái bị bỏ lại giữa đường, đứng im mà vẫn phát hoạt ảnh đi (đi tại chỗ) và không bao giờ về chỗ cũ.
     /// </summary>
-    public bool NeedsTickWithoutPlayers => State != MobAiState.Idle || Swing.IsBusy;
+    public bool NeedsTickWithoutPlayers => State != MobAiState.Idle || Swing.IsBusy || Missiles.Any;
     /// <summary>Id thực thể mà quái đang nhắm đánh (chỉ đọc, phục vụ HUD/Auto).</summary>
     public string CurrentTargetId => _target is { IsAlive: true } ? _target.Id : "";
 
     /// <summary>Chu kỳ đánh thường WC3 (damage point, backswing, đệm tầm) của quái này.</summary>
     public BasicAttackSwing Swing { get; } = new();
+
+    /// <summary>Đạn đánh thường đã bắn, đang bay tới mục tiêu.</summary>
+    public MobMissileFlight Missiles { get; } = new();
+
+    private MobAttackDef? _basicAttack;
+    /// <summary>Đòn đánh thường của loại quái này (đạn bay, nội công, độc, khống chế); null = đòn cận chiến đơn.</summary>
+    public MobAttackDef? BasicAttack
+    {
+        get => _basicAttack;
+        set
+        {
+            _basicAttack = value;
+            if (value == null) return;
+            Swing.DamagePoint = value.DamagePoint;
+            Swing.Backswing = value.Backswing;
+            Swing.RangeBuffer = value.RangeBuffer;
+        }
+    }
 
     /// <summary>Về tới nhà thì hồi đầy máu (quái thường); thú triệu hồi của người chơi không hồi.</summary>
     public bool HealOnReturnHome { get; set; } = true;
@@ -105,9 +123,15 @@ public sealed class MobAiController
         PathingMap? pathing = null,
         Action<CombatEntity, CombatEntity>? onAttacked = null,
         Func<CombatEntity, SkillDefinition, CombatEntity, bool>? tryCast = null,
-        Func<CombatEntity, SkillDefinition, CombatEntity, bool>? attackProc = null)
+        Func<CombatEntity, SkillDefinition, CombatEntity, bool>? attackProc = null,
+        Action<CombatEntity>? onMissile = null,
+        Action<CombatEntity, MobAttackDef>? onEffects = null)
     {
-        if (!mob.IsAlive || mob.IsStaticDummy) return;
+        if (!mob.IsAlive) { Missiles.Clear(); return; } // kẻ bắn chết thì đạn đang bay không gây sát thương (VjQ)
+        if (mob.IsStaticDummy) return;
+        if (Missiles.Any)
+            foreach (var struck in Missiles.Advance(mob, BasicAttack?.MissileSpeed ?? 0, dt, t => Contains(players, t)))
+                LandBasicAttack(mob, struck, rng, onHit, onEffects);
         // Map gốc ra lệnh kỹ năng boss cả khi bị trói chân hay không di chuyển được; chỉ khống chế cấm chiêu mới chặn.
         if (Skills != null && tryCast != null && mob.Buffs.CanCast) Skills.Tick(mob, dt, tryCast);
         if (mob.IsDisplaced || mob.BaseStats.TocChay <= 0) { Swing.Cancel(); return; }
@@ -126,7 +150,7 @@ public sealed class MobAiController
         if (Swing.Target is { } swingTarget)
         {
             var hit = Swing.Advance(mob, dt, ReachTo(mob, swingTarget));
-            if (hit != null) LandBasicAttack(mob, hit, rng, onHit);
+            if (hit != null) ReleaseBasicAttack(mob, hit, rng, onHit, onMissile, onEffects);
         }
         else if (Swing.IsBusy)
         {
@@ -195,7 +219,7 @@ public sealed class MobAiController
                 BeginBasicAttack(mob, target, rng, onAttacked, attackProc);
                 // Bước nhỏ hơn damage point thì đòn chưa trúng; dt lớn (máy chậm) xử lý luôn trong tick này.
                 var hit = Swing.Advance(mob, dt, reach);
-                if (hit != null) LandBasicAttack(mob, hit, rng, onHit);
+                if (hit != null) ReleaseBasicAttack(mob, hit, rng, onHit, onMissile, onEffects);
             }
             else if (mob.ActionLockTimer <= 0)
             {
@@ -283,28 +307,52 @@ public sealed class MobAiController
         else AttackedReactionRules.OnAttacked(mob, target, rng);
     }
 
-    /// <summary>Tới damage point: lăn sát thương đánh thường và trừ máu mục tiêu.</summary>
-    private static void LandBasicAttack(CombatEntity mob, CombatEntity target, Random rng,
-        Action<CombatEntity, DamageResult>? onHit)
+    /// <summary>Tới damage point: cận chiến trúng ngay, đánh xa thì bắn đạn đuổi mục tiêu.</summary>
+    private void ReleaseBasicAttack(CombatEntity mob, CombatEntity target, Random rng, Action<CombatEntity, DamageResult>? onHit,
+        Action<CombatEntity>? onMissile, Action<CombatEntity, MobAttackDef>? onEffects)
     {
-        if (target.IsEvading) return; // đang né bằng Khinh Công: đòn đánh thường của quái trượt
-        var st = mob.GetEffectiveStats();
-        var dmgKind = mob.IsInternalAttack ? DamageKind.Internal : DamageKind.Physical;
-        var tst = target.GetEffectiveStats();
-        var res = DamageCalculator.Calculate(
-            st, tst, dmgKind,
-            0, 1.0, target.Buffs.IsWounded, rng.NextDouble(), rng.NextDouble(),
-            ignoreDodgeRoll: tst.BoQuaNeTranhPct > 0 ? rng.NextDouble() : 1.0,
-            blockRoll: tst.BlockChancePct > 0 ? rng.NextDouble() : 1.0,
-            procDamageRoll: st.ProcDamageBonusPct > 0 ? rng.NextDouble() : 1.0);
-        if (!res.IsDodged && !target.Invulnerable)
+        if (BasicAttack is not { IsRanged: true }) { LandBasicAttack(mob, target, rng, onHit, onEffects); return; }
+        Missiles.Launch(mob, target);
+        onMissile?.Invoke(target);
+    }
+
+    /// <summary>
+    /// Đòn chạm mục tiêu: lăn sát thương đánh thường và trừ máu. Quái nội công của map gốc (hhhs) đánh hai phần riêng:
+    /// vật lý theo công gốc còn 10, cộng đòn nội công InternalScale × công nội (hoặc độc, xem onEffects).
+    /// </summary>
+    private void LandBasicAttack(CombatEntity mob, CombatEntity target, Random rng,
+        Action<CombatEntity, DamageResult>? onHit, Action<CombatEntity, MobAttackDef>? onEffects)
+    {
+        if (target.IsEvading || !target.IsAlive) return; // đang né bằng Khinh Công: đòn đánh thường của quái trượt
+        var def = BasicAttack;
+        bool split = def is { SplitsInternal: true };
+        var res = RollBasicHit(mob, target, mob.IsInternalAttack && !split ? DamageKind.Internal : DamageKind.Physical, 1.0, rng);
+        if (def is { InternalScale: > 0 })
         {
-            double dealt = DamageNegateRules.Apply(target, res.FinalDamage, rng);
-            target.CurrentHp = Math.Max(0, target.CurrentHp - Math.Max(0, ManaShieldRules.Apply(target, dealt)));
-            target.LastAttackerName = mob.Name;
+            var inner = RollBasicHit(mob, target, DamageKind.Internal, def.InternalScale, rng);
+            res = res with { FinalDamage = res.FinalDamage + inner.FinalDamage, IsCrit = res.IsCrit || inner.IsCrit, IsDodged = res.IsDodged && inner.IsDodged };
         }
         if (!target.IsAlive) BossRageRules.OnKilledHero(mob);
         onHit?.Invoke(target, res);
+        if (def is { HasOnHitEffects: true } && target.IsAlive) onEffects?.Invoke(target, def);
+    }
+
+    /// <summary>Một phần sát thương của đòn đánh thường: lăn bạo / né / chặn riêng rồi trừ máu.</summary>
+    private static DamageResult RollBasicHit(CombatEntity mob, CombatEntity target, DamageKind kind, double scale, Random rng)
+    {
+        var st = mob.GetEffectiveStats();
+        var tst = target.GetEffectiveStats();
+        var res = DamageCalculator.Calculate(
+            st, tst, kind,
+            0, scale, target.Buffs.IsWounded, rng.NextDouble(), rng.NextDouble(),
+            ignoreDodgeRoll: tst.BoQuaNeTranhPct > 0 ? rng.NextDouble() : 1.0,
+            blockRoll: tst.BlockChancePct > 0 ? rng.NextDouble() : 1.0,
+            procDamageRoll: st.ProcDamageBonusPct > 0 ? rng.NextDouble() : 1.0);
+        if (res.IsDodged || target.Invulnerable) return res;
+        double dealt = DamageNegateRules.Apply(target, res.FinalDamage, rng);
+        target.CurrentHp = Math.Max(0, target.CurrentHp - Math.Max(0, ManaShieldRules.Apply(target, dealt)));
+        target.LastAttackerName = mob.Name;
+        return res;
     }
 
     /// <summary>Hỗn loạn: bỏ đòn/mục tiêu, đi tới điểm ngẫu nhiên đổi mỗi 0,3s (zze). Trả true nếu đang hỗn loạn.</summary>

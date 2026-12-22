@@ -56,7 +56,9 @@ public class TitleRulesTests
         p.DungeonClears = 100;
         TitleRules.Activate(p, 30);
         Assert.Contains(TitleRules.Modifiers(p), x => x.Stat == StatKey.DodgeCapBonus && x.Value == 3);
-        Assert.False(TitleRules.Eligible(p, 33)); // VIP chưa có
+        Assert.Equal(379, LichDuyetRules.Score(p));  // 179 điểm hoạt bát + 200 điểm phụ bản: cấp 4
+        Assert.True(TitleRules.Eligible(p, 33));
+        Assert.False(TitleRules.Eligible(p, 34));    // cần cấp 5
     }
 
     [Fact]

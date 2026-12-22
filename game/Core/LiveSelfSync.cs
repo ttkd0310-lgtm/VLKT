@@ -20,6 +20,10 @@ public sealed class LiveSelfDto
     /// <summary>Tốc độ chạy hiệu lực (đơn vị WC3) và có đi được không: máy khách dùng để dự đoán di chuyển.</summary>
     public double MoveSpeed { get; set; }
     public bool CanMove { get; set; } = true;
+    /// <summary>Việc đang làm có thanh tiến độ (thu thập, mở rương): nhãn rỗng = không làm gì.</summary>
+    public string WorkLabel { get; set; } = "";
+    public double WorkTotal { get; set; }
+    public double WorkRemaining { get; set; }
 }
 
 public sealed class LiveBuffDto

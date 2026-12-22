@@ -14,7 +14,7 @@ public sealed partial class CombatWorld
         result = null;
         if (!caster.IsAlive) { error = "Nhân vật đã tử vong."; return false; }
         if (!caster.Buffs.CanCast) { error = "Đang bị khống chế, không thể xuất chiêu."; return false; }
-        if (skill.Slot is >= 2 and <= 14 && ChannelOf(caster)?.Skill.Cast?.LocksSkillSlots == true)
+        if (ChannelOf(caster) is { } playing && playing.Skill.Id == skill.Id && playing.Skill.Cast!.BlocksRecast)
         { error = "Đang diễn tấu cầm khúc!"; return false; }
         if (FormBlocksCast(caster, out error)) return false;
         if (skill.IsPassive) { error = "Kỹ năng bị động, không thể thi triển."; return false; }
@@ -260,7 +260,7 @@ public sealed partial class CombatWorld
             while (activeIds.Count >= cap)
             {
                 int oldest = activeIds[0];
-                _pending.RemoveAll(x => x.ZoneInstanceId == oldest);
+                EndZone(oldest);
                 activeIds.RemoveAt(0);
             }
             zoneId = _nextZoneId++;
@@ -289,8 +289,11 @@ public sealed partial class CombatWorld
             double c = eff.RepeatWaveChancePct;
             for (int k = 0; k < eff.RepeatWaveMax && Rng.NextDouble() * 100 < c; k++, c -= eff.RepeatWaveChanceDecay) waves++;
         }
-        if (eff.SecondStrikeBuff.Length > 0 && caster.Buffs.ActiveBuffs.Any(b => b.Def.Id == eff.SecondStrikeBuff))
+        if (eff.SecondStrikeBuff.Length > 0 && caster.Buffs.ActiveBuffs.FirstOrDefault(b => b.Def.Id == eff.SecondStrikeBuff) is { } second)
+        {
             waves = 2;
+            caster.NoteBuffProc(second, BuffProcKind.ExtraHit);
+        }
         if (skill.Vfx.Steps.Any(step => step.RepeatFromCast && step.EffectIndex == idx))
             (res.Geometry ??= new()).ProjectileWaves = waves;
         double secondScale = eff.SecondStrikeScale;
@@ -793,7 +796,8 @@ public sealed partial class CombatWorld
 
     private void RaiseBuffGiven(CombatEntity victim, BuffDefinition def, SkillCastResult? res)
     {
-        var rec = new BuffRecord(victim.Id, def.Id, def.Duration, true);
+        var inst = victim.Buffs.ActiveBuffs.LastOrDefault(b => b.Def.Id == def.Id);
+        var rec = new BuffRecord(victim.Id, def.Id, def.Duration, true) { Stacks = inst?.Stacks ?? 1, Charges = inst?.Charges ?? 0, Element = def.OverrideElement?.ToString() ?? "" };
         res?.Buffs.Add(rec);
         RaiseBuff(rec);
     }
@@ -808,7 +812,7 @@ public sealed partial class CombatWorld
             {
                 Id = NewSpawnId("summon"), Name = def.UnitId, UnitTypeId = def.UnitId, Team = caster.Team,
                 OwnerId = caster.Id, IsSummon = true, LifetimeRemaining = def.Lifetime,
-                X = res.TargetX + Math.Cos(a) * 1.2, Z = res.TargetZ + Math.Sin(a) * 1.2, ExpReward = 0
+                X = res.TargetX + Math.Cos(a) * 1.2, Z = res.TargetZ + Math.Sin(a) * 1.2
             };
             s.BaseStats = SummonStats?.Invoke(def.UnitId, caster) ?? new CombatStats { MaxHp = 1000, NgoaiCong = 60, NoiKich = 60, BaseAttackCooldown = 2.0 };
             s.CurrentHp = s.BaseStats.MaxHp;

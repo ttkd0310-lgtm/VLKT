@@ -83,18 +83,21 @@ public class HiepKhachHanhTests
     }
 }
 
-public class VipTitleTests
+public class LichDuyetTitleTests
 {
     [Fact]
-    public void Vip_titles_need_host_level_and_character_req()
+    public void Rank_titles_need_rank_and_character_req()
     {
-        var p = new ProgressionState { VipLevel = 6 };
+        var p = new ProgressionState { DungeonClears = 200, TotalHoatBat = 30000 };   // 700 điểm: cấp 6
+        Assert.Equal(6, LichDuyetRules.Level(p));
         Assert.True(TitleRules.Eligible(p, 35, 60));
         Assert.False(TitleRules.Eligible(p, 35, 59));     // cần cấp 60
-        Assert.False(TitleRules.Eligible(p, 36, 100));    // cần VIP 7
-        p.VipLevel = 11;
-        Assert.False(TitleRules.Eligible(p, 45, 200));    // cần chuyển sinh 2
-        p.ChuyenSinh = 2;
+        Assert.False(TitleRules.Eligible(p, 36, 100));    // cần Lịch Duyệt 7
+        Assert.False(TitleRules.Eligible(p, 37, 100));
+        p.ChuyenSinh = 12;
+        p.Repeatable.SuMonPoints = p.Repeatable.DaTauMilestone = 300;
+        Assert.Equal(11, LichDuyetRules.Level(p));
+        Assert.Equal((0, 2), TitleRules.LichDuyetCharacterReq(45));
         Assert.True(TitleRules.Eligible(p, 45, 1));
         Assert.True(TitleRules.Eligible(p, 39, 1));
         Assert.Contains("Kích hoạt", TitleRules.Activate(p, 39, 1));

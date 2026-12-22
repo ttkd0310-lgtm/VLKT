@@ -109,13 +109,12 @@ public class YeuQuyetNgaMyDanTests
         var (w, hero, _) = World();
         var skill = Db.Skills["nga_my_tg_" + slot];
         hero.SkillLevels[skill.Id] = 1;
-        hero.SkillLevels["nga_my_tg_10"] = 1;
         var phases = new List<string>();
         w.OnChannel += c => phases.Add(c.Phase);
         Assert.True(w.TryCast(hero, skill, null, 1, 0, out _, out var err), err);
         Assert.Equal(SkillCastSpec.ClipState(opening, slot is "12" or "13" ? speed : 1), hero.AnimState);
         int seq = hero.ActionSeq;
-        Assert.False(w.TryCast(hero, Db.Skills["nga_my_tg_10"], null, 1, 0, out _, out _));
+        Assert.False(w.TryCast(hero, skill, null, 1, 0, out _, out _));
         w.Tick((ticks - 1) / 32.0);
         Assert.Equal(seq, hero.ActionSeq);
         w.Tick(1.0 / 32);
@@ -123,6 +122,45 @@ public class YeuQuyetNgaMyDanTests
         w.Tick(ticks / 32.0);
         Assert.Equal(seq + 2, hero.ActionSeq);
         Assert.Equal(new[] { "start", "pulse", "pulse" }, phases);
+    }
+
+    [Theory]
+    [InlineData("06")]
+    [InlineData("10")]
+    [InlineData("14")]
+    public void Song_CastingAnotherSkill_StopsItAndCastsTheNewOne(string next)
+    {
+        var near = CombatTestKit.Dummy("n", 3, 0);
+        var (w, hero, all) = World(near);
+        var other = Db.Skills["nga_my_tg_" + next];
+        hero.SkillLevels["nga_my_tg_04"] = 1;
+        hero.SkillLevels[other.Id] = 1;
+        var phases = new List<(string Skill, string Phase)>();
+        var hits = new List<string>();
+        w.OnChannel += c => phases.Add((c.SkillId, c.Phase));
+        w.OnStrike += r => { if (r.Hits.Count > 0) hits.Add(r.SkillId); };
+        Assert.True(w.TryCast(hero, Db.Skills["nga_my_tg_04"], null, 0, 0, out _, out var err), err);
+        CombatTestKit.Run(w, hero, all.Skip(1), 1.3);
+        Assert.Single(hits, id => id == "nga_my_tg_04");
+        phases.Clear();
+        Assert.True(w.TryCast(hero, other, null, 3, 0, out _, out err), err);
+        Assert.Equal(("nga_my_tg_04", "interrupt"), phases[0]);
+        Assert.NotEqual("nga_my_tg_04", w.ChannelOf(hero)?.Skill.Id);
+        Assert.Equal(other.Cooldown, hero.SkillCooldowns[other.Id], 6);
+        CombatTestKit.Run(w, hero, all.Skip(1), 10);
+        Assert.Single(hits, id => id == "nga_my_tg_04");
+    }
+
+    [Fact]
+    public void Song_SkillThatCannotBeCast_LeavesItPlaying()
+    {
+        var (w, hero, _) = World();
+        hero.SkillLevels["nga_my_tg_04"] = 1;
+        hero.SkillLevels["nga_my_tg_06"] = 1;
+        hero.SkillCooldowns["nga_my_tg_06"] = 3;
+        Assert.True(w.TryCast(hero, Db.Skills["nga_my_tg_04"], null, 0, 0, out _, out var err), err);
+        Assert.False(w.TryCast(hero, Db.Skills["nga_my_tg_06"], null, 0, 0, out _, out _));
+        Assert.Equal("nga_my_tg_04", w.ChannelOf(hero)?.Skill.Id);
     }
 
     [Fact]

@@ -21,6 +21,18 @@ public static class AutoPlayBrain
         if (config.Tier == AutoPlayTier.Off || !snap.Self.IsAlive)
             return AutoIntent.None();
 
+        // Xác định mục tiêu hiện tại:
+        // Mức 2 (Chiến đấu): CHỈ lấy mục tiêu người chơi đang chọn. Không tự chọn, không di chuyển.
+        // Mức 3 (Treo máy): tự chọn quái trong bán kính điểm neo.
+        AutoEntityInfo? target = config.Tier == AutoPlayTier.Survival ? null : config.Tier == AutoPlayTier.Afk
+            ? AutoTargetPicker.Pick(snap, config, preset, state)
+            : (snap.SelectedTarget is { IsAlive: true } st ? st : null);
+        state.UpdateCombatTimer(snap.NowSeconds, target);
+
+        bool boss = config.UsesBoss(target?.IsBoss == true);
+        if (boss) config = config.ForBoss();
+        var sequence = state.Sequence;
+        bool custom = sequence.Prepare(snap, target, boss, config, preset, state.Log);
         state.RecordHpSample(snap.NowSeconds, snap.Self.HpPct);
 
         // 1. Sinh tồn (mọi mức >= 1): thuốc và cứu nguy
@@ -55,16 +67,13 @@ public static class AutoPlayBrain
         AutoResourceRules.CheckLowItemWarnings(snap, config, preset, out var iwk, out var iwm);
         CollectWarn(iwk, iwm);
 
-        // Xác định mục tiêu hiện tại:
-        // Mức 2 (Chiến đấu): CHỈ lấy mục tiêu người chơi đang chọn. Không tự chọn, không di chuyển.
-        // Mức 3 (Treo máy): tự chọn quái trong bán kính điểm neo.
-        AutoEntityInfo? target = config.Tier == AutoPlayTier.Afk
-            ? AutoTargetPicker.Pick(snap, config, preset, state)
-            : (snap.SelectedTarget is { IsAlive: true } st ? st : null);
-        state.UpdateCombatTimer(snap.NowSeconds, target);
-
         // 1b. Nếu đang có cửa sổ chuỗi chiêu mở: bước kế tiếp thắng mọi chiêu khác, chỉ sau cứu nguy!
-        if (target != null && snap.Self.ComboWindows.Count > 0)
+        if (custom && sequence.InChain && target != null)
+        {
+            var approach = AutoMovementRules.DecideMoveToTarget(snap, config, preset, state, target, sequence.NextRange(snap.Self));
+            return approach ?? sequence.Decide(snap, config, target);
+        }
+        if (!custom && target != null && snap.Self.ComboWindows.Count > 0)
         {
             var activeCombo = AutoComboPlanner.Decide(snap, config, preset, state, target);
             if (activeCombo != null) return activeCombo;
@@ -118,16 +127,18 @@ public static class AutoPlayBrain
         // 6. Mức 3: di chuyển vào tầm đánh nếu mục tiêu còn xa
         if (config.Tier == AutoPlayTier.Afk)
         {
-            var moveIntent = AutoMovementRules.DecideMoveToTarget(snap, config, preset, state, target);
+            var moveIntent = AutoMovementRules.DecideMoveToTarget(snap, config, preset, state, target,
+                custom ? sequence.NextRange(snap.Self) : double.PositiveInfinity);
             if (moveIntent != null) return moveIntent;
         }
 
         // 7. Chiêu để dành (phòng thủ / bộc phát)
-        var reserveIntent = AutoRotationRules.DecideReserveSkills(snap, config, preset, state, target, out var rwk, out var rwm);
+        var reserveIntent = AutoRotationRules.DecideReserveSkills(snap, config, preset, state, target, out var rwk, out var rwm, custom);
         CollectWarn(rwk, rwm);
         if (reserveIntent != null) return reserveIntent;
 
         // 8. Chuỗi chiêu (mở chuỗi mới khi đủ nộ)
+        if (custom) return sequence.Decide(snap, config, target);
         var comboIntent = AutoComboPlanner.Decide(snap, config, preset, state, target);
         if (comboIntent != null) return comboIntent;
 
@@ -153,7 +164,7 @@ public static class AutoPlayBrain
         if (offIntent != null) return offIntent;
 
         // 11. Mức 3: nếu mọi chiêu đang hồi -> gửi lệnh đánh thường vào mục tiêu
-        if (config.Tier == AutoPlayTier.Afk)
+        if (config.Tier == AutoPlayTier.Afk && config.BasicWhileWaiting)
             return AutoIntent.AttackTarget(target.Id, target.X, target.Z, $"Đánh thường {target.Name}");
 
         return AutoIntent.None("", warnKey, warnMsg);

@@ -52,6 +52,12 @@ public sealed class VfxOverrideEntry
     public double Hold { get; set; }
     public int Repeat { get; set; } = 1;
     public double Every { get; set; }
+    /// <summary>Hiệu ứng thứ mấy của chiêu (bước wave / linger / point thêm mới). Với bước hit thay thế: khác null thì chỉ hiện khi trúng bằng hiệu ứng này.</summary>
+    public int? EffectIndex { get; set; }
+    /// <summary>Bước hit: chỉ hiện ở đòn chính, bỏ qua các nhịp độc / đòn con sinh ra từ đòn chính.</summary>
+    public bool DirectOnly { get; set; }
+    /// <summary>Bước thêm mới: hiện trong lúc gồng rồi tắt khi gồng xong.</summary>
+    public bool DuringChannel { get; set; }
     /// <summary>Model gốc mà khoá bước chiêu đã thay (điền khi áp vào dữ liệu chiêu, không lưu).</summary>
     [JsonIgnore] public string Original { get; set; } = "";
 
@@ -91,6 +97,8 @@ public sealed class VfxOverrideSet
     public Dictionary<string, VfxOverrideEntry> Steps { get; set; } = new(StringComparer.Ordinal);
     /// <summary>Bước VFX thêm mới cho chiêu (chiêu chưa có model gốc, hoặc thêm hiệu ứng trúng địch): khoá "&lt;skillId&gt;#+&lt;tên&gt;".</summary>
     public Dictionary<string, VfxOverrideEntry> Adds { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>Hình riêng của một buff / debuff theo id, thay cho hình chung theo loại (chỉ dùng kind = preset).</summary>
+    public Dictionary<string, VfxOverrideEntry> Buffs { get; set; } = new(StringComparer.Ordinal);
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -107,6 +115,7 @@ public sealed class VfxOverrideSet
         s.Models = new Dictionary<string, VfxOverrideEntry>(s.Models ?? new(), StringComparer.OrdinalIgnoreCase);
         s.Steps = new Dictionary<string, VfxOverrideEntry>(s.Steps ?? new(), StringComparer.Ordinal);
         s.Adds = new Dictionary<string, VfxOverrideEntry>(s.Adds ?? new(), StringComparer.Ordinal);
+        s.Buffs = new Dictionary<string, VfxOverrideEntry>(s.Buffs ?? new(), StringComparer.Ordinal);
         return s;
     }
 
@@ -115,6 +124,7 @@ public sealed class VfxOverrideSet
         models = Models.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(k => k.Key, k => k.Value),
         steps = Steps.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Value),
         adds = Adds.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Value),
+        buffs = Buffs.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Value),
     }, Json);
 
     /// <summary>Đọc &lt;dir&gt;/overrides.json; thiếu file thì trả bộ rỗng.</summary>
@@ -175,6 +185,7 @@ public sealed class VfxOverrideSet
                 if (step == null) { step = new VfxStep { Model = "@" + key }; s.Vfx.Steps.Add(step); }
                 step.Kind = e.StepKind; step.Anchor = e.Anchor; step.At = e.At; step.Hold = e.Hold;
                 step.Repeat = Math.Max(1, e.Repeat); step.Every = e.Every; step.Count = 1;
+                step.EffectIndex = e.EffectIndex ?? 0; step.DuringChannel = e.DuringChannel;
                 n++;
             }
         }

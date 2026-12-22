@@ -15,17 +15,13 @@ public sealed class MobCatalogEntry
     public bool NoKillReward { get; set; }
     public bool ThaiHuExperience { get; set; }
 
-    // oHd6 counts eligible kills before applying the rebirth XP cutoff.
-    public long RecordKill(ProgressionState state, double bonus)
-    {
-        if (IsStaticDummy || NoKillReward) return 0;
-        if (state.MatchKills < int.MaxValue) state.MatchKills++;
-        int cs = state.ChuyenSinh;
-        double xp = cs >= 3 && RawLevel <= 100 ? 0 : (RawLevel * 12 + 800) * (1 + bonus);
-        if (ThaiHuExperience) xp += 1000;
-        int tenths = cs <= 0 ? 10 : Math.Max(1,7-cs);
-        return Math.Max(0,(long)(xp * tenths / 10));
-    }
+    /// <summary>Rương, trận môn, tế đàn, cơ quan: phá được nhưng không phải quái.</summary>
+    public bool IsObject { get; set; }
+    public bool GrantsExperience => !IsStaticDummy && !IsObject;
+
+    // oHd6 lọc quái được tính cho hoạt bát. Kinh nghiệm do KillExperience quyết định.
+    public IEnumerable<string> RecordKill(ProgressionState state) =>
+        IsStaticDummy || NoKillReward ? Array.Empty<string>() : HoatBatRules.RecordKill(state);
 
     public bool IsStaticDummy { get; set; }
     public double MaxHp { get; set; } = 300;
@@ -45,7 +41,6 @@ public sealed class MobCatalogEntry
     public double Backswing { get; set; } = BasicAttackSwing.DefaultBackswing;
     /// <summary>Đệm tầm đánh (RngBuff1 / 64), mét: mục tiêu ra ngoài tầm + đệm trước damage point thì huỷ đòn.</summary>
     public double RangeBuffer { get; set; } = BasicAttackSwing.DefaultRangeBuffer;
-    public long ExpReward { get; set; } = 80;
     public string DropTableId { get; set; } = "drop_train_lv1";
     public double RespawnSeconds { get; set; } = 12.0;
 }

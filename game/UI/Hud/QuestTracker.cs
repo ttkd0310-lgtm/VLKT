@@ -20,6 +20,9 @@ public partial class QuestTracker : PanelContainer
     public IReadOnlyList<Vector2> TargetPoints { get; private set; } = Array.Empty<Vector2>();
     private readonly RichTextLabel _text = new() { BbcodeEnabled = true, FitContent = true, ScrollActive = false, MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(230, 0) };
     private string _last = "";
+    /// <summary>Nút đi nhanh của nhiệm vụ Sư Môn: "target" = bãi quái, "master" = Chưởng Môn.</summary>
+    public Action<string>? SuMonTravel;
+    private Button _toTarget = null!, _toMaster = null!;
 
     public override void _Ready()
     {
@@ -28,7 +31,18 @@ public partial class QuestTracker : PanelContainer
         MouseDefaultCursorShape = CursorShape.PointingHand;
         _text.AddThemeFontSizeOverride("normal_font_size", VlktTheme.FontSmall);
         _text.AddThemeFontSizeOverride("bold_font_size", VlktTheme.FontSmall);
-        AddChild(_text);
+        var box = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        box.AddChild(_text);
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 6);
+        _toTarget = ScreenKit.Small("Tới bãi quái", () => SuMonTravel?.Invoke("target"), 110);
+        _toMaster = ScreenKit.Small("Về sư môn", () => SuMonTravel?.Invoke("master"), 110);
+        // Không giữ tiêu điểm bàn phím: phím kỹ năng / Space phải tới nhân vật.
+        foreach (var b in new[] { _toTarget, _toMaster }) { b.FocusMode = FocusModeEnum.None; row.AddChild(b); }
+        TooltipService.Attach(_toTarget, "Xa Phu đưa tới gần mục tiêu Sư Môn rồi tự chạy tới (niệm 3 giây)");
+        TooltipService.Attach(_toMaster, "Xa Phu đưa về Chưởng Môn (niệm 3 giây)");
+        box.AddChild(row);
+        AddChild(box);
         GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) OnClicked?.Invoke(); };
         TooltipService.Attach(this, "Bấm để mở Sổ Nhiệm Vụ (J)");
     }
@@ -51,12 +65,24 @@ public partial class QuestTracker : PanelContainer
         }
         var extra = RepeatableQuestTracker.Lines(s.Progression.Repeatable, id =>
             Guide?.UnitName(id) ?? content.Sandbox?.Units.GetValueOrDefault(id)?.Name ?? id);
+        var targets = new List<Vector2>();
+        var suMon = s.Progression.Repeatable;
+        bool suMonHunting = suMon.SuMonActive && suMon.SuMonRemaining > 0;
+        string? suMonUnit = suMonHunting ? SuMonRules.TargetUnit(suMon) : suMon.SuMonActive ? Core.SuMonTravel.MasterOf(s.Entity.SectId) : null;
+        string suMonWay = "";
+        if (suMonUnit != null && PlayerPos?.Invoke() is { } here && Guide?.Nearest(suMonUnit, here) is { } spot)
+        {
+            targets.Add(spot);
+            suMonWay = $" [color=#{UiColors.Hex(UiColors.Link)}]({StoryQuestGuide.Bearing(here, spot)})[/color]";
+        }
+        _toTarget.Visible = suMonHunting;
+        _toMaster.Visible = !string.IsNullOrEmpty(s.Entity.SectId) && !suMonHunting;
         foreach (var (title, detail) in extra)
         {
             if (shown++ >= 3) break;
-            sb.Append(shown > 1 ? "\n" : "").Append($"[b][color=#{UiColors.Hex(UiColors.Accent)}]{title}[/color][/b]\n  {detail}");
+            string way = title == RepeatableQuestTracker.SuMonTitle ? suMonWay : "";
+            sb.Append(shown > 1 ? "\n" : "").Append($"[b][color=#{UiColors.Hex(UiColors.Accent)}]{title}[/color][/b]\n  {detail}{way}");
         }
-        var targets = new List<Vector2>();
         if (Guide != null)
         {
             var me = PlayerPos?.Invoke();

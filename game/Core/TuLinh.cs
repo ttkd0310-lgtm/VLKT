@@ -100,7 +100,7 @@ public static class TuLinhRules
         long exp = 15L * RepeatableQuestConst.FZ;
         long chanKhi = 2L * RepeatableQuestConst.Fh + chuyenSinh * 800L;
         int fruit = rng.Next(ThanhLongQua, HuyenVuCan + 1);
-        return new TuLinhHarvest(bac, exp, chanKhi, fruit, ButMuc, 10);
+        return new TuLinhHarvest(bac, exp, chanKhi, fruit, ButMuc, HoatBatRules.TuLinh);
     }
 
     /// <summary>Scale của cây (.2 + .2 × AU).</summary>

@@ -205,6 +205,13 @@ uniform float intensity = 2.4;
 void vertex(){
   MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
   MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0, 0, 0), vec4(0, length(MODEL_MATRIX[1].xyz), 0, 0), vec4(0, 0, length(MODEL_MATRIX[2].xyz), 0), vec4(0, 0, 0, 1));
+  // Kéo riêng độ sâu về phía camera nửa cỡ tấm, để mặt đất không cắt ngang đốm loé.
+  vec4 eye = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+  vec4 clip = PROJECTION_MATRIX * eye;
+  eye.z = min(-0.1, eye.z + length(MODEL_MATRIX[0].xyz) * 0.6);
+  vec4 near = PROJECTION_MATRIX * eye;
+  clip.z = near.z / near.w * clip.w;
+  POSITION = clip;
 }
 void fragment(){
   vec2 v = (UV - 0.5) * 2.0;
@@ -213,6 +220,46 @@ void fragment(){
   float star = exp(-abs(v.x * v.y) * 60.0) * exp(-r2 * 1.5) * 0.6;
   ALBEDO = mix(edge, core, glow) * intensity;
   ALPHA = clamp((glow + star) * gain, 0.0, 1.0);
+}";
+
+    /// <summary>
+    /// Một cụm mây giông (billow trong sky.js của Eteru), billboard trộn alpha: viền rách bằng fbm, đỉnh sáng đáy tối,
+    /// <c>flash</c> thắp sáng lòng mây bằng màu sét khi tia giáng xuống.
+    /// </summary>
+    public const string Cloud = @"
+shader_type spatial;
+render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec3 dark : source_color = vec3(0.03, 0.07, 0.14);
+uniform vec3 mid : source_color = vec3(0.09, 0.14, 0.22);
+uniform vec3 lit : source_color = vec3(0.26, 0.33, 0.46);
+uniform vec3 glow : source_color;
+uniform float gain = 1.0;
+uniform float flash = 0.0;
+uniform float seed = 0.0;
+uniform float clock = 0.0;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ v += a * noise(p); p = p * 2.03 + 1.7; a *= 0.5; } return v; }
+void vertex(){
+  MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+  MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0, 0, 0), vec4(0, length(MODEL_MATRIX[1].xyz), 0, 0), vec4(0, 0, length(MODEL_MATRIX[2].xyz), 0), vec4(0, 0, 0, 1));
+}
+void fragment(){
+  vec2 v = (UV - 0.5) * 2.0;
+  float n = fbm(v * 2.2 + vec2(seed, seed * 0.37) + vec2(clock * 0.12, -clock * 0.07));
+  float r = length(v * vec2(1.0, 1.25));
+  float shape = (1.0 - smoothstep(0.3, 0.95, r + (n - 0.5) * 0.5)) * (1.0 - smoothstep(0.8, 1.0, max(abs(v.x), abs(v.y))));
+  if (shape <= 0.002) discard;
+  float top = clamp(0.5 - v.y * 0.45 + (n - 0.5) * 0.7, 0.0, 1.0);
+  vec3 col = mix(dark, mid, top);
+  col = mix(col, lit, pow(top, 3.0) * 0.6);
+  col += glow * flash * (0.3 + n) * (1.0 - r * 0.7) * 0.7;
+  ALBEDO = col;
+  ALPHA = clamp(shape * gain * 0.9, 0.0, 1.0);
 }";
 
     private static readonly Dictionary<string, Shader> Cache = new();
@@ -237,9 +284,9 @@ void fragment(){
 /// <summary>Bảng màu một hiệu ứng: thân, viền, lõi nóng, tia lửa, ánh đèn.</summary>
 public sealed record NativePalette(Color Body, Color Edge, Color Core, Color Spark, Color Light)
 {
-    /// <summary>Lôi của Côn Lôn: tím lôi #8338EC, viền tím nhạt, lõi trắng xanh.</summary>
+    /// <summary>Lôi của Côn Lôn: lõi trắng, viền xanh lam nhạt, quầng xanh chàm pha chút tím; tia lửa trắng xanh.</summary>
     public static readonly NativePalette Thunder = new(
-        new Color("5b2bd6"), new Color("a98bff"), new Color("eef0ff"), new Color("c9b8ff"), new Color("9d7bff"));
+        new Color("3d4fd8"), new Color("9fd0ff"), new Color("ffffff"), new Color("d6ecff"), new Color("a9c6ff"));
 
     /// <summary>Phong: xanh ngọc nhạt, viền trắng.</summary>
     public static readonly NativePalette Wind = new(
@@ -248,4 +295,41 @@ public sealed record NativePalette(Color Body, Color Edge, Color Core, Color Spa
     /// <summary>Đất/ấn: vàng đất #E9C46A cho ấn chú dưới chân.</summary>
     public static readonly NativePalette Earth = new(
         new Color("8a5a1c"), new Color("e9c46a"), new Color("fff1c4"), new Color("ffd98a"), new Color("e9c46a"));
+
+    /// <summary>Hỏa: thân đỏ thẫm, viền cam, lõi vàng trắng, than hồng cam, đèn cam ấm.</summary>
+    public static readonly NativePalette Fire = new(
+        new Color("8c1c06"), new Color("ff6a14"), new Color("fff0c2"), new Color("ffa040"), new Color("ff7a2a"));
+
+    /// <summary>Kim: vàng kim, viền vàng nhạt, lõi trắng ấm.</summary>
+    public static readonly NativePalette Metal = new(
+        new Color("8a6a12"), new Color("ffd75a"), new Color("fff8dc"), new Color("ffe58a"), new Color("ffd98a"));
+
+    /// <summary>Thủy: xanh nước sâu, viền xanh ngọc, bọt trắng.</summary>
+    public static readonly NativePalette Water = new(
+        new Color("0a4f86"), new Color("4fc3f0"), new Color("eefbff"), new Color("b6ecff"), new Color("6fc8ff"));
+
+    /// <summary>Mộc: xanh lá đậm, viền lá non, lõi vàng chanh nhạt.</summary>
+    public static readonly NativePalette Wood = new(
+        new Color("1f6b1c"), new Color("7fe04a"), new Color("f3ffd2"), new Color("c4ff7a"), new Color("9be86a"));
+
+    /// <summary>Càn khôn (âm dương): chàm đậm và vàng trắng.</summary>
+    public static readonly NativePalette Cosmos = new(
+        new Color("2a2f8f"), new Color("9fb2ff"), new Color("fff8e6"), new Color("ffe2a0"), new Color("c8ccff"));
+
+    /// <summary>
+    /// Quang cầu ngũ hành (Kim, Thủy, Mộc, Hỏa, Thổ): lõi cùng tông với thân thay vì trắng, để năm quả bay cạnh nhau vẫn phân biệt được hệ.
+    /// </summary>
+    public static readonly NativePalette[] ElementOrbs =
+    {
+        Orb("d8b860", "fff0c0"), Orb("0a4fd0", "2f9bff"), Orb("127a12", "4fe03a"), Orb("b01004", "ff4210"), Orb("7a3c08", "d8821c"),
+    };
+
+    private static NativePalette Orb(string body, string edge)
+    {
+        var e = new Color(edge);
+        return new NativePalette(new Color(body), e, e.Lerp(Colors.White, 0.3f), e, e);
+    }
+
+    /// <summary>Năm bảng màu theo thứ tự Kim, Thủy, Mộc, Hỏa, Thổ.</summary>
+    public static readonly NativePalette[] FiveElements = { Metal, Water, Wood, Fire, Earth };
 }
