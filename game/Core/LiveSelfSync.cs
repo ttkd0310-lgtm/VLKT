@@ -24,6 +24,39 @@ public sealed class LiveSelfDto
     public string WorkLabel { get; set; } = "";
     public double WorkTotal { get; set; }
     public double WorkRemaining { get; set; }
+    /// <summary>Thông tin chỉ host có mà Auto của máy khách cần (thú, bẫy, quái quanh mình). Null = host cũ không gửi.</summary>
+    public LiveAutoDto? Auto { get; set; }
+}
+
+/// <summary>
+/// Dữ liệu cho Auto ở máy khách: client không chạy mô phỏng nên không tự biết thú triệu hồi, buff trên thú,
+/// số bẫy đang đặt, quái đang đánh ai, buff/ngũ hành của quái. Thiếu mấy thứ này Auto gọi lại thú/buff thú liên tục,
+/// bỏ chiêu cần thú và tranh quái của người khác.
+/// </summary>
+public sealed class LiveAutoDto
+{
+    public List<string> PetKinds { get; set; } = new();
+    public List<LiveAutoBuffDto> PetBuffs { get; set; } = new();
+    public Dictionary<string, int> TrapCounts { get; set; } = new();
+    /// <summary>Quái sống gần người chơi, khoá = mã thực thể (giống khoá "M_" bỏ tiền tố ở client).</summary>
+    public Dictionary<string, LiveAutoMobDto> Mobs { get; set; } = new();
+    /// <summary>Buff trên đồng đội (khoá = mã thực thể "player_..."), để phái hỗ trợ không buff lại người đã có.</summary>
+    public Dictionary<string, List<LiveAutoBuffDto>> AllyBuffs { get; set; } = new();
+}
+
+public sealed class LiveAutoBuffDto
+{
+    public string Id { get; set; } = "";
+    public double Remaining { get; set; }
+    public bool IsDebuff { get; set; }
+    public ControlStatus Control { get; set; }
+}
+
+public sealed class LiveAutoMobDto
+{
+    public string Target { get; set; } = "";
+    public ElementType Element { get; set; }
+    public List<LiveAutoBuffDto> Buffs { get; set; } = new();
 }
 
 public sealed class LiveBuffDto

@@ -51,6 +51,7 @@ public partial class CoopNetworkManager
                 if (peer != 1)
                 {
                     var live = LiveSelfSync.Build(s.Entity, (_hostBuffIcons ??= new BuffIcons(Content)).For);
+                    live.Auto = BuildLiveAuto(s);
                     if (s.OpeningChest != null) { live.WorkLabel = s.ChestLabel; live.WorkTotal = s.ChestTotal; live.WorkRemaining = s.ChestSeconds; }
                     RpcId(peer, MethodName.RpcLiveSelf, JsonSerializer.Serialize(live));
                 }

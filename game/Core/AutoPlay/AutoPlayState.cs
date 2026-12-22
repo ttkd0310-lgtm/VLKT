@@ -9,6 +9,8 @@ namespace VLKT.Core.AutoPlay;
 /// </summary>
 public sealed class AutoPlayState
 {
+    /// <summary>Lúc Auto bắt đầu thấy nhân vật đang niệm chiêu (-1 = không niệm).</summary>
+    public double ChannelSinceSeconds { get; set; } = -1;
     public AutoSequence Sequence { get; } = new();
     public bool HasAnchor { get; private set; }
     public double AnchorX { get; private set; }
@@ -51,6 +53,7 @@ public sealed class AutoPlayState
     public void ResetSession()
     {
         Sequence.Reset();
+        ChannelSinceSeconds = -1;
         ClearAnchor();
         LastCombatTargetId = "";
         CombatStartSeconds = -1;
