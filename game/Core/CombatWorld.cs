@@ -46,6 +46,8 @@ public sealed class PendingStrike
     public SkillEffectDef? Effect;
     public int TotalWaves = 1;
     public bool KnockbackGuaranteed;
+    /// <summary>Tỉ lệ nội lực tối đa mà mục tiêu là người chơi mất khi phụ hiệu của đợt phát động.</summary>
+    public double PlayerManaLossOfMaxPct;
     public string? ZoneGroup;
     public int ZoneInstanceId;
     /// <summary>Lần lặp tại chỗ (SkillEffectDef.RepeatTicks) và vị trí người thi triển lúc thi triển (CasterReturnAfterSeconds).</summary>
@@ -88,10 +90,16 @@ public sealed partial class CombatWorld
     public event Action<MissileLaunchDto>? OnMissileLaunch;
     public event Action<HitEventDto>? OnGroundWarning;
     public event Action<StrikeRecord>? OnStrike;
+    /// <summary>Vùng nhiều đợt ngừng gây sát thương trước hạn (JASS xoá hiệu ứng của trận khi Dyz = 0 hoặc người đặt tử vong).</summary>
+    public event Action<ZoneEndDto>? OnZoneEnd;
     public event Action<CombatEntity>? OnStopOrder;
     public event Action<BuffRecord>? OnBuff;
     public event Action<TrapRecord, string>? OnTrap;      // "created" | "triggered" | "expired" | "cleared"
     public event Action<SummonRecord, string>? OnSummon;  // "created" | "expired"
+    /// <summary>Chiêu phụ phát động (ProcDef.ShowText): tên chiêu để hiện chữ nổi như V5y của map gốc.</summary>
+    public event Action<ProcTextEventDto>? OnProcText;
+    /// <summary>Buff vừa phát huy tác dụng (phản đòn, hoá giải, triệt tiêu khống chế...), phát ở cuối mỗi nhịp để vẽ.</summary>
+    public event Action<BuffProcRecord>? OnBuffProc;
 
     public CombatWorld(IReadOnlyDictionary<string, SkillDefinition> catalog, Random? rng = null)
     {
@@ -120,7 +128,9 @@ public sealed partial class CombatWorld
     /// <summary>Xóa hết đòn trễ, bẫy, triệu hồi, buff trên các thực thể (lệnh /reset).</summary>
     public void ResetTransient()
     {
+        foreach (int zone in _pending.Where(p => p.ZoneInstanceId > 0).Select(p => p.ZoneInstanceId).Distinct().ToList()) EndZone(zone);
         _pending.Clear();
+        _silencedWaves.Clear();
         _chaseCenters.Clear();
         _relocations.Clear();
         _boundBuffs.Clear();
@@ -133,6 +143,18 @@ public sealed partial class CombatWorld
         foreach (var s in Summons) OnSummon?.Invoke(new SummonRecord(s.Id, s.OwnerId, "", s.UnitTypeId, s.X, s.Z, 0), "expired");
         Summons.Clear();
         foreach (var e in EntitySource()) e.Buffs.Dispel(false);
+    }
+
+    /// <summary>Hiệu ứng nhiều đợt đã báo tắt hình vì người thi triển tử vong (mỗi lần thi triển báo một lần).</summary>
+    private readonly HashSet<(int CastId, int EffectIndex)> _silencedWaves = new();
+
+    /// <summary>Huỷ mọi đợt còn lại của một vùng và báo để tắt hình.</summary>
+    private void EndZone(int zoneInstanceId)
+    {
+        var first = _pending.Find(p => p.ZoneInstanceId == zoneInstanceId);
+        if (first == null) return;
+        _pending.RemoveAll(p => p.ZoneInstanceId == zoneInstanceId);
+        OnZoneEnd?.Invoke(new ZoneEndDto(first.CastId, first.EffectIndex));
     }
 
     public void Tick(double dt)
@@ -180,12 +202,21 @@ public sealed partial class CombatWorld
         _tickEntities.Clear();
         _tickEntities.AddRange(AllEntities());
         BossRageRules.ApplyAura(_tickEntities);
+        MobEliteRules.ApplyAura(_tickEntities);
         SkillAuraRules.Apply(_tickEntities);
         _tickEntities.Clear();
         TickForms(dt);
         TickTraps(dt);
         TickSummons(dt);
         TickCorpses(dt);
+        RaiseBuffProcs();
+    }
+
+    private void RaiseBuffProcs()
+    {
+        foreach (var e in AllEntities())
+            if (e.TakeBuffProcs() is { } procs && OnBuffProc != null)
+                foreach (var p in procs) OnBuffProc(p);
     }
 
     private void TickTraps(double dt)

@@ -64,7 +64,7 @@ public class CoopNetSmoothingTests
         Assert.Equal(2.5, p.X, 6);
         // Đi tới đích rồi chờ SettleSeconds thì trả về theo host
         for (int i = 0; i < 120; i++) p.Step(null, 1 / 60.0, speed, true);
-        Assert.Equal(9.75, p.X, 6);                // như host: dừng khi cách waypoint < 0.28m
+        Assert.Equal(10, p.X, 6);                  // như host: tới đúng waypoint
         Assert.False(p.IsMoving);
         for (int i = 0; i < 40; i++) p.Step(null, 1 / 60.0, speed, true);
         Assert.False(p.Active);

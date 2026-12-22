@@ -87,10 +87,10 @@ public static partial class YeuQuyetData
         [6] = new YeuQuyetRow[]
         {
             new(1, "Tùy Khúc Quyết", "Tăng lực tấn công kỹ năng", "Tăng tỉ lệ phát động chiêu thức phụ (Tối đa 100%)", 10, 5, 6, 2),
-            new(2, "Khúc Nghệ Quyết", "Khi diễn tấu cầm khúc gia tăng phòng ngự", "Tăng công kích nội công", 0, 0, 0, 0),
+            new(2, "Khúc Nghệ Quyết", "Khi diễn tấu cầm khúc gia tăng phòng ngự", "Tăng công kích nội công", 10, 5, 75, 125),
             new(3, "Nguyệt Thực Khúc Quyết", "Tăng phạm vi cầm khúc", "Tăng tỉ lệ phát động chiêu thức phụ", 2, 1, 6, 2),
             new(4, "Đoạn Thủy Quyết", "Chống gián đoạn khi diễn tấu cầm khúc và tăng sinh lực tối đa", "Khi ngắt cầm khúc có tỉ lệ hồi phục sinh lực bản thân", 5, 5, 10, 2),
-            new(5, "Tĩnh Dạ Tư Quyết", "Khi cầm khúc bị ngắt khiến kẻ địch xung quanh bị tổn thương", "Tăng phạm vi cầm khúc", 0, 0, 0, 0),
+            new(5, "Tĩnh Dạ Tư Quyết", "Khi cầm khúc bị ngắt khiến kẻ địch xung quanh bị tổn thương", "Tăng phạm vi cầm khúc", 1000, 600, 0, 1),
             new(6, "Dư Nhiễu Quyết", "Tăng tốc độ di chuyển bản thân", "Giảm thời gian bị thọ thương, chậm, tê liệt", 20, 15, 10, 5),
             new(7, "Phúc Thủy Quyết", "Tăng tỉ lệ phát động chiêu thức phụ", "Tỉ lệ bỏ qua né tránh kẻ địch", 2, 2, 10, 2),
             new(8, "Dương Tam Quyết", "Mở rộng phạm vi ảnh hưởng của cầm khúc", "Cầm khúc làm giảm phòng ngự bạo kích của đối phương", 2, 1, 10, 3),

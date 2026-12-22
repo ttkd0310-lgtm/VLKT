@@ -9,6 +9,7 @@ namespace VLKT.Core.AutoPlay;
 /// </summary>
 public sealed class AutoPlayState
 {
+    public AutoSequence Sequence { get; } = new();
     public bool HasAnchor { get; private set; }
     public double AnchorX { get; private set; }
     public double AnchorZ { get; private set; }
@@ -49,6 +50,7 @@ public sealed class AutoPlayState
 
     public void ResetSession()
     {
+        Sequence.Reset();
         ClearAnchor();
         LastCombatTargetId = "";
         CombatStartSeconds = -1;

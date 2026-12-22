@@ -26,6 +26,7 @@ public partial class QuestSmoke : Node
             foreach (int id in DaTauRules.MilestoneGear)
                 if (id!=0 && env.CountItem(id)!=1) throw new Exception($"Missing gear {id}");
             net.ActionRepeatableQuest(1,123);
+            SuMonRules.Choose(env, 0);
             if (!env.GiveItem(201) || !SuMonRules.EnterMatThat(env).Ok || !SuMonRules.CompleteInMatThat(env).Ok || st.SuMonPoints!=1 || env.CountItem(201)!=0)
                 throw new Exception("Chamber failed");
             GD.Print($"PASS starter={st.TanThuStage} milestones={st.DaTauMilestone} chamber={st.SuMonPoints}");

@@ -21,11 +21,12 @@ public static class ActorOverhead
     public static readonly Color BossColor = new(1.00f, 0.66f, 0.20f);
 
     /// <summary>Màu tên theo quan hệ với người chơi cục bộ.</summary>
-    public static Color NameColor(string kind, string key, bool isBoss, int level, in OverheadContext ctx)
+    public static Color NameColor(string kind, string key, bool isBoss, int level, in OverheadContext ctx, bool isElite = false)
     {
         if (kind == "P") return key == ctx.LocalKey ? PlayerColor : PartyColor;
         if (kind == "C") return CompanionColor;
         if (isBoss) return BossColor;
+        if (isElite) return EliteLook.NameColor; // map gốc: tên Tinh Anh xanh lam (qF)
         return level >= ctx.LocalLevel + 10 ? DangerColor : MobColor;
     }
 
@@ -40,18 +41,21 @@ public static class ActorOverhead
         bool alive = hp > 0.5f;
         bool selected = key == ctx.SelectedKey, hovered = key == ctx.HoverKey;
         float dist = new Vector2(node.GlobalPosition.X - ctx.LocalPos.X, node.GlobalPosition.Z - ctx.LocalPos.Z).Length();
-        bool near = kind != "M" || dist <= FarDistance || selected;
+        // Boss luôn có thông tin trên đầu để người chơi theo dõi dù đứng xa hay chưa chọn mục tiêu.
+        bool near = kind != "M" || dist <= FarDistance || selected || isBoss;
         bool friendly = kind is "P" or "C";
+        bool elite = kind == "M" && !isBoss && VLKT.Core.MobEliteRules.IsEliteName(name);
 
         var lbl = node.GetNodeOrNull<OverheadName>(OverheadName.NodeName);
         if (lbl != null)
         {
             lbl.Text = NameText(kind, name, level, chuyenSinh);
-            lbl.Color = NameColor(kind, key, isBoss, level, ctx);
+            lbl.Color = NameColor(kind, key, isBoss, level, ctx, elite);
             lbl.Highlighted = selected || hovered;
             lbl.Visible = near && alive;
         }
-        bool showBar = alive && near && maxHp > 0 && (friendly || selected || hovered || hp < maxHp - 0.5f);
+        // Tinh Anh luôn hiện thanh máu (khung xanh) khi ở gần để dễ nhận ra giữa bãi quái
+        bool showBar = alive && near && maxHp > 0 && (friendly || isBoss || elite || selected || hovered || hp < maxHp - 0.5f);
         var bar = node.GetNodeOrNull<OverheadHpBar>(OverheadHpBar.NodeName);
         if (bar != null)
         {
@@ -61,5 +65,7 @@ public static class ActorOverhead
         }
         var ring = node.GetNodeOrNull<MeshInstance3D>("SelectionRing");
         if (ring != null) ring.Visible = alive && (friendly || selected || hovered);
+        var aura = node.GetNodeOrNull<Node3D>(EliteLook.AuraNodeName);
+        if (aura != null) aura.Visible = alive;
     }
 }

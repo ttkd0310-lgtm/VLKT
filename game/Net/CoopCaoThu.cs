@@ -114,7 +114,8 @@ public partial class CoopNetworkManager
 
         foreach (var p in Sessions.Values)
         {
-            var r = CaoThuMonPhaiEvent.RewardFor(p.Entity.ChuyenSinh, cs, _rng, p.Progression.HiepNghia >= 180 * RepeatableQuestConst.Fh);
+            var r = CaoThuMonPhaiEvent.RewardFor(p.Entity.ChuyenSinh, cs, _rng, p.Progression.HiepNghia >= 180 * RepeatableQuestConst.Fh,
+                p.Progression.KyTran.LenhKy ? KyTranCacRules.LenhKyBonus : 0);
             if (r is not { } rw) continue;
             var env = BuildRepeatableEnv(p);
             env.GiveDanhVong(rw.DanhVong);
@@ -135,7 +136,7 @@ public partial class CoopNetworkManager
             var def = Content.Items.GetValueOrDefault(id);
             var loot = new GroundLoot
             {
-                ZoneId = "world", ItemId = id, Quantity = 1, DisplayName = def?.Name ?? id,
+                ZoneId = killer.ZoneId, ItemId = id, Quantity = 1, DisplayName = def?.Name ?? id,
                 Rarity = def?.Rarity ?? ItemRarity.Green,
                 X = mob.X + Math.Cos(k * 2.1) * 1.5, Z = mob.Z + Math.Sin(k * 2.1) * 1.5
             };

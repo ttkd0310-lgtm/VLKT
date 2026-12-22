@@ -16,7 +16,7 @@ public enum TitleCond
     DungeonClears,  // wL − FD ≥ 100
     GuildLevel,     // ci ≥ 10
     KyYeu,          // SDX[2k+1] = 1
-    Vip,            // Va1 → zMcf: cấp VIP (chủ phòng cấp) + cấp độ / chuyển sinh
+    LichDuyet,      // zMcf: map gốc dùng cấp VIP, ở đây dùng cấp Lịch Duyệt + cấp độ / chuyển sinh
     KinhMach,       // DZv ≥ 2 (cảnh giới Võ Tướng)
     HoaCanh,        // N4 ≥ 1
     HiepKhachHanh,  // lQ ≥ n: số rương Hiệp Khách Hành đã nhận
@@ -50,18 +50,15 @@ public static class TitleRules
     };
 
     private static readonly string[] Ranks = { "Hiệu Úy", "Tiên Phong", "Đô Thống", "Tướng Quân", "Nguyên Soái", "Đại Nguyên Soái" };
-    // zMcf: VIP tier và điều kiện cấp/chuyển sinh của 33..39, 45 (mô tả BVci).
-    private static readonly (int Vip, string Req, int Level, int Cs)[] VipReq =
+    // zMcf: cấp Lịch Duyệt và điều kiện cấp/chuyển sinh của 33..39, 45 (mô tả BVci).
+    private static readonly (int Rank, string Req, int Level, int Cs)[] LichDuyetReq =
     {
         (4, "cấp độ 10", 10, 0), (5, "cấp độ 30", 30, 0), (6, "cấp độ 60", 60, 0), (7, "cấp độ 100", 100, 0),
         (8, "chuyển sinh 1", 0, 1), (9, "chuyển sinh 1", 0, 1), (10, "chuyển sinh 1", 0, 1),
     };
 
-    /// <summary>zMcf: Cc ≥ lx và CF ≥ c8 (BVci) bên cạnh cấp VIP.</summary>
-    public static (int Level, int Cs) VipCharacterReq(int index) => index == 45 ? (0, 2) : index is >= 33 and <= 39 ? (VipReq[index - 33].Level, VipReq[index - 33].Cs) : (0, 0);
-
-    /// <summary>Cấp VIP do chủ phòng đặt (thay cho danh sách người nạp K2 / mức nạp DYz của bản gốc).</summary>
-    public const int MaxVipLevel = 11;
+    /// <summary>zMcf: Cc ≥ lx và CF ≥ c8 (BVci) bên cạnh cấp Lịch Duyệt.</summary>
+    public static (int Level, int Cs) LichDuyetCharacterReq(int index) => index == 45 ? (0, 2) : index is >= 33 and <= 39 ? (LichDuyetReq[index - 33].Level, LichDuyetReq[index - 33].Cs) : (0, 0);
 
     public static IReadOnlyList<TitleDef> All { get; } = Build();
 
@@ -95,9 +92,9 @@ public static class TitleRules
             30 => new(i, n, TitleCond.DungeonClears, 100, "Tích lũy tham gia vượt qua 100 phụ bản bất kỳ", "Tỉ lệ né tránh và bạo kích tối đa + 3%"),
             31 => new(i, n, TitleCond.GuildLevel, 10, "Bang hội đạt cấp 10", "Vô cụ + 5%"),
             32 => new(i, n, TitleCond.KyYeu, 1, "Nhận thưởng tích lũy sử dụng 100 Kỷ Yếu", "Sinh lực tối đa + 10%, Nội lực tối đa + 10%"),
-            <= 39 => new(i, n, TitleCond.Vip, VipReq[i - 33].Vip, $"Tích lũy VIP đạt cấp {VipReq[i - 33].Vip} và nhân vật đạt {VipReq[i - 33].Req}", "Tất cả thuộc tính + 10"),
+            <= 39 => new(i, n, TitleCond.LichDuyet, LichDuyetReq[i - 33].Rank, $"Lịch Duyệt đạt cấp {LichDuyetReq[i - 33].Rank} và nhân vật đạt {LichDuyetReq[i - 33].Req}", "Tất cả thuộc tính + 10"),
             40 => new(i, n, TitleCond.KinhMach, 2, "Kinh mạch đạt cảnh giới Võ Tướng", ""),
-            45 => new(i, n, TitleCond.Vip, 11, "Tích lũy VIP đạt cấp 11 và nhân vật đạt chuyển sinh 2", "Tất cả thuộc tính + 10"),
+            45 => new(i, n, TitleCond.LichDuyet, 11, "Lịch Duyệt đạt cấp 11 và nhân vật đạt chuyển sinh 2", "Tất cả thuộc tính + 10"),
             46 => new(i, n, TitleCond.HoaCanh, 1, "Hóa cảnh tiến giai", ""),
             47 => new(i, n, TitleCond.HiepKhachHanh, 3, "Nhận thưởng Hiệp Khách Hành mốc 80", "Sát thương nội ngoại công + 15%"),
             _ => new(i, n, TitleCond.HiepKhachHanh, 7, "Nhận thưởng Hiệp Khách Hành mốc 240", "Phá địch + 5%, Vô cụ + 5%"),
@@ -122,7 +119,7 @@ public static class TitleRules
         TitleCond.HoaCanh => p.HoaCanhLevel,
         TitleCond.HoangKimQuest => StoryQuestRules.HoangKimDone(p),
         TitleCond.HiepKhachHanh => p.HiepKhach.Claimed,
-        TitleCond.Vip => p.VipLevel,
+        TitleCond.LichDuyet => LichDuyetRules.Level(p),
         _ => 0,
     };
 
@@ -130,8 +127,8 @@ public static class TitleRules
     {
         var d = Get(index);
         if (Progress(p, d) < d.Need) return false;
-        if (d.Cond != TitleCond.Vip) return true;
-        var (lv, cs) = VipCharacterReq(index);
+        if (d.Cond != TitleCond.LichDuyet) return true;
+        var (lv, cs) = LichDuyetCharacterReq(index);
         return heroLevel >= lv && p.ChuyenSinh >= cs;
     }
 

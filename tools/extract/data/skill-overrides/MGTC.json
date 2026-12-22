@@ -355,7 +355,9 @@
         "archetype": "AuraBuff",
         "element": "Hoa",
         "attach": "origin",
-        "buffModel": "VDK_caster3.mdl"
+        "buffModel": "VDK_caster3.mdl",
+        "paletteBase": "1FD1BA",
+        "paletteHighlight": "B8FFF2"
       },
       "effects": [
         {

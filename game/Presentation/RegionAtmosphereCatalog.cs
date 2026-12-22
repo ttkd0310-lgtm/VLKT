@@ -60,9 +60,28 @@ public static class RegionAtmosphereCatalog
         Particles = new[] { AmbientParticleKind.FallingLeaves, AmbientParticleKind.DustMotes },
     };
 
+    // Các phòng kín giữ đèn trong nhà, độc lập với giờ ngoài trời.
+    private static readonly RegionAtmosphereProfile Hall = Default with
+    {
+        Id = "hall", SunColor = new Color(1f,.79f,.55f), SunEnergy = .81f,
+        AmbientSkyContribution = .28f, AmbientColor = new Color(.84f,.68f,.58f),
+        AmbientEnergy = .71f, ShadowOpacity = .25f, GlowIntensity = .37f,
+        Particles = new[] { AmbientParticleKind.DustMotes }
+    };
+
+    private static readonly RegionAtmosphereProfile Crypt = Default with
+    {
+        Id = "crypt", SunColor = new Color(.59f,.77f,.95f), SunEnergy = .62f,
+        AmbientSkyContribution = .18f, AmbientColor = new Color(.53f,.63f,.79f),
+        AmbientEnergy = .65f, FogDensity = .28f, FogDepthBegin = 34f, FogDepthEnd = 94f,
+        FogColor = new Color(.32f,.4f,.5f), GlowIntensity = .45f
+    };
+
     public static RegionAtmosphereProfile For(string zoneId) => zoneId switch
     {
         "thieu_lam_son" => ThieuLam,
+        "sat_thu_duong" or "yen_tiec_long_mon" or "mat_that_su_mon" => Hall,
+        "tan_lang" or "quy_mon_hoi_lang" or "cuu_tang_yeu_thap" or "tu_quang_cac" => Crypt,
         _ => Default,
     };
 }

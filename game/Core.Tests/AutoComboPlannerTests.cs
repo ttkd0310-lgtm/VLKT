@@ -173,4 +173,112 @@ public class AutoComboPlannerTests
         };
         Assert.Equal("van_thu", AutoComboPlanner.Decide(sAoe2, cfg, preset, new AutoPlayState(), mobs3[0])?.SkillId);
     }
+
+    private static AutoPlaySnapshot Fight(bool boss, string previous = "", bool cooldown = false, int rage = 6, double distance = 1)
+    {
+        var (skills, _) = MakeVoTongKit();
+        var levels = new Dictionary<string, int>();
+        foreach (var sk in skills) levels[sk.Id] = 1;
+        var target = Mob(boss ? "boss" : "elite", distance) with { IsBoss = boss, IsElite = true };
+        return new AutoPlaySnapshot
+        {
+            NowSeconds = 10, CombatTimeSeconds = 10,
+            Self = new AutoSelfState
+            {
+                Id = "p", CurrentHp = 100, MaxHp = 100, CurrentMp = 500, MaxMp = 500,
+                IsAlive = true, CanMove = true, WeaponRangeMeters = 12, NoKhi = rage, SkillLevels = levels,
+                SkillCooldowns = new Dictionary<string, double> { ["la_han"] = cooldown ? 4 : 0 },
+                ComboWindows = new Dictionary<string, (double, double)> { [previous] = (9, 11) },
+                ActiveBuffs = new[] { new AutoBuffSnapshot("b_free", 50, false) }
+            },
+            BranchSkills = skills, SelectedTarget = target, NearbyEnemies = new[] { target }
+        };
+    }
+
+    [Fact]
+    public void CustomBossSequence_RequiresConfirmation_OverridesSingleTarget_ResetsOnSwitch()
+    {
+        var cfg = new AutoPlayConfig { Tier = AutoPlayTier.Combat, Combo = new() { "la_han", "vi_da" } };
+        cfg.Boss.Combo = new() { "la_han", "van_thu", "vo_anh" };
+        var state = new AutoPlayState();
+        string Next(bool boss, string previous = "") =>
+            AutoPlayBrain.Decide(Fight(boss, previous), cfg, null, state).SkillId;
+        Assert.Equal("la_han", Next(true));
+        state.Sequence.Confirm("wrong");
+        Assert.Equal("la_han", Next(true, "la_han"));
+        state.Sequence.Confirm("la_han");
+        Assert.Equal("van_thu", Next(true, "la_han"));
+        state.Sequence.Confirm("van_thu");
+        Assert.Equal("vo_anh", Next(true, "van_thu"));
+        Assert.Equal("la_han", Next(false, "van_thu"));
+        Assert.False(state.Sequence.BossActive);
+        state.Sequence.Confirm("la_han");
+        Assert.Equal("vi_da", Next(false, "la_han"));
+        cfg.AutoSwitchBoss = false;
+        cfg.UseBossManually = true;
+        Assert.Equal("la_han", Next(false));
+        state.Sequence.Confirm("la_han");
+        Assert.Equal("van_thu", Next(false, "la_han"));
+    }
+
+    [Fact]
+    public void InvalidCombo_RejectsBrokenOrderDuplicatesDisabledAndUnavailableSkills()
+    {
+        var snap = Fight(true);
+        var cfg = new AutoPlayConfig();
+        string Check(params string[] ids) => AutoSequence.Validate(ids, snap.BranchSkills, snap.Self.SkillLevels,
+            cfg, null, 10, out _);
+        Assert.NotEmpty(Check("vi_da"));
+        Assert.NotEmpty(Check("la_han", "vo_anh"));
+        Assert.NotEmpty(Check("la_han", "la_han"));
+        Assert.NotEmpty(Check("unknown"));
+        Assert.NotEmpty(Check("buff_free"));
+        Assert.Empty(Check("la_han", "vi_da", "dai_tu_di"));
+        cfg.SetSkillDisabled("vi_da", true);
+        Assert.NotEmpty(Check("la_han", "vi_da"));
+    }
+
+    [Fact]
+    public void CustomCombo_WaitsForRageAndRespectsBasicAttackOption()
+    {
+        var cfg = new AutoPlayConfig { Tier = AutoPlayTier.Afk, Combo = new() { "la_han", "vi_da", "dai_tu_di" } };
+        var state = new AutoPlayState();
+        Assert.Equal("that_bao", AutoPlayBrain.Decide(Fight(false, rage: 4), cfg, null, state).SkillId);
+        Assert.Equal(AutoIntentKind.AttackTarget, AutoPlayBrain.Decide(Fight(false, cooldown: true), cfg, null, state).Kind);
+        cfg.BasicWhileWaiting = false;
+        Assert.Equal(AutoIntentKind.None, AutoPlayBrain.Decide(Fight(false, cooldown: true), cfg, null, state).Kind);
+    }
+
+    [Fact]
+    public void OldSave_SeedsIndependentBossSkillsAndRoundTripsBothProfiles()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<AutoPlayConfig>("{\"DisabledSkillIds\":[\"la_han\"]}")!;
+        old.Normalize();
+        Assert.True(old.Boss.IsSkillDisabled("la_han"));
+        old.Boss.SetSkillDisabled("la_han", false);
+        old.Boss.Combo.Add("la_han");
+        var copy = old.Clone();
+        old.Boss.Combo.Clear();
+        var saved = System.Text.Json.JsonSerializer.Serialize(copy);
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<AutoPlayConfig>(saved)!;
+        Assert.True(loaded.IsSkillDisabled("la_han"));
+        Assert.False(loaded.Boss.IsSkillDisabled("la_han"));
+        Assert.Equal("la_han", Assert.Single(loaded.Boss.Combo));
+        Assert.Empty(loaded.Combo);
+        loaded.ApplyPresetDefaults(null);
+        Assert.Empty(loaded.Boss.Combo);
+    }
+
+    [Fact]
+    public void ShortComboStep_ApproachesOnlyWhileFarming()
+    {
+        var cfg = new AutoPlayConfig { Tier = AutoPlayTier.Afk, Combo = new() { "la_han" } };
+        var snap = Fight(false, distance: 8);
+        var state = new AutoPlayState();
+        var move = AutoPlayBrain.Decide(snap, cfg, null, state);
+        Assert.Equal(AutoIntentKind.Move, move.Kind);
+        Assert.InRange(8 - move.TargetX, 0, 5);
+        cfg.Tier = AutoPlayTier.Combat;
+        Assert.Equal(AutoIntentKind.None, AutoPlayBrain.Decide(snap, cfg, null, state).Kind);
+    }
 }

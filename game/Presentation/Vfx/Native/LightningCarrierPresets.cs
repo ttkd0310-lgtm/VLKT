@@ -96,6 +96,7 @@ public sealed class LightningOrbMissilePreset : NativePreset
         _mesh.Reset(); _sparks.Clear(); _trailMesh.Reset(); _trailSparks.Clear();
         _bolts.Begin(t);
         float gain = Smooth(t / 0.08f);
+        _orb.Node.Visible = true;
         _orb.Set("clock", t);
         _orb.Set("gain", gain);
         _flare.Show(1f, 0.55f * gain * (0.8f + 0.2f * MathF.Sin(t * 47)));

@@ -36,6 +36,6 @@ public sealed class TombBossSchedule
             env.Prog.AddPoint("hiep_nghia",Math.Min(100,remaining));
         if (env.Rng.Next(101) <= 15 && env.ResolveItem(451) is { } id)
             DungeonRewards.Give(env.Inv,id);
-        env.GiveHoatBat(8);
+        env.GiveHoatBat(HoatBatRules.TombBoss);
     }
 }

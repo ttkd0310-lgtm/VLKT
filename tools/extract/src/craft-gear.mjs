@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 
+// oa..oy (601..614) trong zpa của lt7i và tên loại vũ khí oF[6][1..14].
+const WEAPON_KEYS=['oa','ov','oP','oM','oI','o4','oJ','ot','ok','oY','oZ','o3','oU','oy'];
+const WEAPON_ICON_TYPES=['trienthu','truong','thuong','cung','kiem','dan','but','amkhi','bong','songdao','songtrao','dao','quat','tieu'];
+
 // zoJ / zok: only the first five affix fields are applied. Values are unenhanced.
 export function craftGear(source,abilities,names){
   const armor=abilities.RYb9.tip.split(',');
@@ -8,6 +12,9 @@ export function craftGear(source,abilities,names){
   for(const [,text] of source.matchAll(/^call zpa\(((?:3\d|4[01]),[^)]*)\)/gm)){
     const r=text.split(','), code=100*number(r[0])+number(r[1]);
     const slot=({ob:'Helm',oN:'Armor',op:'Pants'})[r[2]]??'Weapon';
+    // zok: BlzSetItemIconPath("war3mapImported\\"+oF[OG][Cl]+"_"+dq+".tga"), OG/Cl = chữ số của oB (ob=100, oN=200, op=300, oa..oy=601..614).
+    const iconPrefix=({ob:'TB_non',oN:'TB_ao',op:'TB_quan'})[r[2]]??`VK_${WEAPON_ICON_TYPES[WEAPON_KEYS.indexOf(r[2])]}`;
+    assert(!iconPrefix.endsWith('undefined'),text);
     const name=(slot==='Weapon'?names:armor)[number(r[12])-1];
     const req=number(r[4]), g=number(r[5]);
     assert(name && g===2 && r[3]==='0',text);
@@ -36,7 +43,7 @@ export function craftGear(source,abilities,names){
       add(...stats[key]);
       if(key==='XV'||key==='X8')add(key==='XV'?'TakeExtraNoiPct':'TakeExtraNgoaiPct',Math.floor((p+6)/2));
     }
-    gear.push({id:`map_equip_${code}`,name,slot,rarity:'Green',maxSockets:2,reqLevel:req<=100?req:1,
+    gear.push({id:`map_equip_${code}`,name,slot,iconPath:`icons/lifeskill/${iconPrefix}_${number(r[13])}.png`,rarity:'Green',maxSockets:2,reqLevel:req<=100?req:1,
       reqChuyenSinh:Math.max(0,req-100),baseModifiers});
   }
   assert.equal(gear.length,844);

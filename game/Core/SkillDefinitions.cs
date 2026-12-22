@@ -36,6 +36,11 @@ public sealed class VfxSpec
 {
     public string Archetype { get; set; } = "";
     public string Element { get; set; } = "";
+    /// <summary>Ngoại lệ màu theo tên chiêu (hex RRGGBB): thay tông nền / màu nhấn sáng của ngũ hành (vd. lửa xanh bích). Rỗng = theo <see cref="Element"/>.</summary>
+    public string PaletteBase { get; set; } = "";
+    public string PaletteHighlight { get; set; } = "";
+    /// <summary>Hình dùng đủ năm màu ngũ hành (chiêu mang nghĩa ngũ hành), xem <see cref="BuffColorRule.FiveElementRing"/>.</summary>
+    public bool FiveElements { get; set; }
     public string CastModel { get; set; } = "";
     public string MissileModel { get; set; } = "";
     public string ImpactModel { get; set; } = "";
@@ -155,6 +160,8 @@ public sealed class SummonDef
 public sealed class ProcDef
 {
     public string Name { get; set; } = "";
+    /// <summary>JASS V5y: khi phát động, hiện tên chiêu (chữ vàng nổi 1 giây) tại người thi triển. false khi map gốc im lặng.</summary>
+    public bool ShowText { get; set; } = true;
     public double ChanceBase { get; set; }
     public double ChancePerLevel { get; set; }
     public double ChanceCap { get; set; } = 100;
@@ -177,6 +184,9 @@ public sealed class ProcDef
     public int NoKhiGain { get; set; }
     /// <summary>Phụ hiệu nâng xác suất đẩy lùi lên 100% (vd. Chước Diệm Huyền Mang).</summary>
     public bool KnockbackGuaranteed { get; set; }
+    /// <summary>Phụ hiệu trừ nội lực mục tiêu là người chơi: tỉ lệ (0..1) của nội lực tối đa, trừ cả khi né
+    /// (map gốc: IsUnitType(lu, UNIT_TYPE_HERO), SetUnitState đứng ngoài VrK).</summary>
+    public double PlayerManaLossOfMaxPct { get; set; }
     /// <summary>Phụ hiệu gắn thêm buff này lên mọi mục tiêu trúng đòn của lần thi triển.</summary>
     public BuffDefinition? TargetBuff { get; set; }
     /// <summary>

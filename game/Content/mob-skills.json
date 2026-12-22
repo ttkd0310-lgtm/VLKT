@@ -1552,6 +1552,18 @@
             "kind": "hit",
             "anchor": "chest",
             "model": "TLTT_targeteffect1.mdl"
+          },
+          {
+            "kind": "attach",
+            "model": "TLTT_daloipha.mdl",
+            "anchor": "origin",
+            "duringChannel": true
+          },
+          {
+            "kind": "attach",
+            "model": "TLVT_cadiepthoai.mdl",
+            "anchor": "origin",
+            "at": 0
           }
         ]
       },
@@ -2940,6 +2952,12 @@
             "kind": "point",
             "model": "VDK_bonloikiem2.mdl",
             "anchor": "target",
+            "at": 0
+          },
+          {
+            "kind": "attach",
+            "model": "BoltImpact.mdl",
+            "anchor": "origin",
             "at": 0
           }
         ]
@@ -6822,6 +6840,14 @@
             "every": 0.3125,
             "repeatFromCast": true,
             "distance": 12.5
+          },
+          {
+            "kind": "attach",
+            "model": "FireBallMissile.mdl",
+            "anchor": "hand right",
+            "at": 0.3125,
+            "every": 0.3125,
+            "repeatFromCast": true
           }
         ]
       },
@@ -8899,6 +8925,19 @@
           {
             "kind": "wave",
             "model": "DMB_manthieneffect1.mdl"
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "caster",
+            "duringChannel": true,
+            "hold": 0.01
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "target",
+            "at": 0
           }
         ]
       },
@@ -9217,6 +9256,12 @@
             "kind": "point",
             "model": "VDK_bonloikiem2.mdl",
             "anchor": "target",
+            "at": 0
+          },
+          {
+            "kind": "attach",
+            "model": "BoltImpact.mdl",
+            "anchor": "origin",
             "at": 0
           }
         ]
@@ -10466,6 +10511,18 @@
             "kind": "hit",
             "anchor": "chest",
             "model": "TLTT_targeteffect1.mdl"
+          },
+          {
+            "kind": "attach",
+            "model": "TLTT_daloipha.mdl",
+            "anchor": "origin",
+            "duringChannel": true
+          },
+          {
+            "kind": "attach",
+            "model": "TLVT_cadiepthoai.mdl",
+            "anchor": "origin",
+            "at": 0
           }
         ]
       },
@@ -11791,6 +11848,19 @@
           {
             "kind": "wave",
             "model": "DMB_manthieneffect1.mdl"
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "caster",
+            "duringChannel": true,
+            "hold": 0.01
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "target",
+            "at": 0
           }
         ]
       },
@@ -18701,6 +18771,19 @@
           {
             "kind": "wave",
             "model": "DMB_manthieneffect1.mdl"
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "caster",
+            "duringChannel": true,
+            "hold": 0.01
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "target",
+            "at": 0
           }
         ]
       },
@@ -29377,6 +29460,14 @@
             "every": 0.3125,
             "repeatFromCast": true,
             "distance": 12.5
+          },
+          {
+            "kind": "attach",
+            "model": "FireBallMissile.mdl",
+            "anchor": "hand right",
+            "at": 0.3125,
+            "every": 0.3125,
+            "repeatFromCast": true
           }
         ]
       },
@@ -30777,7 +30868,8 @@
             {
               "name": "cggyd",
               "chanceBase": 15,
-              "damageMultiplier": 2
+              "damageMultiplier": 2,
+              "showText": false
             }
           ],
           "preDamageDebuffs": [
@@ -30818,6 +30910,7 @@
         "wg": "jass:zgb z8m(boss, wg, +100) tới khi cggyd dọn (3 × .12s): zqc random(0,100) < wg của bên bị đánh → boss không né được trong lúc ra đòn",
         "order": "jass:cggyd zzj(30,1) + zzh(100,1) trước VrK nên thọ thương có ngay ở đòn đó (preDamageDebuffs)",
         "timescale": "jass:zgb SetUnitTimeScale(boss, 2) tới khi dọn",
+        "procText": "jass:cggyd roll 15% không gọi V5y (khác chiêu tướng) → không hiện tên",
         "fn": "jass:zgb (zgb → cggyd)",
         "feCoef": "jass:tUknf n0C4 fw*OV*nI0o8*6 → zgb(lA,FE,BL)"
       }
@@ -31714,6 +31807,18 @@
             "kind": "hit",
             "anchor": "chest",
             "model": "TLTT_targeteffect1.mdl"
+          },
+          {
+            "kind": "attach",
+            "model": "TLTT_daloipha.mdl",
+            "anchor": "origin",
+            "duringChannel": true
+          },
+          {
+            "kind": "attach",
+            "model": "TLVT_cadiepthoai.mdl",
+            "anchor": "origin",
+            "at": 0
           }
         ]
       },
@@ -31799,6 +31904,14 @@
             "every": 0.3125,
             "repeatFromCast": true,
             "distance": 12.5
+          },
+          {
+            "kind": "attach",
+            "model": "FireBallMissile.mdl",
+            "anchor": "hand right",
+            "at": 0.3125,
+            "every": 0.3125,
+            "repeatFromCast": true
           }
         ]
       },
@@ -33217,6 +33330,19 @@
           {
             "kind": "wave",
             "model": "DMB_manthieneffect1.mdl"
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "caster",
+            "duringChannel": true,
+            "hold": 0.01
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "target",
+            "at": 0
           }
         ]
       },
@@ -37306,6 +37432,12 @@
             "kind": "point",
             "model": "VDK_bonloikiem2.mdl",
             "anchor": "target",
+            "at": 0
+          },
+          {
+            "kind": "attach",
+            "model": "BoltImpact.mdl",
+            "anchor": "origin",
             "at": 0
           }
         ]
@@ -42538,6 +42670,19 @@
           {
             "kind": "wave",
             "model": "DMB_manthieneffect1.mdl"
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "caster",
+            "duringChannel": true,
+            "hold": 0.01
+          },
+          {
+            "kind": "point",
+            "model": "DMB_manthieneffect2.mdl",
+            "anchor": "target",
+            "at": 0
           }
         ]
       },

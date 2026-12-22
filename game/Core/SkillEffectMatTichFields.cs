@@ -19,6 +19,9 @@ public sealed partial class SkillEffectDef
     public ElementType? BonusVsElement { get; set; }
     /// <summary>Chỉ phát khi gồng bị ngắt (cùng FireOnInterrupt), không phát khi thi triển bình thường.</summary>
     public bool InterruptOnly { get; set; }
+    /// <summary>Số lần phát khi khúc bị ngắt vì thiếu nội lực (jMvv: nhánh thiếu nội lực gây sát thương rồi lệnh "stop"
+    /// làm nhánh đổi lệnh gây thêm lần nữa trong cùng nhịp).</summary>
+    public int OutOfManaInterruptFires { get; set; } = 1;
     public double BonusVsElementMult { get; set; } = 1;
     /// <summary>Hiệu ứng con không kế thừa hệ số phụ hiệu của đòn cha (map gốc DpI = Dpf × qo% tính trước ×1.7).</summary>
     public bool OwnDamageMult { get; set; }

@@ -22,6 +22,9 @@ public partial class NpcMarkers : Node
         // NPC bản đồ gốc: '!' trên NPC cần gặp ở bước Tân Thủ hiện tại / NPC giao chuỗi cốt truyện nhận được ngay,
         // '?' trên NPC cần gặp ở bước cốt truyện đang làm.
         string? tanThuNpc = session == null ? null : TanThuRules.MarkerNpc(session.Progression.Repeatable);
+        // Chưởng Môn phái mình: '?' chờ trả, '!' có thể nhận nhiệm vụ Sư Môn.
+        string? master = session == null ? null : SuMonTravel.MasterOf(session.Entity.SectId);
+        char masterMark = session == null ? '\0' : SuMonRules.Marker(session.Progression.Repeatable);
         var story = _main.Content.Story;
         foreach (var (rawUnitId, node) in _main.World.ChunkNpcNodes)
         {
@@ -29,6 +32,7 @@ public partial class NpcMarkers : Node
                 : rawUnitId == tanThuNpc ? '!'
                 : session != null && story != null ? StoryObjectives.Marker(story, rawUnitId, session.Progression, session.Entity.Level, session.Entity.ChuyenSinh)
                 : '\0';
+            if (rawUnitId == master && (c == '\0' || masterMark == '?')) c = masterMark;
             Apply(node, c);
         }
     }

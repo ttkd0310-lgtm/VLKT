@@ -147,7 +147,6 @@ public sealed partial record SandboxData(int Version, RecoveryRate[] Recovery, D
             mob.Attack = unit.Attack;
             mob.Defense = unit.NgoaiPhong;
             mob.TierChuyenSinh = unit.ChuyenSinh;
-            mob.ExpReward = unit.ExpReward;
             mob.DropTableId = unit.DropTableId;
         }
     }

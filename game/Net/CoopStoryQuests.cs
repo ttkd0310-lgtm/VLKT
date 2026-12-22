@@ -87,14 +87,16 @@ public partial class CoopNetworkManager
     }
 
     /// <summary>Trigger vùng của chuỗi cốt truyện (uXu6 / iecnq / wMmr / souma): xét trước khi cổng dịch chuyển đưa nhân vật đi.</summary>
-    private void StoryRegionTick(PlayerSession s)
+    private void StoryRegionTick(PlayerSession s) => StoryEnterRegionAt(s, s.Entity.X, s.Entity.Z);
+
+    private void StoryEnterRegionAt(PlayerSession s, double x, double z)
     {
         if (Content.Story is not { Regions.Count: > 0 } cat || !s.Entity.IsAlive) return;
         bool near = false;
         foreach (var r in cat.Regions)
-            if (StoryQuestRules.GetStep(s.Progression, r.Chain) == r.Step && r.ContainsWorld(s.Entity.X, s.Entity.Z)) { near = true; break; }
+            if (StoryQuestRules.GetStep(s.Progression, r.Chain) == r.Step && r.ContainsWorld(x, z)) { near = true; break; }
         if (!near) return;
-        var res = StoryQuestRules.OnEnterRegion(cat, BuildRepeatableEnv(s), BuildStoryWorld(s, null), s.Entity.X, s.Entity.Z);
+        var res = StoryQuestRules.OnEnterRegion(cat, BuildRepeatableEnv(s), BuildStoryWorld(s, null), x, z);
         if (res.Lines.Count > 0) SendSystemMsgToPeer(s.PeerId, res.Message);
         if (res.Ok) { RefreshEntityModifiers(s); OnAudioEvent?.Invoke("quest_complete"); }
     }

@@ -53,6 +53,8 @@ public partial class CoopNetworkManager
         ResolveItem = ResolveJassItem,
         IsStackable = id => !Content.Items.TryGetValue(id, out var d) || d.Slot == EquipSlot.None,
         UnitName = JassUnitName,
+        PartySuMonTargets = PartySuMonTargets(s),
+        SuMonBossPresent = SuMonBossPresent,
     };
 
     /// <summary>Slot cửa hàng NPC 36/37/38 (Dã Tẩu) và 123/124/125 (Sư Môn).</summary>
@@ -115,8 +117,7 @@ public partial class CoopNetworkManager
     private void RecordRepeatableKill(PlayerSession killer, CombatEntity mob)
     {
         var env = BuildRepeatableEnv(killer);
-        string? sm = SuMonRules.OnKill(env, mob.UnitTypeId);
-        if (sm != null) SendSystemMsgToPeer(killer.PeerId, sm);
+        RecordSuMonKill(killer, mob);
         string? gq = GuildQuestRules.OnKill(env.State, mob.UnitTypeId);
         if (gq != null) SendSystemMsgToPeer(killer.PeerId, gq);
         StoryKill(killer, mob);   // zfw / zfx

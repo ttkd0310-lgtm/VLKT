@@ -7,11 +7,6 @@ using VLKT.Core.AutoPlay;
 
 namespace VLKT.UI;
 
-/// <summary>
-/// Cửa sổ cấu hình Auto theo phái/nhánh:
-/// Đầu cửa sổ: phái/nhánh, mức auto, thanh tài nguyên riêng, sơ đồ chuỗi chiêu.
-/// 4 tab: Kỹ năng (đổi thứ tự, bật/tắt, chế độ để dành), Sinh tồn & Treo máy, Nhật ký (50 dòng), Sát thương (DPS 10s/60s).
-/// </summary>
 public partial class AutoPlayWindow : GameWindow
 {
     private readonly MainController _main;
@@ -20,6 +15,10 @@ public partial class AutoPlayWindow : GameWindow
     private readonly Button[] _tierBtns = new Button[4];
     private VBoxContainer _resourceBox = null!;
     private VBoxContainer _comboBox = null!;
+    private Label _status = null!;
+    private bool _editBoss;
+    private bool _advanced;
+    private bool _showRules;
     private TabContainer _tabs = null!;
     private VBoxContainer _skillsTab = null!;
     private VBoxContainer _settingsTab = null!;
@@ -34,8 +33,8 @@ public partial class AutoPlayWindow : GameWindow
         _main = main;
         WindowId = "autoplay";
         WindowTitle = "Chế Độ Auto";
-        HelpText = "Mỗi nhân vật có một cấu hình Auto riêng, lưu tự động. Nút 'Về mặc định' nạp lại gợi ý chuẩn của nhánh.";
-        SetContentSize(new Vector2(540, 560));
+        HelpText = "Chọn Chiến đấu để tự chọn mục tiêu hoặc Treo máy để tự luyện cấp. Cấu hình tự lưu theo nhân vật. Về mặc định đặt lại cả hai bộ kỹ năng.";
+        SetContentSize(new Vector2(610, 535));
     }
 
     protected override void Build()
@@ -51,9 +50,12 @@ public partial class AutoPlayWindow : GameWindow
         _headerLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         topRow.AddChild(_headerLabel);
 
-        var resetBtn = new Button { Text = "Về mặc định", FocusMode = FocusModeEnum.None };
+        var resetBtn = new Button { Text = "Đặt lại hai bộ", FocusMode = FocusModeEnum.All };
         resetBtn.AddThemeFontSizeOverride("font_size", VlktTheme.FontSmall);
-        resetBtn.Pressed += () => { _main.AutoPlay.ResetToPreset(); RebuildStaticTabs(); Refresh(); };
+        var confirm = new ConfirmationDialog { Title = "Đặt lại hai bộ kỹ năng?", DialogText = "Xóa combo và khôi phục kỹ năng mặc định của cả hai bộ.", OkButtonText = "Đặt lại", CancelButtonText = "Hủy" };
+        AddChild(confirm);
+        resetBtn.Pressed += () => confirm.PopupCentered();
+        confirm.Confirmed += () => { _main.AutoPlay.ResetToPreset(); RebuildStaticTabs(); Refresh(); };
         topRow.AddChild(resetBtn);
         root.AddChild(topRow);
 
@@ -67,7 +69,7 @@ public partial class AutoPlayWindow : GameWindow
             {
                 Text = VLKT.AutoPlay.AutoPlayDriver.TierLabel(tier),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                FocusMode = FocusModeEnum.None
+                FocusMode = FocusModeEnum.All
             };
             btn.AddThemeFontSizeOverride("font_size", VlktTheme.FontSmall);
             btn.Pressed += () => { _main.AutoPlay.SetTier(tier); RefreshLive(); };
@@ -76,29 +78,27 @@ public partial class AutoPlayWindow : GameWindow
         }
         root.AddChild(_tierRow);
 
-        // Thanh tài nguyên theo nhánh + Sơ đồ chuỗi chiêu (chỉ hiện khi nhánh có)
-        _resourceBox = new VBoxContainer();
-        _resourceBox.AddThemeConstantOverride("separation", 2);
-        root.AddChild(_resourceBox);
-
-        _comboBox = new VBoxContainer();
-        _comboBox.AddThemeConstantOverride("separation", 2);
-        root.AddChild(_comboBox);
-
-        // 4 tab chính
+        _status = Hint("");
+        root.AddChild(_status);
         _tabs = new TabContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         root.AddChild(_tabs);
-
-        _skillsTab = WrapScroll("Kỹ năng");
-        _settingsTab = WrapScroll("Sinh tồn & Treo máy");
-
-        // Tab Nhật ký
-        var logWrap = new VBoxContainer { Name = "Nhật ký", SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _settingsTab = WrapScroll("Cơ bản");
+        _skillsTab = WrapScroll("Kỹ năng & Combo");
+        var logWrap = new VBoxContainer { Name = "Thống kê", SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _resourceBox = new VBoxContainer();
+        logWrap.AddChild(_resourceBox);
+        var stats = new ScrollContainer { CustomMinimumSize = new Vector2(0, 112) };
+        _dpsBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        stats.AddChild(_dpsBox);
+        logWrap.AddChild(stats);
         logWrap.AddThemeConstantOverride("separation", 4);
-        var clearLogBtn = new Button { Text = "Xoá nhật ký", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd, FocusMode = FocusModeEnum.None };
+        var clearLogBtn = new Button { Text = "Xoá nhật ký", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd, FocusMode = FocusModeEnum.All };
         clearLogBtn.AddThemeFontSizeOverride("font_size", VlktTheme.FontSmall);
         clearLogBtn.Pressed += () => { _main.AutoPlay.State.Log.Clear(); RefreshLive(); };
-        logWrap.AddChild(clearLogBtn);
+        var logHead = new HBoxContainer();
+        logHead.AddChild(Hint("Nhật ký Auto"));
+        logHead.AddChild(clearLogBtn);
+        logWrap.AddChild(logHead);
         _logText = new RichTextLabel
         {
             BbcodeEnabled = true,
@@ -110,8 +110,7 @@ public partial class AutoPlayWindow : GameWindow
         logWrap.AddChild(_logText);
         _tabs.AddChild(logWrap);
 
-        // Tab Sát thương (DPS)
-        _dpsBox = WrapScroll("Sát thương");
+        _tabs.TabChanged += _ => RefreshLive();
     }
 
     private VBoxContainer WrapScroll(string title)
@@ -128,8 +127,10 @@ public partial class AutoPlayWindow : GameWindow
     {
         base.OnOpened();
         _lastBranchSig = "";
-        RebuildStaticTabs();
-        RefreshLive();
+        _editBoss = _main.AutoPlay.State.Sequence.BossActive || (!_main.AutoPlay.Config.AutoSwitchBoss && _main.AutoPlay.Config.UseBossManually);
+        _tabs.CurrentTab = 0;
+        Refresh();
+        _tierBtns[Math.Clamp((int)_main.AutoPlay.Config.Tier, 0, 3)].GrabFocus();
     }
 
     public override void Refresh()
@@ -163,7 +164,9 @@ public partial class AutoPlayWindow : GameWindow
         var preset = _main.Content.GetAutoPreset(e.SectId, e.Branch);
         var cfg = s.AutoPlay;
 
-        _headerLabel.Text = $"{sect?.Name ?? e.SectId} — {branch?.Name ?? e.Branch}";
+        string sectName = sect?.Name ?? e.SectId;
+        string branchName = branch?.Name ?? e.Branch;
+        _headerLabel.Text = branchName.StartsWith(sectName, StringComparison.Ordinal) ? branchName : $"{sectName} — {branchName}";
 
         var branchSkills = branch == null
             ? new List<SkillDefinition>()
@@ -173,13 +176,16 @@ public partial class AutoPlayWindow : GameWindow
                 .Select(k => k!)
                 .ToList();
 
-        RebuildSkillsTab(branchSkills, e, cfg, preset);
+        ClearChildren(_skillsTab);
+        var learned = branchSkills.Where(k => e.SkillLevels.GetValueOrDefault(k.Id) > 0).ToList();
+        AutoSkillSet set = _editBoss ? cfg.Boss : cfg;
+        BuildComboEditor(learned, e, cfg, set, preset);
+        if (_showRules) RebuildSkillsTab(learned, e, set, preset);
         RebuildSettingsTab(branchSkills, cfg, preset);
     }
 
-    private void RebuildSkillsTab(List<SkillDefinition> skills, CombatEntity e, AutoPlayConfig cfg, AutoBranchPreset? preset)
+    private void RebuildSkillsTab(List<SkillDefinition> skills, CombatEntity e, AutoSkillSet cfg, AutoBranchPreset? preset)
     {
-        ClearChildren(_skillsTab);
 
         // Bảo đảm thứ tự ưu tiên chứa đủ chiêu tấn công để đổi thứ tự
         var order = cfg.SkillPriorityOrder.Count > 0
@@ -208,28 +214,34 @@ public partial class AutoPlayWindow : GameWindow
                 nameLbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 row.AddChild(nameLbl);
 
-                // Nút lên / xuống đổi thứ tự ưu tiên trong cùng nhóm
-                var upBtn = new Button { Text = "▲", CustomMinimumSize = new Vector2(26, 24), FocusMode = FocusModeEnum.None };
-                upBtn.AddThemeFontSizeOverride("font_size", VlktTheme.FontTiny);
-                upBtn.Pressed += () => MoveSkillOrderInGroup(cfg, order, grpIds, sk.Id, -1);
-                row.AddChild(upBtn);
-
-                var dnBtn = new Button { Text = "▼", CustomMinimumSize = new Vector2(26, 24), FocusMode = FocusModeEnum.None };
-                dnBtn.AddThemeFontSizeOverride("font_size", VlktTheme.FontTiny);
-                dnBtn.Pressed += () => MoveSkillOrderInGroup(cfg, order, grpIds, sk.Id, +1);
-                row.AddChild(dnBtn);
+                if (grpIds.Count > 1 && grp.Key == RoleGroupLabel(AutoSkillRole.SingleTarget))
+                {
+                    var up = ActionButton("▲", () => MoveSkillOrderInGroup(cfg, order, grpIds, sk.Id, -1));
+                    var down = ActionButton("▼", () => MoveSkillOrderInGroup(cfg, order, grpIds, sk.Id, 1));
+                    up.Disabled = sk.Id == grpIds[0];
+                    down.Disabled = sk.Id == grpIds[^1];
+                    row.AddChild(up);
+                    row.AddChild(down);
+                }
 
                 // Chế độ riêng cho chiêu để dành (Auto theo luật / Chỉ gặp boss / Tự bấm)
                 if (role is AutoSkillRole.ReserveBurst or AutoSkillRole.ReserveDefense)
                 {
-                    var opt = new OptionButton { FocusMode = FocusModeEnum.None };
+                    var opt = new OptionButton { FocusMode = FocusModeEnum.All };
                     opt.AddThemeFontSizeOverride("font_size", VlktTheme.FontTiny);
-                    opt.AddItem("Theo luật", (int)ReserveSkillMode.Auto);
-                    opt.AddItem("Chỉ boss", (int)ReserveSkillMode.BossOnly);
+                    opt.AddItem("Tự động", (int)ReserveSkillMode.Auto);
+                    opt.AddItem("Boss / Tinh Anh", (int)ReserveSkillMode.BossOnly);
                     opt.AddItem("Tự bấm", (int)ReserveSkillMode.Manual);
                     opt.Selected = (int)cfg.GetReserveMode(sk.Id);
                     opt.ItemSelected += idx =>
                     {
+                        if (idx == (int)ReserveSkillMode.Manual && cfg.Combo.Contains(sk.Id))
+                        {
+                            NotifyInvalid("Hãy bỏ chiêu khỏi combo trước khi chuyển sang tự bấm.");
+                            opt.Selected = (int)cfg.GetReserveMode(sk.Id);
+                            return;
+                        }
+                        cfg.SetSkillDisabled(sk.Id, false);
                         cfg.ReserveModes[sk.Id] = (ReserveSkillMode)idx;
                         _main.AutoPlay.SaveConfig();
                     };
@@ -237,10 +249,16 @@ public partial class AutoPlayWindow : GameWindow
                 }
                 else
                 {
-                    var toggle = new CheckButton { ButtonPressed = !cfg.IsSkillDisabled(sk.Id), Text = "Auto", FocusMode = FocusModeEnum.None };
+                    var toggle = new CheckButton { ButtonPressed = !cfg.IsSkillDisabled(sk.Id), Text = "Auto", FocusMode = FocusModeEnum.All };
                     toggle.AddThemeFontSizeOverride("font_size", VlktTheme.FontTiny);
                     toggle.Toggled += on =>
                     {
+                        if (!on && cfg.Combo.Contains(sk.Id))
+                        {
+                            toggle.SetPressedNoSignal(true);
+                            NotifyInvalid("Hãy bỏ chiêu khỏi combo trước khi tắt.");
+                            return;
+                        }
                         cfg.SetSkillDisabled(sk.Id, !on);
                         _main.AutoPlay.SaveConfig();
                     };
@@ -252,7 +270,7 @@ public partial class AutoPlayWindow : GameWindow
         }
     }
 
-    private void MoveSkillOrderInGroup(AutoPlayConfig cfg, List<string> currentOrder, List<string> groupIds, string skillId, int delta)
+    private void MoveSkillOrderInGroup(AutoSkillSet cfg, List<string> currentOrder, List<string> groupIds, string skillId, int delta)
     {
         int gIdx = groupIds.IndexOf(skillId);
         int gNext = gIdx + delta;
@@ -270,17 +288,27 @@ public partial class AutoPlayWindow : GameWindow
     {
         ClearChildren(_settingsTab);
 
+        _settingsTab.AddChild(Hint("Sinh tồn tự hồi phục. Chiến đấu dùng chiêu lên quái bạn chọn. Treo máy tự tìm và đánh quái quanh vị trí ban đầu."));
         _settingsTab.AddChild(ScreenKit.Text("— Sinh tồn (thuốc & cứu nguy) —", VlktTheme.FontSmall, UiColors.GoldBright, true));
         AddSpinRow(_settingsTab, "Uống thuốc sinh lực khi dưới (%):", cfg.HpPotionThresholdPct, 5, 95, 5,
             v => { cfg.HpPotionThresholdPct = v; _main.AutoPlay.SaveConfig(); });
         AddSpinRow(_settingsTab, "Uống thuốc nội lực khi dưới (%):", cfg.MpPotionThresholdPct, 5, 95, 5,
             v => { cfg.MpPotionThresholdPct = v; _main.AutoPlay.SaveConfig(); });
+        _settingsTab.AddChild(ScreenKit.Text("— Treo máy —", VlktTheme.FontSmall, UiColors.GoldBright, true));
+        AddSpinRow(_settingsTab, "Phạm vi quanh điểm bật Auto (m)", cfg.AnchorRadiusMeters, 5, 80, 1,
+            v => { cfg.AnchorRadiusMeters = v; _main.AutoPlay.SaveConfig(); });
+        AddCheckRow(_settingsTab, "Né Tinh Anh / Thủ Lĩnh", cfg.AvoidElites,
+            on => { cfg.AvoidElites = on; _main.AutoPlay.SaveConfig(); });
+        AddCheckRow(_settingsTab, "Tự nhặt đồ trong phạm vi luyện cấp", cfg.AutoPickupLoot,
+            on => { cfg.AutoPickupLoot = on; _main.AutoPlay.SaveConfig(); });
+        _settingsTab.AddChild(ActionButton(_advanced ? "Thu gọn nâng cao" : "Nâng cao", () => { _advanced = !_advanced; RebuildStaticTabs(); }));
+        if (!_advanced) return;
         AddSpinRow(_settingsTab, "Ngưỡng nguy hiểm dùng cứu nguy (%):", cfg.EmergencyHpThresholdPct, 5, 80, 5,
             v => { cfg.EmergencyHpThresholdPct = v; _main.AutoPlay.SaveConfig(); });
 
         var potRow = new HBoxContainer();
         potRow.AddChild(new Label { Text = "Kiểu chọn thuốc:", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        var potOpt = new OptionButton { FocusMode = FocusModeEnum.None };
+        var potOpt = new OptionButton { FocusMode = FocusModeEnum.All };
         potOpt.AddItem("Mạnh nhất", (int)PotionPickMode.Strongest);
         potOpt.AddItem("Tiết kiệm", (int)PotionPickMode.Economical);
         potOpt.Selected = (int)cfg.PotionMode;
@@ -288,36 +316,11 @@ public partial class AutoPlayWindow : GameWindow
         potRow.AddChild(potOpt);
         _settingsTab.AddChild(potRow);
 
-        _settingsTab.AddChild(ScreenKit.Text("— Treo máy (Mức 3) —", VlktTheme.FontSmall, UiColors.GoldBright, true));
-        AddSpinRow(_settingsTab, "Bán kính điểm neo (m):", cfg.AnchorRadiusMeters, 5, 60, 2,
-            v => { cfg.AnchorRadiusMeters = v; _main.AutoPlay.SaveConfig(); });
-        AddCheckRow(_settingsTab, "Né Tinh Anh / Thủ Lĩnh", cfg.AvoidElites,
-            on => { cfg.AvoidElites = on; _main.AutoPlay.SaveConfig(); });
-        AddCheckRow(_settingsTab, "Tự nhặt vật phẩm trong vùng neo", cfg.AutoPickupLoot,
-            on => { cfg.AutoPickupLoot = on; _main.AutoPlay.SaveConfig(); });
         AddCheckRow(_settingsTab, "Dùng chiêu lướt / Khinh Công khi chạy xa (> 60% máu)", cfg.UseMobilityInAfk,
             on => { cfg.UseMobilityInAfk = on; _main.AutoPlay.SaveConfig(); });
 
         // Tùy chọn chỉ hiện khi nhánh cần
-        bool hasHold = preset?.HoldResource != null;
-        bool hasCombo = preset is { Combos.Count: > 0 };
         bool hasParty = skills.Any(sk => AutoPartySupportRules.IsAllyHealSkill(sk) || AutoPartySupportRules.IsPartyBuffSkill(sk));
-
-        if (hasHold || hasCombo || hasParty)
-            _settingsTab.AddChild(ScreenKit.Text("— Tùy chọn riêng của nhánh —", VlktTheme.FontSmall, UiColors.GoldBright, true));
-
-        if (hasHold)
-        {
-            string holdName = _main.Content.Skills.GetValueOrDefault(preset!.HoldResource!.Skill)?.Name ?? preset.HoldResource.Skill;
-            AddCheckRow(_settingsTab, $"Giữ nộ khí cho {holdName} khi gặp Boss/Tinh Anh", cfg.HoldNoKhiForBoss,
-                on => { cfg.HoldNoKhiForBoss = on; _main.AutoPlay.SaveConfig(); });
-        }
-
-        if (hasCombo)
-        {
-            AddSpinRow(_settingsTab, "Số ô nộ tối thiểu để mở chuỗi (0 = tự động):", cfg.ComboMinNoKhi, 0, 10, 1,
-                v => { cfg.ComboMinNoKhi = (int)v; _main.AutoPlay.SaveConfig(); });
-        }
 
         if (hasParty)
         {
@@ -327,8 +330,8 @@ public partial class AutoPlayWindow : GameWindow
                 v => { cfg.AllyHealThresholdPct = v; _main.AutoPlay.SaveConfig(); });
         }
 
-        _settingsTab.AddChild(ScreenKit.Text("— Mật tịch giang hồ (phím V) —", VlktTheme.FontSmall, UiColors.GoldBright, true));
-        AddCheckRow(_settingsTab, "Tự bật/tắt Lăng Ba Vi Bộ khi chạy đường dài ở mức 3 (tốn 400 nội lực/s)", cfg.EnableLangBaAuto,
+        _settingsTab.AddChild(ScreenKit.Text("— Mật tịch giang hồ —", VlktTheme.FontSmall, UiColors.GoldBright, true));
+        AddCheckRow(_settingsTab, "Dùng Lăng Ba Vi Bộ khi treo máy (400 nội lực/giây)", cfg.EnableLangBaAuto,
             on => { cfg.EnableLangBaAuto = on; _main.AutoPlay.SaveConfig(); });
     }
 
@@ -346,6 +349,20 @@ public partial class AutoPlayWindow : GameWindow
             _tierBtns[i].Modulate = active ? UiColors.GoldBright : Colors.White;
         }
 
+        string setName = _main.AutoPlay.State.Sequence.BossActive ? "Đánh Boss" : "Luyện cấp";
+        _status.Text = cfg.Tier switch
+        {
+            AutoPlayTier.Off => $"Chọn chế độ để bắt đầu. {Keybinds.Label("auto_toggle")} bật/tắt nhanh. Thiết lập được tự lưu.",
+            AutoPlayTier.Survival => "Sinh tồn · Tự uống thuốc và dùng chiêu cứu nguy.",
+            AutoPlayTier.Combat => $"Chiến đấu · {setName} · Bạn chọn mục tiêu và di chuyển.",
+            _ => $"Treo máy · {setName} · Tự tìm quái trong vòng {cfg.AnchorRadiusMeters:0} m."
+        };
+        if (_tabs.CurrentTab == 0) return;
+        if (_tabs.CurrentTab == 1)
+        {
+            RefreshCombo(s, e, preset);
+            return;
+        }
         // Cập nhật thanh tài nguyên theo nhánh
         ClearChildren(_resourceBox);
         string rb = preset?.ResourceBar ?? "";
@@ -357,8 +374,8 @@ public partial class AutoPlayWindow : GameWindow
         }
         else if (rb == "mount")
         {
-            bool mounted = e.GetEffectiveStats().IsMounted || s.Inventory.Equipped.ContainsKey(EquipSlot.Mount);
-            string txt = mounted ? "Thú cưỡi: Đang cưỡi" : "Thú cưỡi: CHƯA CƯỠI NGỰA (chiêu kỵ sẽ bị chặn)";
+            bool mounted = NgoaiHinhRules.IsRiding(s.Progression, e, s.Inventory.Equipped.ContainsKey(EquipSlot.Mount));
+            string txt = mounted ? "Thú cưỡi: Đang cưỡi" : "Thú cưỡi: CHƯA CƯỠI (chiêu kỵ sẽ bị chặn), nhấn " + Keybinds.Label("ride") + " để lên";
             _resourceBox.AddChild(ScreenKit.Text(txt, VlktTheme.FontSmall, mounted ? UiColors.Good : UiColors.Error));
         }
         else if (rb == "dance")
@@ -389,27 +406,7 @@ public partial class AutoPlayWindow : GameWindow
             _resourceBox.AddChild(ScreenKit.Text("Vật phẩm tiêu hao: " + string.Join(" · ", parts), VlktTheme.FontTiny, UiColors.TextDim));
         }
 
-        // Cập nhật sơ đồ chuỗi chiêu (sáng lên khi cửa sổ đang mở)
-        ClearChildren(_comboBox);
-        if (preset is { Combos.Count: > 0 })
-        {
-            double nowCombat = _main.Net.IsHost && _main.Net.Combat != null ? _main.Net.Combat.Time : Time.GetTicksMsec() / 1000.0;
-            foreach (var c in preset.Combos)
-            {
-                var steps = c.Path.Select(id =>
-                {
-                    string name = _main.Content.Skills.GetValueOrDefault(id)?.Name ?? id;
-                    bool open = e.ComboWindows.TryGetValue(id, out var w) && nowCombat >= w.From && nowCombat <= w.Until;
-                    return open ? $"[color=#ffdb66][b]{name}[/b][/color]" : name;
-                });
-                var lbl = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false };
-                lbl.AddThemeFontSizeOverride("normal_font_size", VlktTheme.FontTiny);
-                lbl.Text = $"Chuỗi ({c.When}): " + string.Join(" → ", steps);
-                _comboBox.AddChild(lbl);
-            }
-        }
-
-        // Tab Nhật ký (50 dòng)
+        // Nhật ký và sát thương
         var entries = _main.AutoPlay.State.Log.Entries;
         _logText.Text = entries.Count == 0
             ? "[color=#9fb5b0]Chưa có hoạt động auto nào.[/color]"
@@ -422,9 +419,9 @@ public partial class AutoPlayWindow : GameWindow
         double dps10 = _main.AutoPlay.DpsMeter.Dps10s(nowSec);
         double dps60 = _main.AutoPlay.DpsMeter.Dps60s(nowSec);
         var dpsHead = new HBoxContainer();
-        dpsHead.AddChild(ScreenKit.Text($"DPS 10s: {dps10:N0}/s   ·   DPS 60s: {dps60:N0}/s", VlktTheme.FontSmall, UiColors.GoldBright, true));
+        dpsHead.AddChild(ScreenKit.Text($"Sát thương/giây   ·   10 giây {dps10:N0}   ·   60 giây {dps60:N0}", VlktTheme.FontSmall, UiColors.GoldBright, true));
         dpsHead.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        var clrDps = new Button { Text = "Đặt lại", FocusMode = FocusModeEnum.None };
+        var clrDps = new Button { Text = "Đặt lại", FocusMode = FocusModeEnum.All };
         clrDps.AddThemeFontSizeOverride("font_size", VlktTheme.FontTiny);
         clrDps.Pressed += () => { _main.AutoPlay.DpsMeter.Clear(); RefreshLive(); };
         dpsHead.AddChild(clrDps);
@@ -447,10 +444,36 @@ public partial class AutoPlayWindow : GameWindow
         }
     }
 
+    private void RefreshCombo(VLKT.Net.PlayerSession s, CombatEntity e, AutoBranchPreset? preset)
+    {
+        if (_comboBox == null || !IsInstanceValid(_comboBox)) return;
+        // Cập nhật sơ đồ chuỗi chiêu (sáng lên khi cửa sổ đang mở)
+        ClearChildren(_comboBox);
+        if ((_editBoss ? s.AutoPlay.Boss.Combo : s.AutoPlay.Combo).Count == 0 && preset is { Combos.Count: > 0 })
+        {
+            double nowCombat = _main.Net.IsHost && _main.Net.Combat != null ? _main.Net.Combat.Time : Time.GetTicksMsec() / 1000.0;
+            foreach (var c in preset.Combos)
+            {
+                var steps = c.Path.Select(id =>
+                {
+                    string name = _main.Content.Skills.GetValueOrDefault(id)?.Name ?? id;
+                    bool open = e.ComboWindows.TryGetValue(id, out var w) && nowCombat >= w.From && nowCombat <= w.Until;
+                    return open ? $"[color=#ffdb66][b]{name}[/b][/color]" : name;
+                });
+                var lbl = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false };
+                lbl.AddThemeFontSizeOverride("normal_font_size", VlktTheme.FontTiny);
+                string when = c.When switch { "single" => "Dưới 3 quái", "aoe>=3" => "Từ 3 quái", _ => "Mặc định" };
+                lbl.Text = $"{when} · " + string.Join(" → ", steps);
+                _comboBox.AddChild(lbl);
+            }
+        }
+
+    }
+
     private static string RoleGroupLabel(AutoSkillRole role) => role switch
     {
-        AutoSkillRole.Toggle => "Toggle (bật giữ liên tục)",
-        AutoSkillRole.FreeBuff or AutoSkillRole.CombatBuff => "Buff hỗ trợ",
+        AutoSkillRole.Toggle => "Duy trì liên tục",
+        AutoSkillRole.FreeBuff or AutoSkillRole.CombatBuff => "Tăng sức mạnh",
         AutoSkillRole.ReserveBurst or AutoSkillRole.ReserveDefense => "Để dành (hồi chiêu lâu)",
         AutoSkillRole.EmergencyHeal => "Cứu nguy / Hồi máu",
         AutoSkillRole.AoE or AutoSkillRole.SingleTarget or AutoSkillRole.AutoAttack => "Tấn công & Xoay vòng",
@@ -473,7 +496,7 @@ public partial class AutoPlayWindow : GameWindow
 
     private static void AddCheckRow(VBoxContainer parent, string label, bool val, Action<bool> onToggled)
     {
-        var cb = new CheckBox { Text = label, ButtonPressed = val, FocusMode = FocusModeEnum.None };
+        var cb = new CheckBox { Text = label, ButtonPressed = val, FocusMode = FocusModeEnum.All };
         cb.AddThemeFontSizeOverride("font_size", VlktTheme.FontSmall);
         cb.Toggled += on => onToggled(on);
         parent.AddChild(cb);

@@ -47,5 +47,18 @@ public static class HpBarCaptureSteps
         steps.Add(("hp-f-low", () => { }, 0.0));
         steps.Add(("", () => Set(0.6, 0.12, 0.7), 0.15));
         steps.Add(("hp-g-heal-015s", () => { }, 0.0));
+        // Debuff trên đầu người chơi: một khống chế ngắn (cam) và một độc dài (tím), thanh phải rút dần
+        steps.Add(("", () =>
+        {
+            if (!main.Net.Sessions.TryGetValue(1, out var s)) return;
+            s.Entity.CurrentMp = s.Entity.GetEffectiveStats().MaxMp * 0.4;
+            // Không dùng choáng/tê liệt ở đây để nhân vật vẫn đứng yên bình thường; màu khống chế lấy theo Control
+            s.Entity.Buffs.Apply(new VLKT.Core.BuffDefinition { Id = "cap_poison", Name = "Trúng độc", IsDebuff = true, Duration = 8 }, "capture");
+            s.Entity.Buffs.Apply(new VLKT.Core.BuffDefinition { Id = "cap_ice", Name = "Hàn Dạ Tư Quân", IsDebuff = true, Duration = 6 }, "capture");
+            s.Entity.Buffs.Apply(new VLKT.Core.BuffDefinition { Id = "cap_fire", Name = "Oanh Lôi Phù (thiêu đốt)", IsDebuff = true, Duration = 5 }, "capture");
+            s.Entity.Buffs.Apply(new VLKT.Core.BuffDefinition { Id = "cap_root", Name = "Tê liệt", IsDebuff = true, Duration = 3, Control = VLKT.Core.ControlStatus.Root }, "capture");
+        }, 0.3));
+        steps.Add(("hp-h-debuff-start", () => { }, 0.0));
+        steps.Add(("hp-i-debuff-2s", () => { }, 2.0));
     }
 }

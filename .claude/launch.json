@@ -1,0 +1,27 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kimodo-compare",
+      "runtimeExecutable": "D:/Animation 3D/kimodo-qwen-adapter/pyenv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "D:/Animation 3D/kimodo-qwen-adapter/outputs/vlkt"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "eteru-vfx",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "D:/VFX/scripts/serve.mjs"
+      ],
+      "port": 8080
+    }
+  ]
+}

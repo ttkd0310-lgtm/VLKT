@@ -98,7 +98,7 @@ public partial class CoopNetworkManager
     // ---- Điểm vào duy nhất cho UI ----
 
     /// <summary>
-    /// kind: potential|skill|buy|use|enhance|unequip|sell|drop|accept|turnin|dungeon|hoacanh|chuyensinh|acupoint|companion|teleport|save
+    /// kind: potential|skill|buy|use|enhance|unequip|sell|sell_many|drop|accept|turnin|dungeon|hoacanh|chuyensinh|acupoint|companion|teleport|save
     /// </summary>
     public UiActionResult DoUiAction(string kind, string a = "", string b = "", int n = 0)
     {
@@ -152,6 +152,7 @@ public partial class CoopNetworkManager
                 break;
             case "unequip": msg = ActionUnequip(peerId, a); break;
             case "sell": msg = ActionSellItem(peerId, a, Math.Max(1, n)); break;
+            case "sell_many": msg = ActionSellItems(peerId, a.Split('|', StringSplitOptions.RemoveEmptyEntries)); break;
             case "drop": msg = ActionDropItem(peerId, a); break;
             case "respawn_town": msg = ActionRespawn(s, false); break;
             case "respawn_here": msg = ActionRespawn(s, true); break;
@@ -197,6 +198,8 @@ public partial class CoopNetworkManager
                 GD.Print($"[Sandbox] brew {a} tier={n} success={made}");
                 break;
             case "shop_slot": msg = ActionExecuteShopSlot(peerId, a, Math.Max(1, n)); break;
+            case "xa_phu_area": msg = ActionXaPhuArea(peerId, a); break;
+            case "hoat_bat_chest": msg = ActionClaimHoatBatChest(peerId); break;
             case "enhance_stone": msg = ActionEnhanceWithStone(peerId, a); break;
             case "downgrade_equip": msg = ActionDowngradeEquip(peerId, a); break;
             case "combine_stone": msg = ActionCombineStone(peerId, Math.Max(1, n)); break;
@@ -214,7 +217,17 @@ public partial class CoopNetworkManager
             case "event_npc": msg = ActionEventNpc(s, a, b); break;
             case "jianghu": msg = ActionJianghu(s, a, n); break;
             case "danh_hieu": msg = ActionTitle(s, a, n); break;
+            case "phuc_loi": msg = ActionPhucLoi(s, n); break;
+            case "ngoai_hinh": return ActionNgoaiHinh(s, a, b, n);
+            case "ky_tran_cac": return ActionKyTranCac(s, n);
+            case "lich_duyet_recall":
+                bool started = TryRecall(s, out msg);
+                return new UiActionResult(started, started ? "recall.ok" : "recall.fail", msg);
             case "hkh": msg = ActionHiepKhach(s, a, n); break;
+            case "su_mon_pick": msg = ActionSuMonPick(s, n); break;
+            case "su_mon_go":
+                bool going = TrySuMonTravel(s, a == "master", out msg);
+                return new UiActionResult(going, going ? "su_mon_go.ok" : "su_mon_go.fail", msg);
             case "guild_quest": msg = ActionGuildQuest(s); break;
             case "save":
                 if (s.IsDebugTestMode) return new UiActionResult(false, "save.test", "Test Nhanh không lưu tiến trình.");
@@ -259,12 +272,12 @@ public partial class CoopNetworkManager
             p.DanDienChanKhi, p.KhiHaiCap, p.DanDienRealm, p.ChanKhi, p.KimXaTier, p.KimXa[0], p.KimXa[1], p.KimXa[2],
             p.CompanionTraining.Level, p.CompanionTraining.Active?.Type, p.MatTichTier, p.MatTichLevel, p.TranPhaiBookLevel,
             string.Join(',', p.YeuQuyetSlots), string.Join(',', p.YeuQuyetCaoCap),
-            p.GuildFund, p.TichLuy, p.CongTrang, p.QuanCong, p.SuMonPoints, p.HiepNghia, p.HeroMedals, p.EventPoints, p.MocNhanPoints, p.HoatBat, p.NguSacChiTinh, p.CsPath.ToString(),
+            p.GuildFund, p.TichLuy, p.CongTrang, p.QuanCong, p.SuMonPoints, p.HiepNghia, p.HiepNghiaChiChung, p.ClaimedRewards.Count, p.TotalHoatBat, p.HeroMedals, p.EventPoints, p.MocNhanPoints, p.HoatBat, p.HoatBatCycles, p.HeroMedalsPending, p.NguSacChiTinh, p.CsPath.ToString(),
             ActiveDungeon?.InstanceId ?? "", ActiveDungeon?.CurrentStageIndex ?? -1, ActiveDungeon?.IsCompleted ?? false,
             ActiveDungeon?.Def.Id ?? "", ActiveDungeon?.Difficulty.ToString() ?? "",
-            p.Repeatable.DaTauPoints, p.Repeatable.DaTauSelector, p.Repeatable.DaTauDone, p.Repeatable.DaTauCancels, p.Repeatable.DaTauMilestone,
+            p.Repeatable.DaTauPoints, p.Repeatable.DaTauSelector, p.Repeatable.DaTauDone, p.Repeatable.DaTauMilestone,
             p.Repeatable.SuMonPoints, p.Repeatable.SuMonAccepted, p.Repeatable.SuMonMob, p.Repeatable.SuMonBoss, p.Repeatable.SuMonRemaining,
-            p.Repeatable.SuMonCancels, p.Repeatable.SuMonMilestone, p.Repeatable.SuMonInMatThat, p.Repeatable.TanThuStage, p.Repeatable.TanThuRabbits);
+            p.Repeatable.SuMonCancels, p.Repeatable.SuMonMilestone, p.Repeatable.SuMonInMatThat, string.Join(',', p.Repeatable.SuMonOffers.Select(o => o.UnitId)), p.Repeatable.TanThuStage, p.Repeatable.TanThuRabbits);
     }
 
     // ---- Thao tác mới (trước đây UI gọi thẳng vào ProgressionState/Inventory) ----
@@ -334,6 +347,26 @@ public partial class CoopNetworkManager
         return $"Đã bán {def.Name} x{amount} (+{gain} bạc).";
     }
 
+    /// <summary>Bán cả chồng của nhiều vật phẩm trong túi cùng lúc (Chủ Tiệm Tạp Hóa).</summary>
+    public string ActionSellItems(long peerId, IReadOnlyCollection<string> instanceIds)
+    {
+        if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
+        int count = 0;
+        long gain = 0;
+        foreach (string id in instanceIds.Distinct())
+        {
+            var inst = s.Inventory.Bag.FirstOrDefault(i => i.InstanceId == id);
+            if (inst == null || !Content.Items.TryGetValue(inst.ItemId, out var def) || def.SellPriceSilver <= 0) continue;
+            gain += (long)def.SellPriceSilver * Math.Max(1, inst.Quantity);
+            s.Inventory.Bag.Remove(inst);
+            count++;
+        }
+        if (count == 0) return "Không có vật phẩm nào được bán.";
+        s.Inventory.Silver += gain;
+        OnAudioEvent?.Invoke("gold");
+        return $"Đã bán {count} món (+{gain} bạc).";
+    }
+
     public string ActionDropItem(long peerId, string instanceId)
     {
         if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
@@ -350,7 +383,7 @@ public partial class CoopNetworkManager
         if (!Content.Items.TryGetValue(itemId, out var item)) return "Không tìm thấy vật phẩm.";
         if (qty <= 0 || qty > Inventory.MaxPurchaseBatch) return "Số lượng mua không hợp lệ.";
         long total = (long)item.BuyPriceSilver * qty;
-        if (s.Inventory.Silver < total) return $"Không đủ bạc (cần {UiTextFormatter.Number(total)}).";
+        if (!s.Inventory.CanAffordSilver(total)) return $"Không đủ ngân lượng (cần {UiTextFormatter.Number(total)} bạc, tính cả vàng).";
         bool stackable = item.Slot == EquipSlot.None;
         int bought = 0;
         for (int i = 0; i < qty; i++)
@@ -361,7 +394,7 @@ public partial class CoopNetworkManager
         }
         if (bought == 0) return "Không thể thêm vào chồng vật phẩm.";
         long paid = (long)item.BuyPriceSilver * bought;
-        s.Inventory.Silver -= paid;
+        s.Inventory.TrySpendSilver(paid);
         OnAudioEvent?.Invoke("gold");
         return $"Đã mua {item.Name} x{bought} (-{UiTextFormatter.Number(paid)} bạc).";
     }
@@ -374,6 +407,17 @@ public partial class CoopNetworkManager
         s.Entity.CurrentHp = st.MaxHp;
         s.Entity.CurrentMp = st.MaxMp;
         return need ? "Đã hồi đầy Sinh Lực và Nội Lực!" : "Sinh Lực và Nội Lực đã đầy.";
+    }
+
+    /// <summary>rRoop: bấm rương Hoạt Bát trên HUD → nhận mốc kế tiếp (z1c với SE8[Fk]).</summary>
+    public string ActionClaimHoatBatChest(long peerId)
+    {
+        if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
+        if (HoatBatRules.NextMilestone(s.Progression, Content.NpcCatalog) is not { } next)
+            return "Thiếu dữ liệu thưởng Hoạt Bát.";
+        if (!HoatBatRules.CanClaimNext(s.Progression, Content.NpcCatalog))
+            return "Điểm hoạt bát chưa đủ yêu cầu!";
+        return ActionExecuteShopSlot(peerId, next.slot.Id.ToString(), 1);
     }
 
     public string ActionExecuteShopSlot(long peerId, string slotIdStr, int qty)
@@ -400,6 +444,10 @@ public partial class CoopNetworkManager
             return result;
         }
 
+        if (slotId == XaPhuTeleport.OwnSectSlot)
+            return SuMonTravel.CoachIndexOf(s.Entity.SectId) is int own
+                ? ActionXaPhuTeleport(s, XaPhuTeleport.ForJassIndex(own)!) : "Bạn chưa gia nhập môn phái.";
+
         // Option 20 & 50: Nhiệm vụ Dã Tẩu (36/37/38) & Nhiệm vụ Sư Môn (123/124/125) — port JASS z1x/z1N/z1w, z1W/z1u/z1a
         if (slotId is 36 or 37 or 38 or 123 or 124 or 125)
             return ActionRepeatableQuest(peerId, slotId);
@@ -419,11 +467,10 @@ public partial class CoopNetworkManager
         {
             case "teleport":
             {
+                // Xa Phu: miễn phí, đặt đúng rect đích của JASS zbb (khu môn phái / cổng thành).
+                if (XaPhuTeleport.ForSlot(slot.Id) is { } dest)
+                    return ActionXaPhuTeleport(s, dest);
                 string zoneId = string.IsNullOrEmpty(slot.TargetId) ? "bien_kinh" : slot.TargetId;
-                int fee = slot.PriceSilver > 0 ? slot.PriceSilver + 400 * s.Progression.ChuyenSinh : 0;
-                if (fee > 0 && s.Inventory.Silver < fee)
-                    return $"Không đủ bạc để dịch chuyển (cần {UiTextFormatter.Number(fee)} bạc).";
-                if (fee > 0) s.Inventory.Silver -= fee;
                 return ActionTeleport(peerId, zoneId);
             }
             case "dungeon_challenge":
@@ -631,7 +678,8 @@ public partial class CoopNetworkManager
                 prog.AddPoint("su_kien", 2);
                 inv.AddItem(EquipmentEnhanceLogic.StoneThienThachId, 1, true);
                 OnAudioEvent?.Invoke("gold");
-                return "Nhận thưởng Tiết Hạ: +2.000 Bạc, +1 Thiên Thạch, +2 Điểm Sự Kiện!";
+                // z1h: Vsl(lk,4,false)
+                return "Nhận thưởng Tiết Hạ: +2.000 Bạc, +1 Thiên Thạch, +2 Điểm Sự Kiện! " + string.Join(". ", HoatBatRules.Gain(prog, HoatBatRules.TietHa));
             case 134: return prog.ClaimHeroMedal();
             case 132: // Nhận Thưởng Cửu Tầng Yêu Tháp
                 if (prog.ChuyenSinh < 10) return "Cần tham gia Cửu Tầng Yêu Tháp (CS10+) để nhận thưởng!";
@@ -661,6 +709,35 @@ public partial class CoopNetworkManager
         MoveSessionTo(s, zone.Id, tx, tz, zone.DisplayName);
         if (!zone.IsDungeon) ClearEmptyDungeon();
         return $"Đã tới {UiTextFormatter.Zone(zone.Id)}.";
+    }
+
+    private string ActionXaPhuTeleport(PlayerSession s, XaPhuTeleport.Destination dest)
+    {
+        // JASS zbb nhớ cổng Biện Kinh / Phượng Tường nơi người chơi lên xe để lúc quay về đặt đúng cổng đó.
+        int bk = XaPhuTeleport.GateAt(XaPhuTeleport.BienKinhGates, s.Entity.X, s.Entity.Z);
+        int pt = XaPhuTeleport.GateAt(XaPhuTeleport.PhuongTuongGates, s.Entity.X, s.Entity.Z);
+        int remembered = dest.GateGroup switch
+        {
+            XaPhuTeleport.BienKinhGates => s.XaPhuBienKinhGate,
+            XaPhuTeleport.PhuongTuongGates => s.XaPhuPhuongTuongGate,
+            _ => 0
+        };
+        var (x, z) = XaPhuTeleport.PickPoint(dest, remembered, Random.Shared);
+        if (bk > 0) s.XaPhuBienKinhGate = bk;
+        if (pt > 0) s.XaPhuPhuongTuongGate = pt;
+        MoveSessionTo(s, dest.ZoneId, x, z, dest.Name);
+        ClearEmptyDungeon();
+        return $"Xa Phu đã đưa bạn tới {dest.Name}.";
+    }
+
+    private string ActionXaPhuArea(long peerId, string areaId)
+    {
+        if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
+        if (XaPhuAreas.Find(areaId) is not { } area) return "Không tìm thấy khu vực.";
+        string msg = ActionXaPhuTeleport(s, new(area.Name, "toan_map", new[] { area.Point }, XaPhuTeleport.NoGates));
+        // Vài bước cốt truyện chỉ tính khi bước vào ô cổng dẫn tới vùng này.
+        if (area.Gate is { } gate) StoryEnterRegionAt(s, gate.X, gate.Z);
+        return msg;
     }
 
     private void ClearEmptyDungeon()
@@ -734,7 +811,12 @@ public partial class CoopNetworkManager
             if (dto == null) return;
             var save = JsonSerializer.Deserialize<CharacterSaveData>(dto.SaveJson);
             if (save == null) return;
+            var previous = _mirrorSession;
             _mirrorSession = BuildMirrorSession(save, dto);
+            // Cấu hình Auto của client chỉ sống ở phía client (lưu file cục bộ), host không gửi về.
+            // Giữ lại khi dựng lại bản sao, nếu không mỗi lần host đẩy trạng thái Auto lại về "Tắt".
+            if (previous != null && previous.PlayerId == _mirrorSession.PlayerId)
+                _mirrorSession.AutoPlay = previous.AutoPlay;
             if (_lastLiveSelf != null) LiveSelfSync.Apply(_mirrorSession.Entity, _lastLiveSelf);
             _mirrorDungeon = dto.Dungeon;
             OnPlayerStateChanged?.Invoke();

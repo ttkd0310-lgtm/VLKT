@@ -40,15 +40,18 @@ public sealed class RepeatableQuestState
     public int MountShards { get; set; }                 // Gt Mảnh Thú Cưỡi
     public int GemAccum { get; set; }                    // nm tích lũy đá quý
 
-    // ---- Theo trận (reset khi EnterMatch) ----
-    public Guid MatchId { get; set; }
+    // ---- Dã Tẩu: lượt 30 nhiệm vụ, giữ qua các lần chơi, tự sang lượt mới ----
     public int DaTauDone { get; set; }                   // S8U
-    public int DaTauCancels { get; set; }                // SiI
+    public int DaTauFreeCancels { get; set; }            // lượt hủy miễn phí theo Lịch Duyệt đã dùng trong lượt
     public int DaTauSelector { get; set; }               // Sil (0 = chưa nhận)
-    public bool Truy1 { get; set; }                      // Sia/Sir/Siv/SiP: mỗi trận chỉ rơi một lần
+    public bool Truy1 { get; set; }                      // Sia/Sir/Siv/SiP: mỗi lượt chỉ rơi một lần
     public bool Truy2 { get; set; }
     public bool Truy3 { get; set; }
     public bool Truy4 { get; set; }
+    public bool DaTauNpcItemGiven { get; set; }          // Sic
+
+    // ---- Theo trận (reset khi EnterMatch) ----
+    public Guid MatchId { get; set; }
     public int SuMonAccepted { get; set; }               // S8y
     public int SuMonCancels { get; set; }                // SFH
     public int SuMonMob { get; set; }                    // SS9 (chỉ số S8T)
@@ -56,7 +59,12 @@ public sealed class RepeatableQuestState
     public int SuMonRemaining { get; set; }              // SSG
     public int SuMonTier { get; set; }                   // SF8
     public bool SuMonInMatThat { get; set; }             // SHJ
-    public bool DaTauNpcItemGiven { get; set; }          // Sic
+    // Không có trong JASS: xem SuMonOffers.cs
+    public List<SuMonOffer> SuMonOffers { get; set; } = new();
+    public int SuMonTotal { get; set; }                  // số quái lúc nhận
+    public bool SuMonEliteHunt { get; set; }             // chỉ tính Tinh Anh
+    public bool SuMonEliteDone { get; set; }             // đã hạ Tinh Anh giữa chừng
+    public string SuMonLastTarget { get; set; } = "";    // mục tiêu gần nhất, không chào lại ngay
     public int DieuGiayUsed { get; set; }                // G4 (< 10)
     public int KyYeuLuuButUsed { get; set; }             // GP (< 30)
     public bool TuyetTheCharm { get; set; }              // S2Y
@@ -76,12 +84,9 @@ public sealed class RepeatableQuestState
     {
         if (matchId == Guid.Empty || MatchId == matchId) return;
         MatchId = matchId;
-        DaTauDone = DaTauCancels = DaTauSelector = 0;
-        Truy1 = Truy2 = Truy3 = Truy4 = false;
-        SuMonAccepted = SuMonCancels = SuMonMob = SuMonRemaining = SuMonTier = 0;
-        SuMonBoss = "";
+        SuMonAccepted = SuMonCancels = 0;   // nhiệm vụ đang làm và danh sách đang chào giữ qua trận mới
         SuMonInMatThat = false;
-        DaTauNpcItemGiven = TuyetTheCharm = false;
+        TuyetTheCharm = false;
         DieuGiayUsed = KyYeuLuuButUsed = 0;
         GuildItemSel = GuildMobSel = GuildMobLeft = GuildDungeon = 0;
         GuildItemDone = GuildMobDone = GuildDungeonFlag = GuildDungeonDone = false;
@@ -116,6 +121,11 @@ public sealed class RepeatableQuestEnv
             Prog.GuildMemberWeight is < 1 or > 45 || Prog.GuildMemberBonus is < 0 or > 18) return 0;
         return GuildRank * Prog.GuildMemberWeight / Prog.GuildMemberDivisor + Prog.GuildMemberBonus;
     }
+
+    /// <summary>Mã quái / boss Sư Môn đồng đội đang làm, để chào nhiệm vụ trùng mục tiêu.</summary>
+    public IReadOnlyCollection<string>? PartySuMonTargets { get; init; }
+    /// <summary>Boss Sư Môn đang có mặt trên bản đồ (null = coi như luôn có).</summary>
+    public Func<string, bool>? SuMonBossPresent { get; init; }
 
     public List<string> Lines { get; } = new();
 
@@ -161,8 +171,7 @@ public sealed class RepeatableQuestEnv
 
     public void GiveHoatBat(int amount)
     {
-        Prog.AddPoint("hoat_bat", amount);
-        Say($"Nhận được {amount} điểm hoạt bát");
+        foreach (var line in HoatBatRules.Gain(Prog, amount)) Say(line);
     }
 
     public int CountItem(int jassItem)
@@ -200,8 +209,8 @@ public sealed record RepeatableResult(bool Ok, List<string> Lines)
 // =====================================================================================
 public static class DaTauRules
 {
-    public const int MaxPerMatch = 30;   // S8U < 30
-    public const int MaxCancels = 20;    // SiI < 20
+    /// <summary>S8U = 30. Bản gốc dừng ở đây tới hết trận; bản Godot cố ý mở lượt mới, không giới hạn số lượt và số lần hủy.</summary>
+    public const int RoundLength = 30;
     public static readonly int[] MilestoneThresholds = { 50, 100, 150, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000 };
     // zok(...) ở các mốc 200..900 (0x13ED..0x13F1, 0x1F41..0x1F45); 0 = mốc không có trang bị
     public static readonly int[] MilestoneGear = { 0, 0, 0, 5101, 5102, 5103, 5104, 5105, 8001, 8002, 8003, 8004, 8005, 0 };
@@ -230,6 +239,10 @@ public static class DaTauRules
 
     public static string Hint(int selector) => RepeatableQuestData.DaTauHints[selector - 12];
 
+    /// <summary>Vật phẩm JASS có thể là vật phẩm Dã Tẩu yêu cầu (mọi giá trị ItemIndex của Sil 12..89).</summary>
+    public static bool IsQuestItem(int jassIndex) =>
+        jassIndex is (>= 12 and <= 64) or (>= 460 and <= 475) || Array.IndexOf(HighItems, jassIndex) >= 0;
+
     public static int RollSelector(RepeatableQuestState st, Random rng)
     {
         if (rng.Next(1, 5) == 1) return rng.Next(74, 90);
@@ -242,14 +255,10 @@ public static class DaTauRules
         var st = env.State;
         if (st.DaTauSelector == 0)
         {
-            if (st.DaTauDone >= MaxPerMatch)
-            {
-                env.Say("Mỗi trận chỉ có thể hoàn thành tối đa 30 nhiệm vụ!");
-                return env.Done(false);
-            }
+            if (st.DaTauDone >= RoundLength) StartNextRound(st);
             st.DaTauSelector = RollSelector(st, env.Rng);
             st.DaTauNpcItemGiven = false;
-            env.Say($"Tiếp nhận nhiệm vụ Dã Tẩu {st.DaTauDone + 1}/{MaxPerMatch}. Tìm vật phẩm {Hint(st.DaTauSelector)} giao cho Dã Tẩu!");
+            env.Say($"Tiếp nhận nhiệm vụ Dã Tẩu {st.DaTauDone + 1}/{RoundLength}. Tìm vật phẩm {Hint(st.DaTauSelector)} giao cho Dã Tẩu!");
             return env.Done();
         }
 
@@ -266,7 +275,7 @@ public static class DaTauRules
         st.DaTauNpcItemGiven = false;
         st.DaTauDone++;
         env.Say($"Hoàn thành nhiệm vụ Dã Tẩu nhận được phần thưởng! Tích lũy: {st.DaTauPoints}");
-        env.GiveHoatBat(3);
+        env.GiveHoatBat(HoatBatRules.DaTau);
 
         double guild = env.DaTauMultiplier();
         long silver; int danhVong;
@@ -275,7 +284,7 @@ public static class DaTauRules
             env.GiveExp((long)(2 * RepeatableQuestConst.DF * ov));
             silver = (long)((st.DaTauDone - 14) * RepeatableQuestConst.Fh * ov * guild);
             danhVong = (int)(200 * q9 * ov * guild);
-            env.GiveHoatBat(10);
+            env.GiveHoatBat(HoatBatRules.DaTauBig);
             int roll = env.Rng.Next(1, 101);
             // Vbq → FU → lPjpu cộng ngân quỹ, không tạo vật phẩm hay cộng bạc.
             int units = roll <= 10 ? 4 : roll <= 30 ? 2 : 1;
@@ -304,15 +313,17 @@ public static class DaTauRules
         return env.Done();
     }
 
-    /// <summary>z1N: hủy nhiệm vụ đang làm — tối đa 20 lần/trận, trừ 1 tích lũy.</summary>
+    private static void StartNextRound(RepeatableQuestState st)
+    {
+        st.DaTauDone = st.DaTauFreeCancels = 0;
+        st.Truy1 = st.Truy2 = st.Truy3 = st.Truy4 = false;
+    }
+
+    /// <summary>z1N: hủy nhiệm vụ đang làm. Dùng lượt miễn phí theo Lịch Duyệt trước, sau đó mỗi lần trừ 1 tích lũy.</summary>
     public static RepeatableResult Cancel(RepeatableQuestEnv env)
     {
         var st = env.State;
-        if (st.DaTauCancels >= MaxCancels)
-        {
-            env.Say("Bạn đã hết số lần hủy nhiệm vụ trong trận!");
-            return env.Done(false);
-        }
+        int free = LichDuyetRules.FreeDaTauCancels(LichDuyetRules.Level(env.Prog)) - st.DaTauFreeCancels;
         if (st.DaTauSelector == 0)
         {
             env.Say("Bạn chưa nhận nhiệm vụ!");
@@ -320,9 +331,14 @@ public static class DaTauRules
         }
         st.DaTauSelector = 0;
         st.DaTauNpcItemGiven = false;
-        st.DaTauCancels++;
+        if (free > 0)
+        {
+            st.DaTauFreeCancels++;
+            env.Say($"Đã hủy nhiệm vụ Dã Tẩu, không mất tích lũy. Lượt hủy miễn phí còn lại: {free - 1}.");
+            return env.Done();
+        }
         if (st.DaTauPoints > 0) st.DaTauPoints--;
-        env.Say($"Bạn đã hủy bỏ nhiệm vụ Dã Tẩu hiện tại, số lần hủy nhiệm vụ còn lại: {MaxCancels - st.DaTauCancels}!");
+        env.Say($"Bạn đã hủy bỏ nhiệm vụ Dã Tẩu hiện tại. Tích lũy còn {st.DaTauPoints}.");
         return env.Done();
     }
 
@@ -357,18 +373,15 @@ public static class DaTauRules
     }
 
     public static string StatusLine(RepeatableQuestState st) => st.DaTauSelector == 0
-        ? $"Số nhiệm vụ đã hoàn thành: {st.DaTauDone}/{MaxPerMatch}. Tích lũy nhiệm vụ: {st.DaTauPoints}  Tới gặp Dã Tẩu tiếp nhận nhiệm vụ"
-        : $"Số nhiệm vụ đã hoàn thành: {st.DaTauDone}/{MaxPerMatch}. Tích lũy nhiệm vụ: {st.DaTauPoints}\nTìm vật phẩm {Hint(st.DaTauSelector)} giao cho Dã Tẩu!";
+        ? $"Nhiệm vụ trong lượt: {st.DaTauDone}/{RoundLength}. Tích lũy nhiệm vụ: {st.DaTauPoints}  Tới gặp Dã Tẩu tiếp nhận nhiệm vụ"
+        : $"Nhiệm vụ trong lượt: {st.DaTauDone}/{RoundLength}. Tích lũy nhiệm vụ: {st.DaTauPoints}\nTìm vật phẩm {Hint(st.DaTauSelector)} giao cho Dã Tẩu!";
 }
 
 // =====================================================================================
 // SƯ MÔN
 // =====================================================================================
-public static class SuMonRules
+public static partial class SuMonRules
 {
-    public const int MaxAccepted = 30;   // S8y
-    public const int MaxCancels = 8;     // SFL = 8 + Kz[bang hội]
-
     private readonly record struct Band(int Below, int Tier, int MobLo, int MobHi, int Count, int BossLo, int BossHi);
 
     private static readonly Band[] Bands =
@@ -394,16 +407,6 @@ public static class SuMonRules
 
     public static int TierFor(int points) => Bands.First(b => points < b.Below).Tier;
 
-    public static (int mob, string boss, int count, int tier) Roll(int points, Random rng)
-    {
-        var b = Bands.First(x => points < x.Below);
-        if (b.BossLo > 0 && rng.Next(1, 9) == 1)
-            return (0, RepeatableQuestData.SuMonBosses[rng.Next(b.BossLo, b.BossHi + 1)], 1, b.Tier);
-        int mob = rng.Next(b.MobLo, b.MobHi + 1);
-        if (b.Tier == 15) { if (mob == 51) mob = 48; if (mob == 52) mob = 49; } // JASS: 51/52 đổi thành 48/49
-        return (mob, "", b.Count, b.Tier);
-    }
-
     public static string TargetUnit(RepeatableQuestState st) => st.SuMonBoss != "" ? st.SuMonBoss : RepeatableQuestData.SuMonMobs[st.SuMonMob];
 
     public static string TaskText(RepeatableQuestEnv env)
@@ -414,24 +417,18 @@ public static class SuMonRules
         if (st.SuMonRemaining <= 0) return $"[Hoàn thành] Tiêu diệt {name} hoàn thành nhiệm vụ.";
         return st.SuMonBoss != ""
             ? $"Tiêu diệt {name} hoàn thành nhiệm vụ."
+            : st.SuMonEliteHunt ? $"Hạ {st.SuMonRemaining} Tinh Anh {name} hoàn thành nhiệm vụ."
             : $"Tiêu diệt {st.SuMonRemaining} {name} hoàn thành nhiệm vụ.";
     }
 
-    /// <summary>z1W: nói chuyện với Chưởng Môn — nhận nhiệm vụ hoặc trả nhiệm vụ.</summary>
+    /// <summary>z1W: nói chuyện với Chưởng Môn — xem ba nhiệm vụ đang chào, hoặc trả nhiệm vụ rồi được chào tiếp ngay.</summary>
     public static RepeatableResult Talk(RepeatableQuestEnv env)
     {
         var st = env.State;
         if (!st.SuMonActive)
         {
-            if (st.SuMonAccepted >= MaxAccepted)
-            {
-                env.Say("Mỗi trận chỉ có thể tiếp nhận tối đa 30 nhiệm vụ!");
-                return env.Done(false);
-            }
-            var (mob, boss, count, rolledTier) = Roll(st.SuMonPoints, env.Rng);
-            st.SuMonMob = mob; st.SuMonBoss = boss; st.SuMonRemaining = count; st.SuMonTier = rolledTier;
-            st.SuMonAccepted++;
-            env.Say($"Tiếp nhận nhiệm vụ Sư Môn {st.SuMonAccepted}/{MaxAccepted}. {TaskText(env)}");
+            if (st.SuMonOffers.Count == 0) st.SuMonOffers = RollOffers(env);
+            env.Say("Hãy chọn một trong các nhiệm vụ Sư Môn.");
             return env.Done();
         }
         if (st.SuMonRemaining > 0)
@@ -455,21 +452,27 @@ public static class SuMonRules
         }
         int tier = st.SuMonTier;
         ApplySuMonReward(env, tier, ov, sfv, chamber: false);
-        env.GiveHoatBat(4);
+        env.GiveHoatBat(HoatBatRules.SuMon);
         MaybeGinseng(env, (15 + tier) * sfv);
         ClearTask(st);
+        st.SuMonOffers = RollOffers(env);
         return env.Done();
+    }
+
+    private static (long Exp, int Diem, int DanhVong) BaseReward(RepeatableQuestEnv env, int tier, int ov, int sfv)
+    {
+        // z1f và Mật Thất: R2I trước khi nhân Lệnh Thư và boss.
+        double scale = 1 + .01 * env.SuMonBonusPercent();
+        return ((long)((6 + 2 * tier) * RepeatableQuestConst.FZ * scale) * sfv,
+            (int)((90 + 10 * tier) * scale) * ov * sfv, (int)((45 + 5 * tier) * scale) * sfv);
     }
 
     private static void ApplySuMonReward(RepeatableQuestEnv env, int tier, int ov, int sfv, bool chamber)
     {
-        // z1f và Mật Thất: R2I trước khi nhân Lệnh Thư và boss.
-        bool ungrouped = chamber && env.GuildRank == 0;
-        double scale = 1 + .01 * env.SuMonBonusPercent();
-        int diem = ungrouped ? 90 + 10 * tier * ov * sfv : (int)((90 + 10 * tier) * scale) * ov * sfv;
-        int danhVong = ungrouped ? 45 + 5 * tier * sfv : (int)((45 + 5 * tier) * scale) * sfv;
         int unit = RepeatableQuestConst.FZ;
-        long exp = ungrouped ? 6 * unit + 2 * unit * tier * sfv : (long)((6 + 2 * tier) * unit * scale) * sfv;
+        var (exp, diem, danhVong) = chamber && env.GuildRank == 0
+            ? (6 * unit + 2 * unit * tier * sfv, 90 + 10 * tier * ov * sfv, 45 + 5 * tier * sfv)
+            : BaseReward(env, tier, ov, sfv);
         env.Say($"Hoàn thành nhiệm vụ Sư Môn nhận được phần thưởng {exp} kinh nghiệm, {diem} cống hiến sư môn, {danhVong} danh vọng");
         env.Prog.AddPoint("su_mon", diem);
         env.GiveDanhVong(danhVong);
@@ -488,30 +491,32 @@ public static class SuMonRules
     private static void ClearTask(RepeatableQuestState st)
     {
         st.SuMonMob = 0; st.SuMonBoss = ""; st.SuMonRemaining = 0; st.SuMonInMatThat = false;
+        st.SuMonTotal = 0; st.SuMonEliteHunt = st.SuMonEliteDone = false;
     }
 
-    /// <summary>z1f: ghi nhận một đòn kết liễu.</summary>
-    public static string? OnKill(RepeatableQuestEnv env, string unitId)
+    /// <summary>z1f: ghi nhận một quái bị hạ. Nhiệm vụ Tinh Anh chỉ tính Tinh Anh; khi quét quái, Tinh Anh tính bằng <see cref="EliteKillWorth"/> con.</summary>
+    public static string? OnKill(RepeatableQuestEnv env, string unitId, bool isElite = false)
     {
         var st = env.State;
         if (!st.SuMonActive || st.SuMonRemaining <= 0 || TargetUnit(st) != unitId) return null;
-        st.SuMonRemaining--;
+        if (st.SuMonEliteHunt && !isElite) return null;
+        bool sweepElite = isElite && !st.SuMonEliteHunt && st.SuMonBoss == "";
+        if (sweepElite && NeedsElite(st)) st.SuMonEliteDone = true;
+        st.SuMonRemaining = Math.Max(0, st.SuMonRemaining - (sweepElite ? EliteKillWorth : 1));
         return st.SuMonRemaining == 0
             ? "Hoàn thành nhiệm vụ Sư Môn, tới gặp Chưởng Môn để nhận phần thưởng!"
             : $"[ Nhiệm vụ Sư Môn ] số lượng kẻ địch còn lại: {st.SuMonRemaining}";
     }
 
-    /// <summary>z1u: hủy nhiệm vụ Sư Môn (tối đa 8 lần/trận).</summary>
+    /// <summary>z1u: hủy nhiệm vụ Sư Môn. Bản gốc cho 8 lần mỗi trận; ở đây không giới hạn.</summary>
     public static RepeatableResult Cancel(RepeatableQuestEnv env)
     {
         var st = env.State;
-        int limit = MaxCancels + env.GuildRank;
-        if (st.SuMonCancels >= limit) { env.Say("Bạn đã hết số lần hủy nhiệm vụ Sư Môn trong trận!"); return env.Done(false); }
         if (!st.SuMonActive) { env.Say("Bạn chưa nhận nhiệm vụ Sư Môn!"); return env.Done(false); }
-        st.SuMonAccepted--;
+        st.SuMonAccepted = Math.Max(0, st.SuMonAccepted - 1);
         st.SuMonCancels++;
         ClearTask(st);
-        env.Say($"Đã hủy nhiệm vụ sư môn hiện tại. Số lần hủy còn lại: {limit - st.SuMonCancels}");
+        env.Say("Đã hủy nhiệm vụ sư môn hiện tại.");
         return env.Done();
     }
 
@@ -543,7 +548,7 @@ public static class SuMonRules
             env.Say("Tiêu hao Sư Môn Lệnh Thư nhận được x2 phần thưởng cống hiến sư môn");
         }
         ApplySuMonReward(env, tier, ov, sfv, chamber: true);
-        env.GiveHoatBat(5);
+        env.GiveHoatBat(HoatBatRules.SuMonMatThat);
         ClearTask(st);
         bool dai = env.Rng.NextDouble() * 7 + 1 == 1.0;
         if (env.GiveItem(dai ? 152 : 151))
@@ -592,7 +597,7 @@ public static class SuMonRules
     }
 
     public static string StatusLine(RepeatableQuestEnv env) =>
-        $"Số nhiệm vụ đã tiếp nhận: {env.State.SuMonAccepted}/{MaxAccepted}. Tích lũy nhiệm vụ: {env.State.SuMonPoints}\n{TaskText(env)}";
+        $"Số nhiệm vụ đã tiếp nhận: {env.State.SuMonAccepted}. Tích lũy nhiệm vụ: {env.State.SuMonPoints}\n{TaskText(env)}";
 }
 
 // =====================================================================================
@@ -813,6 +818,8 @@ public static class TanThuRules
 /// <summary>Dòng hiển thị cho sổ/tracker nhiệm vụ (Tân Thủ → Dã Tẩu → Sư Môn).</summary>
 public static class RepeatableQuestTracker
 {
+    public const string SuMonTitle = "Nhiệm Vụ Sư Môn";
+
     public static List<(string Title, string Detail)> Lines(RepeatableQuestState st, Func<string, string> unitName)
     {
         var l = new List<(string, string)>();
@@ -822,9 +829,10 @@ public static class RepeatableQuestTracker
         if (st.SuMonActive)
         {
             string name = unitName(SuMonRules.TargetUnit(st));
-            l.Add(("Nhiệm Vụ Sư Môn", st.SuMonRemaining <= 0
+            l.Add((SuMonTitle, st.SuMonRemaining <= 0
                 ? "[Hoàn thành] Tới gặp Chưởng Môn để nhận thưởng"
-                : st.SuMonBoss != "" ? $"Tiêu diệt {name}" : $"Tiêu diệt {name}: còn {st.SuMonRemaining}"));
+                : st.SuMonBoss != "" ? $"Tiêu diệt {name}"
+                : st.SuMonEliteHunt ? $"Hạ Tinh Anh {name}: còn {st.SuMonRemaining}" : $"Tiêu diệt {name}: còn {st.SuMonRemaining}"));
         }
         l.AddRange(GuildQuestRules.Tracker(st, unitName));
         return l;

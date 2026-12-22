@@ -26,7 +26,8 @@ public sealed class ActiveChannel
 
 /// <summary>Sự kiện gồng gửi cho client: "start" | "release" (bùng phát) | "end" (gồng xong) | "interrupt" (bị huỷ)
 /// | "dance" / "danceend" (vũ đạo Thúy Yên). BarSeconds: độ dài thanh thi triển VaE (0 = bằng Seconds).</summary>
-public sealed record ChannelRecord(int CastId, string CasterId, string SkillId, string Phase, double Seconds, double GateSeconds, CastGeometry? Geometry = null, double BarSeconds = 0);
+public sealed record ChannelRecord(int CastId, string CasterId, string SkillId, string Phase, double Seconds, double GateSeconds, CastGeometry? Geometry = null, double BarSeconds = 0,
+    double Radius = 0);
 
 public sealed partial class CombatWorld
 {
@@ -41,7 +42,7 @@ public sealed partial class CombatWorld
     public bool IsChanneling(CombatEntity e) => ChannelOf(e) != null;
 
     /// <summary>Huỷ gồng (người chơi ra lệnh khác, bị khống chế, tử vong). Chiêu có cổng chưa bùng phát thì mất hiệu ứng.</summary>
-    public bool InterruptChannel(CombatEntity e)
+    public bool InterruptChannel(CombatEntity e, bool outOfMana = false)
     {
         var ch = ChannelOf(e);
         if (ch == null) return false;
@@ -52,7 +53,7 @@ public sealed partial class CombatWorld
         e.ActionSeq++;
         EndChannelBuffs(ch);
         RaiseChannel(ch, "interrupt");
-        CancelCastOnInterrupt(ch);
+        CancelCastOnInterrupt(ch, outOfMana);
         if (ch.Skill.Cast is { InterruptHealChancePct: > 0 } ih && Rng.NextDouble() * 100 <= ih.InterruptHealChancePct)
             HealPct(e, ih.InterruptHealPctMaxHp);
         if (ch.Skill.Cast is { EndHealPctMaxHp: > 0 } eh) HealPct(e, eh.EndHealPctMaxHp);
@@ -60,7 +61,7 @@ public sealed partial class CombatWorld
     }
 
     /// <summary>Huỷ đòn chưa tới của lần gồng bị ngắt; hiệu ứng FireOnInterrupt (đang bật) phát ngay, bỏ độ trễ gốc.</summary>
-    private void CancelCastOnInterrupt(ActiveChannel ch)
+    private void CancelCastOnInterrupt(ActiveChannel ch, bool outOfMana)
     {
         int castId = ch.Result.CastId;
         if (ch.Skill.Cast!.CancelStrikesOnInterrupt) _pending.RemoveAll(p => p.CastId == castId);
@@ -76,7 +77,11 @@ public sealed partial class CombatWorld
             if (!eff.FireOnInterrupt || !eff.Enabled) continue;
             var now = eff.CloneWithDelay(0);
             _firingInterrupt = true;
-            try { BuildEffect(ch.Caster, ch.Skill, now, i, ch.Level, ch.Target, ch.Result, immediate); }
+            try
+            {
+                int fires = outOfMana ? Math.Max(1, eff.OutOfManaInterruptFires) : 1;
+                for (int n = 0; n < fires; n++) BuildEffect(ch.Caster, ch.Skill, now, i, ch.Level, ch.Target, ch.Result, immediate);
+            }
             finally { _firingInterrupt = false; }
         }
         foreach (var p in immediate) ExecuteStrike(p);
@@ -245,8 +250,13 @@ public sealed partial class CombatWorld
         double bar = BarSecondsFor(ch.Caster, ch.Skill);
         // Cầm khúc có bộ đếm nhịp: sự kiện "start" mang SN6 (VaE), Vac đóng thanh khi hết nhịp.
         double seconds = phase == "start" && ch.Skill.Cast is { PulseTimerStep: > 0 } && bar > 0 ? bar : ch.Hold;
-        OnChannel?.Invoke(new ChannelRecord(ch.Result.CastId, ch.Caster.Id, ch.Skill.Id, phase, seconds, ch.Gate, phase == "release" ? ch.Result.Geometry : null, bar));
+        OnChannel?.Invoke(new ChannelRecord(ch.Result.CastId, ch.Caster.Id, ch.Skill.Id, phase, seconds, ch.Gate, phase == "release" ? ch.Result.Geometry : null, bar,
+            phase == "start" ? PulseRadius(ch.Skill) : 0));
     }
+
+    /// <summary>Bán kính thật của đòn mỗi nhịp cầm khúc (đã cộng mật tịch) để hình vẽ rộng đúng vùng trúng; 0 = không phải cầm khúc.</summary>
+    private static double PulseRadius(SkillDefinition skill) =>
+        skill.Cast is { HoldFromPulses: true, PulseEffectIndex: >= 0 } spec ? skill.Effects.ElementAtOrDefault(spec.PulseEffectIndex)?.Radius ?? 0 : 0;
 
     /// <summary>Độ dài thanh thi triển (VaE): cầm khúc NMD = SN6 = 10 + 0,5 × cấp Dư Âm (dài hơn số nhịp × F9, nên thanh tắt ở ~96%);
     /// có BarSeconds thì dùng số đó; 0 = bằng thời gian gồng.</summary>

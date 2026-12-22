@@ -71,14 +71,25 @@ public partial class VfxLab
         if (_caster != null && aim.Value.LengthSquared() > 1e-4f)
             _caster.RotationDegrees = new Vector3(0, 90 + Mathf.RadToDeg(Mathf.Atan2(-aim.Value.Z, aim.Value.X)), 0);
         int id = ++_castSeq;
-        var ctx = new VfxCastContext(_caster, Vector3.Zero, _casterScale, aim.Value, () => new[] { TargetPos });
+        var ctx = new VfxCastContext(_caster, Vector3.Zero, _casterScale, aim.Value, () => new[] { TargetPos }, HitActor: _targetActor);
         _player!.Begin(id, s, ctx, driveAnimation: true);
         BeginCompare(id, s, aim.Value);
+        ScheduleZoneStrikes(id, s, aim.Value);
+        ScheduleVictimSteps(id, s, aim.Value);
         var spec = s.Cast;
         if (spec is { FormSeconds: > 0 }) BeginForm(id, spec);
         if (spec == null || spec.HoldSeconds <= 0) return;
         _channelCast = id; _channelSkill = s;
-        if (spec.HoldFromPulses) _castBar.Begin(s.Name, spec.HoldSeconds);
+        if (spec.HoldFromPulses)
+        {
+            _castBar.Begin(s.Name, spec.HoldSeconds);
+            if (spec.PulseEffectIndex >= 0)
+            {
+                if (spec.FlyHeight > 0 && _caster != null) FloatFor(id, (float)spec.FlyHeight);
+                ScheduleSong(id, s, spec, aim.Value);
+                return;
+            }
+        }
         else if (spec.BarLabel != "") _castBar.Begin(spec.BarLabel, spec.BarSeconds > 0 ? spec.BarSeconds : spec.HoldSeconds);
         _status.Text = $"{s.Name}: gồng {spec.HoldSeconds:0.##} s — click đất hoặc Esc để huỷ.";
         if (spec.Gated)
@@ -90,6 +101,42 @@ public partial class VfxLab
             _channelCast = 0; _channelSkill = null;
             if (spec.EndAnim == "") PlayStand();
         });
+    }
+
+    /// <summary>Chỗ đứng của các nạn nhân giả quanh tâm trận.</summary>
+    private static readonly Vector3[] ZoneVictims = { new(-3.2f, 0, 1.6f), new(1.2f, 0, 3.4f), new(3.8f, 0, -0.6f), new(-0.6f, 0, -3.2f), new(-5.3f, 0, -5.3f), new(0.3f, 0, 0.2f) };
+
+    /// <summary>Hai cọc đứng ngay ngoài bán kính 7,81 m (8,2 m): không trúng, để so mép hình với mép sát thương.</summary>
+    private static readonly Vector3[] ZoneOutsiders = { new(-8.2f, 0, 0), new(-1f, 0, -8.14f) };
+
+    /// <summary>Phòng thử không có host: giả các đợt trúng của trận pháp lên cọc gỗ dựng trong vùng. Tham số zone-end=giây thử huỷ trận trước hạn.</summary>
+    private void ScheduleZoneStrikes(int id, SkillDefinition s, Vector3 centre)
+    {
+        for (int i = 0; i < s.Effects.Count; i++)
+        {
+            var e = s.Effects[i];
+            if (string.IsNullOrEmpty(e.ZoneGroup)) continue;
+            int effect = i;
+            var victims = ZoneVictims.Select(v => centre + v).ToList();
+            var posts = victims.Concat(ZoneOutsiders.Select(v => centre + v)).Select(MakePost).ToList();
+            for (int w = 0; w < e.Waves; w++)
+                After((float)(e.Delay + w * e.WaveInterval), () => _player?.StrikeZone(id, effect, victims));
+            After((float)(e.Delay + e.Waves * e.WaveInterval), () => posts.ForEach(p => p.QueueFree()));
+            var end = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("zone-end="));
+            if (end != null && float.TryParse(end[9..], System.Globalization.CultureInfo.InvariantCulture, out float at))
+                After(at, () => _player?.EndZone(id, effect));
+        }
+    }
+
+    private MeshInstance3D MakePost(Vector3 at)
+    {
+        var post = new MeshInstance3D
+        {
+            Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.8f }, Position = at + Vector3.Up * 0.9f,
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("8a6a48"), Roughness = 0.9f },
+        };
+        _stage.AddChild(post);
+        return post;
     }
 
     /// <summary>Huỷ gồng như khi người chơi ra lệnh khác: mất chiêu có cổng, về tư thế đứng.</summary>

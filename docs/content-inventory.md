@@ -43,12 +43,12 @@ Trạng thái: `đặc tả` → `code` → `đối chiếu` → `xong`.
 | 1 | Nhân Vật & Thuộc Tính | Bậc 0 | [tinhnang__nhanvat.txt](../reference/wiki/tinhnang__nhanvat.txt) | `code` ([spec](specs/hethong-nhanvat-thuoctinh.md)) |
 | 2 | Trang Bị, Khảm Đá, Cường Hóa, Bộ Đồ | Bậc 0 | [tinhnang__trangbi.txt](../reference/wiki/tinhnang__trangbi.txt) | `code` |
 | 3 | Dược Phẩm Bổ Trợ | Bậc 0 | [tinhnang__duocphambotro.txt](../reference/wiki/tinhnang__duocphambotro.txt) | `code` |
-| 4 | Thú Cưỡi | Bậc 0 | [tinhnang__thucuoi.txt](../reference/wiki/tinhnang__thucuoi.txt) | `code` |
-| 5 | Đồng Hành | Bậc 0 | [tinhnang__donghanh.txt](../reference/wiki/tinhnang__donghanh.txt) | `code` |
+| 4 | Thú Cưỡi | Bậc 0 | [tinhnang__thucuoi.txt](../reference/wiki/tinhnang__thucuoi.txt) | `code` ([spec](specs/lich-duyet.md)) |
+| 5 | Đồng Hành | Bậc 0 | [tinhnang__donghanh.txt](../reference/wiki/tinhnang__donghanh.txt) | `code` ([spec](specs/lich-duyet.md)) |
 | 6 | Kỹ Năng Sống | Bậc 0 | [tinhnang__kynangsong.txt](../reference/wiki/tinhnang__kynangsong.txt) | `code` |
 | 7 | Bang Hội (Cấp 1–10, Cửa hàng, Ngân quỹ) | Bậc 0 | [tinhnang__banghoi.txt](../reference/wiki/tinhnang__banghoi.txt) | `code` |
 | 8 | Kim Xà (Cấp 1–9: Áo Choàng, Giày, Huy Chương) | Bậc 0 (Lv60+) → CS10 | [tinhnang__kimxa.txt](../reference/wiki/tinhnang__kimxa.txt) | `code` |
-| 9 | Danh Hiệu | Bậc 0 → CS12 | [tinhnang__danhhieu.txt](../reference/wiki/tinhnang__danhhieu.txt) | `code` |
+| 9 | Danh Hiệu | Bậc 0 → CS12 | [tinhnang__danhhieu.txt](../reference/wiki/tinhnang__danhhieu.txt) | `code` ([spec](specs/lich-duyet.md)) |
 | 10 | Hoá Cảnh (U — 6 cấp × 10 mạch) | Cuối Bậc 0 (Lv100) | [tinhnang__hoacanh.txt](../reference/wiki/tinhnang__hoacanh.txt) | `code` |
 | 11 | Chuyển Sinh (CS1–CS12, 4 hướng) | CS1 | [tinhnang__chuyensinh.txt](../reference/wiki/tinhnang__chuyensinh.txt) | `code` |
 | 12 | Kinh Mạch (L — 6 cảnh giới Đan Điền, 8 điểm/CS) | CS1 | [tinhnang__kinhmach.txt](../reference/wiki/tinhnang__kinhmach.txt) | `code` |

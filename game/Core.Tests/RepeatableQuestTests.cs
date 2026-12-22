@@ -93,26 +93,21 @@ public class RepeatableQuestTests
     }
 
     [Fact]
-    public void DaTau_cancel_limits_and_penalty()
+    public void DaTau_cancel_has_no_limit_but_costs_points()
     {
         var env = Env();
         env.State.DaTauPoints = 5;
         Assert.False(DaTauRules.Cancel(env).Ok);   // chưa nhận
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 40; i++)
         {
             Assert.True(DaTauRules.Talk(env).Ok);
             Assert.True(DaTauRules.Cancel(env).Ok);
         }
         Assert.Equal(0, env.State.DaTauPoints);    // không âm
-        Assert.Equal(20, env.State.DaTauCancels);
-        Assert.True(DaTauRules.Talk(env).Ok);
-        var r = DaTauRules.Cancel(env);
-        Assert.False(r.Ok);
-        Assert.Contains("hết số lần hủy", r.Message);
     }
 
     [Fact]
-    public void DaTau_caps_30_per_match_and_resets_on_new_match()
+    public void DaTau_opens_new_round_after_30_and_survives_new_match()
     {
         var env = Env();
         var st = env.State;
@@ -125,12 +120,16 @@ public class RepeatableQuestTests
         }
         Assert.Equal(30, st.DaTauDone);
         Assert.Equal(30, st.DaTauPoints);
-        Assert.False(DaTauRules.Talk(env).Ok);
-
-        st.EnterMatch(Guid.NewGuid());
+        st.Truy1 = st.Truy4 = true;
+        Assert.True(DaTauRules.Talk(env).Ok);      // nhận tiếp thì sang lượt mới
         Assert.Equal(0, st.DaTauDone);
+        Assert.False(st.Truy1 || st.Truy4);
         Assert.Equal(30, st.DaTauPoints);          // tích lũy là vĩnh viễn
-        Assert.True(DaTauRules.Talk(env).Ok);
+
+        int task = st.DaTauSelector;
+        st.DaTauDone = 7;
+        st.EnterMatch(Guid.NewGuid());
+        Assert.Equal((7, task), (st.DaTauDone, st.DaTauSelector));
     }
 
     [Fact]
@@ -210,31 +209,6 @@ public class RepeatableQuestTests
     public void SuMon_tier_follows_accumulation(int points, int tier) => Assert.Equal(tier, SuMonRules.TierFor(points));
 
     [Fact]
-    public void SuMon_roll_matches_bands()
-    {
-        var rng = new Random(5);
-        for (int i = 0; i < 300; i++)
-        {
-            var (mob, boss, count, tier) = SuMonRules.Roll(0, rng);
-            Assert.Equal(1, tier); Assert.Equal("", boss); Assert.Equal(20, count); Assert.InRange(mob, 3, 5);
-        }
-        bool sawBoss = false, sawMob = false;
-        for (int i = 0; i < 400; i++)
-        {
-            var (mob, boss, count, tier) = SuMonRules.Roll(35, rng);
-            Assert.Equal(4, tier);
-            if (boss != "") { sawBoss = true; Assert.Equal(1, count); Assert.Contains(boss, new[] { "n082", "n083", "n03X" }.Concat(new[] { "n08H" })); }
-            else { sawMob = true; Assert.Equal(35, count); Assert.InRange(mob, 12, 14); }
-        }
-        Assert.True(sawBoss && sawMob);
-        for (int i = 0; i < 400; i++)
-        {
-            var (mob, boss, count, _) = SuMonRules.Roll(210, rng);
-            if (boss == "") { Assert.Equal(90, count); Assert.DoesNotContain(mob, new[] { 51, 52 }); Assert.InRange(mob, 48, 53); }
-        }
-    }
-
-    [Fact]
     public void SuMon_mob_table_matches_jass()
     {
         Assert.Equal("n00I", RepeatableQuestData.SuMonMobs[1]);
@@ -250,6 +224,8 @@ public class RepeatableQuestTests
         var env = Env();
         var st = env.State;
         Assert.True(SuMonRules.Talk(env).Ok);
+        Assert.False(st.SuMonActive);                                   // mới chào, chưa nhận
+        Assert.True(SuMonRules.Choose(env, 0).Ok);
         Assert.True(st.SuMonActive);
         Assert.Equal(1, st.SuMonAccepted);
         Assert.False(SuMonRules.Talk(env).Ok);                          // chưa đủ kẻ địch
@@ -268,34 +244,25 @@ public class RepeatableQuestTests
     }
 
     [Fact]
-    public void SuMon_cancel_limit_8_and_refunds_accept_counter()
-    {
-        var env = Env();
-        for (int i = 0; i < 8; i++)
-        {
-            SuMonRules.Talk(env);
-            Assert.True(SuMonRules.Cancel(env).Ok);
-        }
-        Assert.Equal(0, env.State.SuMonAccepted);
-        SuMonRules.Talk(env);
-        Assert.False(SuMonRules.Cancel(env).Ok);
-        Assert.True(env.State.SuMonActive);
-    }
-
-    [Fact]
-    public void SuMon_caps_30_accepted_per_match()
+    public void SuMon_has_no_accept_or_cancel_limit()
     {
         var env = Env();
         var st = env.State;
-        for (int i = 0; i < 30; i++)
+        for (int i = 0; i < 40; i++)
         {
-            Assert.True(SuMonRules.Talk(env).Ok);
+            SuMonRules.Talk(env);
+            Assert.True(SuMonRules.Choose(env, 0).Ok);
+            Assert.True(SuMonRules.Cancel(env).Ok);
+        }
+        Assert.Equal((0, 40), (st.SuMonAccepted, st.SuMonCancels));
+        SuMonRules.Talk(env);
+        for (int i = 0; i < 40; i++)
+        {
+            Assert.True(SuMonRules.Choose(env, 0).Ok);
             st.SuMonRemaining = 0;
             Assert.True(SuMonRules.Talk(env).Ok);
         }
-        Assert.False(SuMonRules.Talk(env).Ok);
-        Assert.Equal(30, st.SuMonPoints);
-        Assert.Equal(30, st.SuMonAccepted);
+        Assert.Equal((40, 40), (st.SuMonPoints, st.SuMonAccepted));
     }
 
     [Fact]
@@ -346,6 +313,7 @@ public class RepeatableQuestTests
         var st = env.State;
         Assert.False(SuMonRules.EnterMatThat(env).Ok);                  // chưa có nhiệm vụ
         SuMonRules.Talk(env);
+        SuMonRules.Choose(env, 0);
         var noToken = SuMonRules.EnterMatThat(env);
         Assert.False(noToken.Ok);
         Assert.Contains("Lệnh Bài Sư Môn", noToken.Message);
@@ -561,7 +529,7 @@ public class RepeatableQuestTests
         p.Repeatable.DaTauPoints = 10; p.Repeatable.DaTauDone = 7; p.Repeatable.SuMonAccepted = 3;
         p.EnterActivityMatch(Guid.NewGuid());
         Assert.Equal(10, p.Repeatable.DaTauPoints);
-        Assert.Equal(0, p.Repeatable.DaTauDone);
+        Assert.Equal(7, p.Repeatable.DaTauDone);
         Assert.Equal(0, p.Repeatable.SuMonAccepted);
     }
 
@@ -604,17 +572,6 @@ public class RepeatableQuestTests
         Assert.Equal(67,env.Prog.DanhVong);
     }
 
-    [Fact]
-    public void Guild_rank_extends_cancel_limit_only_for_members()
-    {
-        var env=Env(prog:new ProgressionState { GuildLevel=2 });
-        env.State.SuMonCancels=8;
-        env.State.SuMonAccepted=1;
-        env.State.SuMonMob=3;
-        Assert.False(SuMonRules.Cancel(env).Ok);
-        env.Prog.GuildName="Bang";
-        Assert.True(SuMonRules.Cancel(env).Ok);
-    }
     [Fact]
     public void Guild_defaults_match_map_without_inventing_missing_member_weight()
     {

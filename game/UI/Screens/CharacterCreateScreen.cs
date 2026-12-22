@@ -44,17 +44,30 @@ public partial class CharacterCreateScreen : UiScreen
         list.AddThemeConstantOverride("separation", 4);
         foreach (var sect in Content.Sects.Values)
         {
+            var seenSkillSets = new HashSet<string>(StringComparer.Ordinal);
+            int hiddenBranches = 0;
             var h = ScreenKit.Text($"{sect.Name} · hệ {UiTextFormatter.Element(sect.Element)}", VlktTheme.FontSmall, UiColors.JadeLight);
             h.AddThemeConstantOverride("line_spacing", 0);
-            list.AddChild(h);
+            var branchButtons = new List<(SectBranchDef Branch, Button Button)>();
             foreach (var br in sect.Branches)
             {
+                string skillSet = string.Join("|", br.SkillIds);
+                if (!seenSkillSets.Add(skillSet))
+                {
+                    hiddenBranches++;
+                    continue;
+                }
                 var b = new Button { ToggleMode = true, ButtonGroup = _group, Text = br.Name, Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0, 32) };
                 string sid = sect.Id, bid = br.Id;
                 b.Pressed += () => Select(sid, bid);
-                list.AddChild(b);
+                branchButtons.Add((br, b));
                 _buttons[sid + "/" + bid] = b;
             }
+            if (branchButtons.Count == 0) continue;
+            list.AddChild(h);
+            foreach (var (_, button) in branchButtons) list.AddChild(button);
+            if (hiddenBranches > 0)
+                GD.Print($"[CHAR_CREATE] {sect.Name}: ẩn {hiddenBranches} nhánh trùng toàn bộ bộ kỹ năng");
         }
         scroll.AddChild(list);
         cols.AddChild(scroll);

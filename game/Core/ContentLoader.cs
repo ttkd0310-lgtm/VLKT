@@ -42,7 +42,6 @@ public sealed class MobDefinition
     public double MaxHp { get; set; } = 300;
     public double Attack { get; set; } = 25;
     public double Defense { get; set; } = 10;
-    public long ExpReward { get; set; } = 80;
     public string DropTableId { get; set; } = "";
     public string? RawUnitId { get; set; }
 }
@@ -108,6 +107,7 @@ public sealed class ContentDatabase
             foreach (var s in kit.All()) db.Skills[s.Id] = s;
             MobSkillCatalog.Register(kit);
         });
+        LoadList<MobAttackDef>("mob-attacks.json", MobAttackCatalog.Register);
         LoadList<ItemDefinition>("items.json", x =>
         {
             if (!Enum.IsDefined(x.Category)) throw new InvalidDataException($"Invalid category for {x.Id}");

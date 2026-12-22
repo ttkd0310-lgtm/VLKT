@@ -56,7 +56,7 @@ public partial class CoopNetworkManager
     {
         foreach (var (peer, f) in _linhDieuFollowers)
         {
-            if (!Sessions.TryGetValue(peer, out var s) || s.ZoneId != zoneId || !s.Entity.IsAlive) continue;
+            if (!Sessions.TryGetValue(peer, out var s) || !ZoneSpace.Same(s.ZoneId, zoneId) || !s.Entity.IsAlive) continue;
             parts.Add(FormattableString.Invariant($"C|{f.Id}|{f.Name}|{f.Level}|{f.X:F2}|{f.Z:F2}|1|1|{f.FacingDeg:F0}|{f.AnimState}|0|{f.UnitTypeId}"));
         }
     }

@@ -335,6 +335,23 @@ public partial class WorldManager : Node3D
         _doodadMaterials.SetSemiEnabled(UseSemiRealisticTerrain);
     }
 
+    internal IEnumerable<(Transform3D transform, bool tall)> LampPosts()
+    {
+        if (_doodadData == null || Terrain == null) yield break;
+        foreach (var d in _doodadData.Doodads)
+            if (d.Id is "D01R" or "D01S")
+                yield return (DoodadInstanceTransform(d),d.Id == "D01S");
+    }
+
+    // Dùng chung cho mọi chunk, kể cả phần bản đồ nạp sau khi đổi thời tiết.
+    internal void SetSurfaceWeather(float wetness, float rain, float clouds)
+    {
+        _terrainMatSemi?.SetShaderParameter("wetness", wetness);
+        _terrainMatSemi?.SetShaderParameter("rain_rate", rain);
+        _terrainMatSemi?.SetShaderParameter("cloud_cover", clouds);
+        _waterMatSemi?.SetShaderParameter("rain_rate", rain);
+    }
+
     private Material ActiveWaterMaterial =>
         (UseSemiRealisticTerrain ? _waterMatSemi : null) ?? (Material?)_waterMat ?? CreateFallbackWaterMat();
 

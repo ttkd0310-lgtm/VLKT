@@ -18,9 +18,15 @@ public static class DamageNegateRules
         foreach (var b in victim.Buffs.ActiveBuffs)
         {
             if (b.Def.DamageNegateChancePct > 0 && roll() * 100.0 <= b.Def.DamageNegateChancePct)
+            {
+                victim.NoteBuffProc(b, BuffProcKind.Negate);
                 return 0;
+            }
             if (b.Def.DamageHalveChancePct > 0 && roll() * 100.0 <= b.Def.DamageHalveChancePct)
+            {
                 dealt *= 0.5;
+                victim.NoteBuffProc(b, BuffProcKind.Halve);
+            }
         }
         return dealt;
     }

@@ -20,7 +20,7 @@ public partial class CoopNetworkManager
     private IEnumerable<CombatEntity> PlayerPets() => Combat?.Summons.Where(p => p.IsAlive && p.PetKind != "") ?? Enumerable.Empty<CombatEntity>();
 
     private IEnumerable<CombatEntity> PetsInZone(string zoneId)
-        => PlayerPets().Where(p => SessionOfEntity(p.OwnerId)?.ZoneId == zoneId);
+        => PlayerPets().Where(p => ZoneSpace.Same(SessionOfEntity(p.OwnerId)?.ZoneId, zoneId));
 
     private MobAiController PetAiFor(CombatEntity pet)
     {
@@ -62,7 +62,7 @@ public partial class CoopNetworkManager
             }
             _petFollowTimer[pet.Id] = t;
             if (ai.ForcedTarget is { IsAlive: false }) { ai.ForcedTarget = null; Combat.SetDanHonMark(owner.Entity, null); }
-            var enemies = Mobs.Values.Where(m => m.entity.IsAlive && (m.zoneId == "world" || m.zoneId == owner.ZoneId)
+            var enemies = Mobs.Values.Where(m => m.entity.IsAlive && (m.zoneId == "world" || ZoneSpace.Same(m.zoneId, owner.ZoneId))
                 && Math.Abs(m.entity.X - pet.X) < 20 && Math.Abs(m.entity.Z - pet.Z) < 20).Select(m => m.entity).ToList();
             if (ai.ForcedTarget != null && !enemies.Contains(ai.ForcedTarget)) enemies.Add(ai.ForcedTarget);
             ai.Update(pet, enemies, delta, _rng,
@@ -96,7 +96,7 @@ public partial class CoopNetworkManager
         if (Combat == null) return;
         foreach (var c in Combat.Corpses)
         {
-            if (SessionOfEntity(c.OwnerId)?.ZoneId != zoneId) continue;
+            if (!ZoneSpace.Same(SessionOfEntity(c.OwnerId)?.ZoneId, zoneId)) continue;
             parts.Add(FormattableString.Invariant($"M|{c.Id}|Thi thể {c.Name}|1|{c.X:F2}|{c.Z:F2}|0|1|0|{c.UnitId}|270|0|Death|0"));
         }
     }

@@ -300,7 +300,7 @@ public partial class QuestLogWindow : GameWindow
         var (title, npc, desc) = key switch
         {
             "da_tau" => ("Nhiệm Vụ Dã Tẩu", "Dã Tẩu (Biện Kinh)", "Chuỗi nhiệm vụ tuần hoàn giúp nhận Kinh Nghiệm, Bạc và Tích Lũy liên tục mỗi ngày."),
-            "su_mon" => ("Nhiệm Vụ Sư Môn", "Chưởng Môn / Sứ Giả Sư Môn", "Hoàn thành nhiệm vụ môn phái để tăng Điểm Sư Môn, đổi trang bị và bí kíp trấn phái."),
+            "su_mon" => ("Nhiệm Vụ Sư Môn", "Chưởng Môn / Sứ Giả Sư Môn", "Chọn 1 trong 3 nhiệm vụ: quét quái, săn thủ lĩnh hoặc hạ Tinh Anh. Đồng đội đứng gần có cùng mục tiêu được tính chung. Không giới hạn số nhiệm vụ."),
             _ => ("Nhiệm Vụ Bang Hội", "Sứ Giả Bang Hội", "Tới gặp Sứ Giả Bang Hội tiếp nhận nhiệm vụ cống hiến để nâng cấp Bang Hội và nhận Lệnh Bài."),
         };
         _detailBox.AddChild(ScreenKit.Text(title, VlktTheme.FontBody + 2, UiColors.GoldBright, true));
@@ -310,6 +310,13 @@ public partial class QuestLogWindow : GameWindow
         var d = ScreenKit.Text(desc, VlktTheme.FontSmall, UiColors.Text, false);
         d.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _detailBox.AddChild(d);
+        if (key == "su_mon" && _main.Net.LocalSession is { } sm)
+        {
+            var st = sm.Progression.Repeatable;
+            _detailBox.AddChild(ScreenKit.Text(SuMonRules.TaskText(_main.Net.BuildRepeatableEnv(sm)), VlktTheme.FontSmall, UiColors.Good, false));
+            bool hunting = st.SuMonActive && st.SuMonRemaining > 0;
+            _detailBox.AddChild(ScreenKit.Small(hunting ? "Tới bãi quái" : "Về sư môn", () => _main.Net.DoUiAction("su_mon_go", hunting ? "target" : "master"), 180));
+        }
     }
 
     private string ObjectiveName(QuestObjectiveDef o) => o.Kind switch

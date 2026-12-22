@@ -10,8 +10,7 @@ saves/
 !data/
 data/*
 !data/raw/
-data/raw/*
-!data/raw/icons/
+!data/raw/**
 data/raw/icons/*
 !data/raw/icons/currency/
 !data/raw/icons/currency/*.png
@@ -51,3 +50,10 @@ game-run.log
 
 # Data bundles shared outside git
 *.zip
+
+# Per-session playtest recordings (PlaytestProbe)
+playtest-logs/
+
+# Throwaway files: put them in _tmp/, clean with don-rac.bat
+/_*
+/*.err

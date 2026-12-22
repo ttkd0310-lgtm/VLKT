@@ -4,6 +4,8 @@ import {buildTierGear,bindJewelUpgrades} from './shop-tier-gear.mjs';
 import {bindKimXa} from './shop-kim-xa.mjs';
 import {buildRings} from './shop-rings.mjs';
 import {bindShopResources} from './shop-resources.mjs';
+import {applyActivityCycleTexts} from './activity-cycle-texts.mjs';
+import {removeVipTexts} from './remove-vip-texts.mjs';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -25,6 +27,8 @@ function index(rows,key){
   }
   return result;
 }
+// Breakable props: chests, gates, altars, towers, devices. They are not creatures and grant no experience.
+const OBJECT_UNITS=new Set(['n05Z','n060','n066','n06R','n07A','n07B','n07C','n07D','n07E','n07F','n07G','n07J','n07K','n090','n096','n0C3','n0DK']);
 function build(){
   const validation=JSON.parse(execFileSync(process.execPath,['tools/script-analysis/validate-rpg-dumps.mjs'],{encoding:'utf8'}));
   assert.deepEqual(validation.fail,[]);
@@ -36,11 +40,15 @@ function build(){
   const units=index(raw('mob-catalog-decoded').units,'unitId');
   const drops=index(game('drops'),'id');
   assert.equal(units.size,358);
+  for(const id of OBJECT_UNITS)assert(units.has(id),id);
   const types=read('data/raw/unit-types.json');
   for(const u of units.values()){
     const abilities=types[u.unitId]?.abilities??[];
     u.noKillReward=abilities.includes('ED4N');
     u.thaiHuExperience=abilities.includes('Puf5');
+    u.isObject=OBJECT_UNITS.has(u.unitId);
+    // A creature without a map level would silently become level 1.
+    assert(u.isObject || u.isStaticDummy || Number.isInteger(u.rawLevel),`No level: ${u.unitId}`);
     assert(/^[a-zA-Z0-9]{4}$/.test(u.unitId) && u.name && u.maxHp>0,u.unitId);
     if(!u.isStaticDummy) assert(drops.has(u.dropTableId),u.unitId);
   }
@@ -105,6 +113,8 @@ function build(){
     const old=legacy.shopSlots[slot.id];
     assert(old && old.title===slot.title,`Slot mismatch ${slot.id}`);
     slot.iconPath=old.iconPath;
+    // Xa Phu: extract-npc-catalog.py đã đặt đích hiển thị và miễn phí (đích thật ở game/Core/XaPhuTeleport.cs).
+    if(old.actionKind==='teleport')Object.assign(slot,{tooltipBbcode:old.tooltipBbcode,targetId:old.targetId,priceSilver:old.priceSilver});
     if(slot.kimXa)continue;
     slot.outputItemId=old.outputItemId;
     if(slot.outputItemId) assert(items.has(slot.outputItemId),slot.outputItemId);
@@ -147,7 +157,7 @@ function build(){
       if(points>=400)rewards[byMap.get(452).runtimeId]=1;
       if(points>=800)rewards[byMap.get(185).runtimeId]=1;
       const guildFund=number(/- (\d+) Ngân Phiếu/)*number(/Ngân Phiếu (\d+)/)*(text.includes('Vạn Lượng')?10000:1);
-      slot.matchReward={points,kills:Number(text.match(/tiêu diệt (\d+)/)?.[1]??0),gold:number(/- (\d+)\s+vàng/),
+      slot.matchReward={points,gold:number(/- (\d+)\s+vàng/),
         energy:number(/- (\d+) chân khí/),merit:number(/- (\d+) công trạng/),guildFund,rewards};
       slot.actionKind='activity_match';slot.outputItemId='';slot.reqMaterials=[];
       continue;
@@ -454,6 +464,8 @@ function build(){
     recovery[branch-1]={hp:Number(hp[1]),mp};
   }
   assert.equal(recovery.filter(Boolean).length,19);
+  applyActivityCycleTexts(npc);
+  removeVipTexts(npc);
   const packageText=JSON.stringify({version:8,recovery,materialNames,craftedGear,gearPools:crafting.pools,legacyGear,tierGear,assassinWeapons,thaiHu,rings,potions,stealItems,additions,units:Object.fromEntries(units),npc,links,quests,
     grants:rewards.grants.map(({source,...grant})=>grant),worldItems:rewards.worldItemCreationSource.sites.map(({source,...site})=>site)})+'\n';
 

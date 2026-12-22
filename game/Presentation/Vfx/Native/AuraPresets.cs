@@ -5,8 +5,8 @@ using VLKT.Core;
 namespace VLKT.Presentation.Vfx.Native;
 
 /// <summary>
-/// Hào quang phong lôi quanh người (gốc ở chân): ấn tổ ong vàng đất quay dưới chân + vòng ngắm tím quay ngược,
-/// ba tia sét ngắn bò quanh thân theo nhịp riêng, tia lửa xoắn ốc bốc lên (gather "ultimate" của Eteru), đèn tím phập phồng.
+/// Hào quang phong lôi quanh người (gốc ở chân), không vẽ vòng phẳng: ba tia sét ngắn bò quanh thân, vài tia điện ngắn liếm mặt đất
+/// quanh chân theo nhịp chớp, tia lửa xoắn ốc bốc lên; đèn thấp sát đất nháy theo tia nên mặt đất được chiếu sáng thật.
 /// </summary>
 public sealed class StormAuraPreset : NativePreset
 {
@@ -16,7 +16,6 @@ public sealed class StormAuraPreset : NativePreset
     private readonly DischargeMesh _mesh;
     private readonly SparkBatch _sparks;
     private readonly LightningDraw _bolts;
-    private readonly SurfacePart _rune, _ring;
     private readonly OmniLight3D? _light;
 
     public StormAuraPreset()
@@ -24,10 +23,8 @@ public sealed class StormAuraPreset : NativePreset
         _mesh = AddDischarge(_p);
         _sparks = AddSparks(68 + 24);
         _bolts = new LightningDraw(_mesh, _sparks, Budget, _p);
-        _rune = AddSeal(NativePalette.Earth, 2);
-        _ring = AddSeal(_p, 1);
-        _light = AddLight(_p.Light, 5f);
-        if (_light != null) _light.Position = new Vector3(0, 1.2f, 0);
+        _light = AddLight(_p.Light, 3.5f);
+        if (_light != null) _light.Position = new Vector3(0, 0.45f, 0);
     }
 
     public override float Life => 1f;
@@ -37,10 +34,10 @@ public sealed class StormAuraPreset : NativePreset
         _mesh.Reset(); _sparks.Clear();
         _bolts.Begin(t);
         float rise = Smooth(t / 0.4f);
-        _rune.Set("stamp", t * 0.69f);
-        _rune.Show(1.6f * (0.6f + 0.4f * rise), 0.55f * rise * (0.85f + 0.15f * MathF.Sin(t * 5)));
-        _ring.Set("stamp", -t * 0.47f);
-        _ring.Show(1.15f * (0.6f + 0.4f * rise), 0.6f * rise);
+        // Tia điện liếm đất: mỗi 0.3 s chớp một lần trong 0.12 s, hướng mới theo nhịp.
+        int beat = (int)MathF.Floor(t / 0.3f);
+        float crackle = 1 - Smooth((t - beat * 0.3f) / 0.12f);
+        _bolts.Corona(new Vector3(0, 0.08f, 0), 0.95f, 0.35f * rise * crackle, Seed + (uint)beat * 17, 5, 0.02f);
         for (int i = 0; i < Arcs; i++)
         {
             float local = t + i * ArcPeriod / Arcs;
@@ -61,16 +58,16 @@ public sealed class StormAuraPreset : NativePreset
             float h = (j * 0.618f + t * 0.55f) % 1;
             var p = new Vector3(MathF.Cos(a) * reach * (1 - 0.35f * h), h * 2.3f, MathF.Sin(a) * reach * (1 - 0.35f * h));
             var d = new Vector3(-MathF.Sin(a), 0.5f + MathF.Cos(2 * a + t) * 0.5f, MathF.Cos(a));
-            _sparks.Emit(p, d, 0.013f, 0.147f, j % 3 == 0 ? NativePalette.Earth.Spark : _p.Spark, rise * 1.4f * MathF.Sin(h * MathF.PI));
+            _sparks.Emit(p, d, 0.013f, 0.147f, j % 3 == 0 ? _p.Core : _p.Spark, rise * 1.1f * MathF.Sin(h * MathF.PI));
         }
-        if (_light != null) _light.LightEnergy = rise * (1.2f + 0.6f * MathF.Sin(t * 7.3f));
+        if (_light != null) _light.LightEnergy = rise * (0.9f + 1.6f * crackle + 0.3f * MathF.Sin(t * 7.3f));
         _mesh.Flush(); _sparks.Flush();
     }
 }
 
 /// <summary>
 /// Hào quang gió quanh người (gốc ở chân): ba dải gió xoắn ốc mọc lên quanh thân, quay khác tốc độ với nhiễu trôi trong shader,
-/// vòng gió dưới chân, các vệt gió mảnh chạy vòng và bốc lên.
+/// các vệt gió mảnh chạy vòng và bốc lên, và một lớp vệt gió quét sát mặt đất quanh chân thay cho vòng vẽ phẳng.
 /// </summary>
 public sealed class WindAuraPreset : NativePreset
 {
@@ -79,7 +76,6 @@ public sealed class WindAuraPreset : NativePreset
     private readonly MeshInstance3D[] _ribbons = new MeshInstance3D[3];
     private readonly ShaderMaterial[] _mats = new ShaderMaterial[3];
     private readonly SparkBatch _sparks;
-    private readonly SurfacePart _ring;
 
     public WindAuraPreset()
     {
@@ -94,8 +90,7 @@ public sealed class WindAuraPreset : NativePreset
             };
             Root.AddChild(_ribbons[i]);
         }
-        _ring = AddSeal(_p, 1);
-        _sparks = AddSparks(30);
+        _sparks = AddSparks(30 + 24);
     }
 
     public override float Life => 1f;
@@ -139,8 +134,6 @@ public sealed class WindAuraPreset : NativePreset
             _mats[i].SetShaderParameter("reveal", rise);
             _mats[i].SetShaderParameter("gain", 0.75f * rise);
         }
-        _ring.Set("stamp", -t * 2.1f);
-        _ring.Show(0.95f, 0.45f * rise);
         int n = Budget.Count(30);
         var rng = new VfxStream(Seed, 3);
         for (int j = 0; j < n; j++)
@@ -150,6 +143,15 @@ public sealed class WindAuraPreset : NativePreset
             var p = new Vector3(MathF.Cos(a) * r, h * 2.4f, MathF.Sin(a) * r);
             var d = new Vector3(MathF.Sin(a), 0.25f, -MathF.Cos(a));
             _sparks.Emit(p, d, 0.007f, 0.28f, _p.Spark, rise * MathF.Sin(h * MathF.PI) * 1.2f);
+        }
+        // Gió quét sát đất: vệt dài, thấp (0.03..0.18 m), chạy vòng nhanh, mờ dần theo vòng đời riêng.
+        int m = Budget.Count(24);
+        for (int j = 0; j < m; j++)
+        {
+            float r0 = rng.Next(), life = (r0 + t * 1.1f) % 1, a = j * 2.39996f - t * 4.2f;
+            float r = 0.55f + 0.5f * rng.Next() + life * 0.25f;
+            var p = new Vector3(MathF.Cos(a) * r, 0.03f + 0.15f * rng.Next(), MathF.Sin(a) * r);
+            _sparks.Emit(p, new Vector3(MathF.Sin(a), 0.02f, -MathF.Cos(a)), 0.006f, 0.42f, _p.Edge, rise * MathF.Sin(life * MathF.PI) * 0.7f);
         }
         _sparks.Flush();
     }

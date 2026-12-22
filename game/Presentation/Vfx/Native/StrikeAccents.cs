@@ -29,7 +29,7 @@ public static class StrikeAccents
             var pos = end + d * (energy * speed * q * (1 - 0.64f * q));
             pos.Y = Math.Max(end.Y + 0.035f, pos.Y - 4.9f * q * q);
             d.Y -= q * 1.7f;
-            sparks.Emit(pos, d, (0.011f + s * 0.016f) * energy, (0.043f + s * 0.15f) * (1 - u) * energy, i % 3 == 0 ? p.Core : p.Spark, 2 * power);
+            sparks.Emit(pos, d, (0.011f + s * 0.016f) * energy, (0.043f + s * 0.15f) * (1 - u) * energy, i % 3 == 0 ? p.Core : p.Spark, 1.4f * power);
         }
     }
 
@@ -37,7 +37,7 @@ public static class StrikeAccents
     public static void Needles(SparkBatch sparks, Vector3 end, float age, float energy, int count, uint seed, NativePalette p)
     {
         if (age < 0) return;
-        float flash = 4 * (1 - VfxEase.Smooth(age / 0.19f));
+        float flash = 2.4f * (1 - VfxEase.Smooth(age / 0.19f));
         if (flash < 0.01f) return;
         var rng = new VfxStream(seed, 57);
         for (int i = 0; i < count; i++)
@@ -75,7 +75,7 @@ public static class StrikeAccents
         float heat = 1 - VfxEase.Smooth(age / 0.4f);
         // Albedo của texture là tro đen; modulate kéo về màu chiêu khi còn nóng.
         d.Modulate = new Color(Mathf.Lerp(1, glow.R, heat), Mathf.Lerp(1, glow.G, heat), Mathf.Lerp(1, glow.B, heat), alpha);
-        d.EmissionEnergy = 3.2f * heat;
+        d.EmissionEnergy = 1.6f * heat;
     }
 
     /// <summary>Texture vết cháy 128²: tâm đậm, mép rách bằng nhiễu giá trị, thêm các vệt nứt toả ra.</summary>

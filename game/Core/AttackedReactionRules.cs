@@ -51,6 +51,7 @@ public static class AttackedReactionRules
             var resolved = ControlResistRules.Resolve(attacker, stun, rng);
             if (resolved == null) return null;
             attacker.Buffs.Apply(resolved, victim.Id);
+            if (resolved.Control != ControlStatus.None) victim.NoteBuffProc(b, BuffProcKind.AttackerControlled, attacker.Id);
             return resolved;
         }
         return null;
