@@ -200,6 +200,7 @@ public partial class CoopNetworkManager : Node
             }
         };
         // Mọi nguồn sát thương (đòn trễ, DoT, bẫy, thú triệu hồi) đều qua Sink nên tính kill và thưởng ở một chỗ.
+        AttachPlaytest(Combat);
         Combat.Sink.OnDamaged += (credited, victim, _, _) => { if (!victim.IsPlayer) OnMobDamaged(victim, credited); };
         Combat.Sink.OnKilled += (credited, victim, _) =>
         {
@@ -526,6 +527,7 @@ public partial class CoopNetworkManager : Node
     public override void _PhysicsProcess(double delta)
     {
         if (!IsHost) return;
+        PlaytestTickBegin();
         _hostSimTime += delta;
         if (AdvertiseRoom && RoomPort != 0 && _hostSimTime >= _nextBeacon)
         {
@@ -886,6 +888,7 @@ public partial class CoopNetworkManager : Node
             _autoSaveAccum = 0;
             foreach (var player in Sessions.Values) Checkpoint(player);
         }
+        PlaytestTickEnd(delta);
     }
 
     // Chuỗi snapshot của từng thực thể dựng một lần mỗi lượt gửi rồi dùng chung cho mọi người chơi
@@ -974,6 +977,7 @@ public partial class CoopNetworkManager : Node
                     GD.PushError($"[Snapshot] Oversized frame ({bytes.Length} bytes) for peer {peerId}");
                     continue;
                 }
+                PlaytestRecorder.Active?.SnapshotSent(bytes.Length);
                 int index = 0;
                 foreach (byte[] part in SnapshotFrames.Split(bytes))
                     RpcId(peerId, MethodName.RpcReceiveSnapshot, sequence, _hostSimTime, bytes.Length, index++, part);
@@ -2342,6 +2346,7 @@ public partial class CoopNetworkManager : Node
         if (_frames.ReceiveBytes(sequence,size,index,part) is not { } packed || NetCodec.Unpack(packed) is not { } packet) return;
         string? payload = _snapDecoder.Decode(sequence, packet, out bool accepted);
         if (accepted) RpcId(1, MethodName.RpcAckSnapshot, sequence);
+        PlaytestRecorder.Active?.SnapshotReceived(sequence);
         if (payload == null) return;
         LastSnapshotHostTime = hostTime;
         OnStateSnapshotReceived?.Invoke(payload);

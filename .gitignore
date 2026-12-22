@@ -51,3 +51,6 @@ game-run.log
 
 # Data bundles shared outside git
 *.zip
+
+# Per-session playtest recordings (PlaytestProbe)
+playtest-logs/

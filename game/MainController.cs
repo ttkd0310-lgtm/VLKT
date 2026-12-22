@@ -198,6 +198,7 @@ public partial class MainController : Node3D
 
         Net = new CoopNetworkManager { Name = "CoopNetworkManager", Content = Content };
         AddChild(Net);
+        AddChild(new VLKT.Tools.PlaytestProbe(Net, Content.ContentHash) { Name = "PlaytestProbe" });
         AutoPlay = new VLKT.AutoPlay.AutoPlayDriver { Name = "AutoPlayDriver" };
         AddChild(AutoPlay);
         AutoPlay.Initialize(this);
