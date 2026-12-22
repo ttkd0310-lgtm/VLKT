@@ -9,7 +9,8 @@ public static class ItemSearch
     public static bool Matches(string name, string query) =>
         string.IsNullOrWhiteSpace(query) || Fold(name).Contains(Fold(query.Trim()), StringComparison.Ordinal);
 
-    private static string Fold(string value)
+    /// <summary>Bỏ dấu và đổi sang chữ hoa để so khớp ("Đường Môn" → "DUONG MON").</summary>
+    public static string Fold(string value)
     {
         var result = new StringBuilder(value.Length);
         foreach (char c in value.Normalize(NormalizationForm.FormD))
