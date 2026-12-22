@@ -16,7 +16,7 @@ public static class KillExperience
 
     private const double BaseFlat = 800, BasePerRank = 12;   // map gốc: El*12+$320
     private const double BasePerRankSquared = 0.6;
-    private const double BossMultiplier = 25, EliteMultiplier = 10, HellMultiplier = 1.5;
+    public const double BossMultiplier = 25, EliteMultiplier = 10, HellMultiplier = 1.5;
     private const double ThaiHuBonus = 1000;                 // map gốc: Fh
     private const double MaxLevelShare = 0.5;
     private const int MaxLevel = 100, RanksPerChuyenSinh = 30, LevelsPerRank = 3;

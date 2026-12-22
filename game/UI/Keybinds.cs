@@ -24,6 +24,7 @@ public static class Keybinds
         ("kinhmach", "Kinh Mạch", Key.L), ("progression", "Tiến Cấp", Key.U), ("map", "Bản Đồ & Phụ Bản", Key.M),
         ("lichduyet", "Lịch Duyệt & Phúc Lợi", Key.N),
         ("settings", "Cài Đặt", Key.P),
+        ("wiki", "Wiki Tra Cứu", Key.F5),
         ("jianghu_cast", "Mật Tịch Giang Hồ: thi triển", Key.V),
         ("khinh_cong_alt", "Khinh Công (phím phụ, như ô C)", Key.Space),
         ("camera_mode", "Đổi chế độ camera (tự do / khóa nhân vật)", Key.F2),

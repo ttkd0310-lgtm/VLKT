@@ -84,6 +84,7 @@ public partial class GameHud : CanvasLayer
         w.Register("keybinds", () => new KeybindsWindow());
         w.Register("settings", () => new SettingsWindow(_main));
         w.Register("autoplay", () => new AutoPlayWindow(_main));
+        w.Register("wiki", () => new WikiWindow(_main));
         w.Register("test_sect", () => new DebugSectWindow(_main));
     }
 
@@ -137,7 +138,7 @@ public partial class GameHud : CanvasLayer
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (id is "character" or "inventory" or "skills" or "mattich" or "lifeskill" or "activity" or "guild" or "quests" or "kinhmach" or "progression" or "lichduyet" or "map" or "settings" or "test_sect" or "autoplay")
+        if (id is "character" or "inventory" or "skills" or "mattich" or "lifeskill" or "activity" or "guild" or "quests" or "kinhmach" or "progression" or "lichduyet" or "map" or "settings" or "test_sect" or "autoplay" or "wiki")
         {
             _main.Ui.Windows.Toggle(id);
             GetViewport().SetInputAsHandled();
@@ -152,7 +153,8 @@ public partial class GameHud : CanvasLayer
         _lichDuyetLevel = -1;   // nhân vật khác: lấy mốc lại, không báo lên cấp
         _rideHinted = false;
         NewHud?.OnEnteredGame(session);
-        PushLog("[color=#9fe8a0]Chào mừng tới Biện Kinh! Chuột phải: di chuyển hoặc tấn công. Click NPC để nói chuyện. Q W E R D F Z X C T: dùng chiêu. Gõ /help để xem lệnh.[/color]");
+        PushLog("[color=#9fe8a0]Chào mừng tới Biện Kinh! Chuột phải: di chuyển hoặc tấn công. Click NPC để nói chuyện. Q W E R D F Z X C T: dùng chiêu. Gõ /help để xem lệnh.[/color]" +
+                (Keybinds.Label("wiki") is { Length: > 0 } wikiKey ? $" [color=#ffd166]Bấm {wikiKey} để mở Wiki tra cứu.[/color]" : ""));
     }
 
     public void RefreshStats(PlayerSession session, bool forceWindows = false)
