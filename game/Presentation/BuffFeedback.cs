@@ -226,7 +226,7 @@ public partial class BuffFeedback : Node3D
     /// <summary>Chiều cao người (m): thanh máu trên đầu nằm ngay trên đỉnh model.</summary>
     private static float HeightOf(Node3D actor)
     {
-        if (actor.GetNodeOrNull<Node3D>(OverheadHpBar.NodeName) is { } bar)
+        if (actor.GetNodeOrNull<Node3D>(Interned.Path(OverheadHpBar.NodeName)) is { } bar)
         {
             float h = bar.GlobalPosition.Y - actor.GlobalPosition.Y - 0.25f;
             if (h > 0.6f) return h;

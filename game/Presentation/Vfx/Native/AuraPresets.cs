@@ -130,9 +130,9 @@ public sealed class WindAuraPreset : NativePreset
         for (int i = 0; i < _ribbons.Length; i++)
         {
             _ribbons[i].Rotation = new Vector3(0, -t * (2.6f + i * 0.9f) + i * 2.09f, 0);
-            _mats[i].SetShaderParameter("clock", t + i * 1.7f);
-            _mats[i].SetShaderParameter("reveal", rise);
-            _mats[i].SetShaderParameter("gain", 0.75f * rise);
+            _mats[i].SetShaderParameter(Interned.Name("clock"), t + i * 1.7f);
+            _mats[i].SetShaderParameter(Interned.Name("reveal"), rise);
+            _mats[i].SetShaderParameter(Interned.Name("gain"), 0.75f * rise);
         }
         int n = Budget.Count(30);
         var rng = new VfxStream(Seed, 3);

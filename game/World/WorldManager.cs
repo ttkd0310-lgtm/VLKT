@@ -346,10 +346,10 @@ public partial class WorldManager : Node3D
     // Dùng chung cho mọi chunk, kể cả phần bản đồ nạp sau khi đổi thời tiết.
     internal void SetSurfaceWeather(float wetness, float rain, float clouds)
     {
-        _terrainMatSemi?.SetShaderParameter("wetness", wetness);
-        _terrainMatSemi?.SetShaderParameter("rain_rate", rain);
-        _terrainMatSemi?.SetShaderParameter("cloud_cover", clouds);
-        _waterMatSemi?.SetShaderParameter("rain_rate", rain);
+        _terrainMatSemi?.SetShaderParameter(VLKT.Presentation.Interned.Name("wetness"), wetness);
+        _terrainMatSemi?.SetShaderParameter(VLKT.Presentation.Interned.Name("rain_rate"), rain);
+        _terrainMatSemi?.SetShaderParameter(VLKT.Presentation.Interned.Name("cloud_cover"), clouds);
+        _waterMatSemi?.SetShaderParameter(VLKT.Presentation.Interned.Name("rain_rate"), rain);
     }
 
     private Material ActiveWaterMaterial =>

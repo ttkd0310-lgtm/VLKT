@@ -61,9 +61,9 @@ public sealed class StormCloud
             float s = _size[j] * (0.63f + 0.37f * gain) * 1.42f;
             _billows[j].Position = new Vector3(MathF.Cos(a) * reach, _lift[j] + 0.2f * MathF.Cos(a * 2.3f), MathF.Sin(a) * reach * 0.8f);
             _billows[j].Scale = new Vector3(s, s * 0.62f, s);
-            _mats[j].SetShaderParameter("gain", gain * 0.94f);
-            _mats[j].SetShaderParameter("flash", Math.Clamp(flash + pulse * (0.5f + 0.5f * MathF.Sin(_phase[j] + t * 7)), 0, 1));
-            _mats[j].SetShaderParameter("clock", t + _phase[j]);
+            _mats[j].SetShaderParameter(Interned.Name("gain"), gain * 0.94f);
+            _mats[j].SetShaderParameter(Interned.Name("flash"), Math.Clamp(flash + pulse * (0.5f + 0.5f * MathF.Sin(_phase[j] + t * 7)), 0, 1));
+            _mats[j].SetShaderParameter(Interned.Name("clock"), t + _phase[j]);
         }
         var rng = new VfxStream(_seed, 39);
         int count = NativeVfxJuice.Budget.Count(60);

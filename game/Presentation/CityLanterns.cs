@@ -86,8 +86,8 @@ internal sealed class CityLanterns
         if (_group.Visible != active) _group.Visible = active;
         if (!active) return;
         _mapLights.Update(focus,level,time);
-        _silk.SetShaderParameter("lit",level);
-        _glow.SetShaderParameter("lit",level);
+        _silk.SetShaderParameter(Interned.Name("lit"),level);
+        _glow.SetShaderParameter(Interned.Name("lit"),level);
         float radius = UI.UiSettings.AppliedQuality == Core.GraphicsQuality.Low ? 22f : 42f;
         foreach (var (stand,silk,light,phase) in _stands)
         {

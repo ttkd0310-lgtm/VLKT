@@ -40,7 +40,7 @@ public partial class NpcMarkers : Node
     private static void Apply(Node3D node, char c)
     {
         if (!GodotObject.IsInstanceValid(node)) return;
-        var lbl = node.GetNodeOrNull<Label3D>("QuestMark");
+        var lbl = node.GetNodeOrNull<Label3D>(Interned.Path("QuestMark"));
         if (c == '\0') { if (lbl != null) lbl.Visible = false; return; }
         if (lbl == null)
         {

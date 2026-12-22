@@ -347,7 +347,7 @@ public sealed class CombatEntity
         {
             DeathCorpseTimer = Math.Max(0, DeathCorpseTimer - dt);
         }
-        foreach (var k in new List<string>(SkillCooldowns.Keys))
+        if (SkillCooldowns.Count > 0) foreach (var k in new List<string>(SkillCooldowns.Keys))
         {
             SkillCooldowns[k] = Math.Max(0, SkillCooldowns[k] - dt);
             if (SkillCooldowns[k] <= 0) SkillCooldowns.Remove(k);

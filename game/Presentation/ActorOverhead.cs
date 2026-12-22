@@ -46,7 +46,7 @@ public static class ActorOverhead
         bool friendly = kind is "P" or "C";
         bool elite = kind == "M" && !isBoss && VLKT.Core.MobEliteRules.IsEliteName(name);
 
-        var lbl = node.GetNodeOrNull<OverheadName>(OverheadName.NodeName);
+        var lbl = node.GetNodeOrNull<OverheadName>(Interned.Path(OverheadName.NodeName));
         if (lbl != null)
         {
             lbl.Text = NameText(kind, name, level, chuyenSinh);
@@ -56,16 +56,16 @@ public static class ActorOverhead
         }
         // Tinh Anh luôn hiện thanh máu (khung xanh) khi ở gần để dễ nhận ra giữa bãi quái
         bool showBar = alive && near && maxHp > 0 && (friendly || isBoss || elite || selected || hovered || hp < maxHp - 0.5f);
-        var bar = node.GetNodeOrNull<OverheadHpBar>(OverheadHpBar.NodeName);
+        var bar = node.GetNodeOrNull<OverheadHpBar>(Interned.Path(OverheadHpBar.NodeName));
         if (bar != null)
         {
             // Vừa hiện lại (trước đó ẩn) thì nhảy thẳng tới mức máu, chỉ chạy hiệu ứng khi đang nhìn thấy thanh
             bar.SetRatio(hp / Mathf.Max(1f, maxHp), snap: !bar.Visible);
             bar.Visible = showBar;
         }
-        var ring = node.GetNodeOrNull<MeshInstance3D>("SelectionRing");
+        var ring = node.GetNodeOrNull<MeshInstance3D>(Interned.Path("SelectionRing"));
         if (ring != null) ring.Visible = alive && (friendly || selected || hovered);
-        var aura = node.GetNodeOrNull<Node3D>(EliteLook.AuraNodeName);
+        var aura = node.GetNodeOrNull<Node3D>(Interned.Path(EliteLook.AuraNodeName));
         if (aura != null) aura.Visible = alive;
     }
 }

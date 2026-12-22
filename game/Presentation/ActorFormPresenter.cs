@@ -48,7 +48,7 @@ public sealed class ActorFormPresenter
         double seconds = KhinhCongJumpArc.VisualSeconds(hostSeconds);
         if (peak <= 0 || seconds <= 0) return;
         if (_jumps.TryGetValue(actor, out var old) && old.Trail != null) KhinhCongAirTrail.Stop(old.Trail);
-        var visual = actor.GetNodeOrNull<Node3D>("ModelRoot");
+        var visual = actor.GetNodeOrNull<Node3D>(Interned.Path("ModelRoot"));
         _jumps[actor] = new Jump
         {
             Duration = seconds, PeakHeight = peak,
@@ -83,7 +83,7 @@ public sealed class ActorFormPresenter
             animator.LocoOverride = anim;
             animator.AirborneLegSpeed = legSpeed;
         }
-        var visual = actor.GetNodeOrNull<Node3D>("ModelRoot");
+        var visual = actor.GetNodeOrNull<Node3D>(Interned.Path("ModelRoot"));
         if (visual == null) return;
         ApplyPose(visual, height, pose);
     }

@@ -31,8 +31,8 @@ public sealed class FireFormationPreset : FormationPreset
     protected override void Draw(float t, float env, int wave, float age, float surge)
     {
         _flames.Clear(); _shells.Clear(); _smoke.Clear(); _sparks.Clear();
-        _flames.Material.SetShaderParameter("clock", t + (Seed % 97) * 0.1f);
-        _smoke.Material.SetShaderParameter("clock", t);
+        _flames.Material.SetShaderParameter(Interned.Name("clock"), t + (Seed % 97) * 0.1f);
+        _smoke.Material.SetShaderParameter(Interned.Name("clock"), t);
         if (env > 0.002f)
         {
             EdgeRing(t, env, surge);

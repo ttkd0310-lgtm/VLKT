@@ -195,7 +195,7 @@ public sealed partial class CombatWorld
         }
         // Điệu múa không còn nhịp nào chờ (đổi màn / reset xóa đòn trễ) hoặc người múa tử vong: ngưng múa.
         foreach (var e in EntitySource())
-            if (e.IsDancing && (!e.IsAlive || !_pending.Any(p => p.CastId == e.DanceCastId))) EndDance(e);
+            if (e.IsDancing && (!e.IsAlive || !HasPendingStrike(e.DanceCastId))) EndDance(e);
         TickDisplacements(dt);
         TickChannels(dt);
         // Một danh sách dùng lại cho cả hai luật hào quang, thay vì dựng lại từ LINQ mỗi luật mỗi nhịp.
@@ -210,6 +210,13 @@ public sealed partial class CombatWorld
         TickSummons(dt);
         TickCorpses(dt);
         RaiseBuffProcs();
+    }
+
+    // Hàm riêng để vòng lặp mỗi nhịp không cấp phát lambda cho từng thực thể.
+    private bool HasPendingStrike(int castId)
+    {
+        foreach (var p in _pending) if (p.CastId == castId) return true;
+        return false;
     }
 
     private void RaiseBuffProcs()

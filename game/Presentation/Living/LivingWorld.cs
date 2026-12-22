@@ -57,8 +57,8 @@ public partial class LivingWorld : Node3D
 
     private void Gust(Vector3 p,float radius)
     {
-        _fx.Call("gust",p,radius,Surface(p));
-        _plants?.Call("push_plants",p,radius);
+        _fx.Call(VLKT.Presentation.Interned.Name("gust"),p,radius,Surface(p));
+        _plants?.Call(VLKT.Presentation.Interned.Name("push_plants"),p,radius);
     }
 
     // A flat, accessible spot for the birds, away from water and steps.
@@ -114,7 +114,7 @@ public partial class LivingWorld : Node3D
         _cooldown-=dt;
         _audio.Update(dt,focus,g,open,present);
         _crowd.Update(dt,focus,pos,streets,g.TimeOfDayHours,g.RainIntensity);
-        _fx.Call("tick",dt,focus,pos,streets,g.TimeOfDayHours,g.RainIntensity,g.SnowIntensity);
+        _fx.Call(VLKT.Presentation.Interned.Name("tick"),dt,focus,pos,streets,g.TimeOfDayHours,g.RainIntensity,g.SnowIntensity);
         if (!present)
         {
             _lastHero=null;
@@ -123,7 +123,7 @@ public partial class LivingWorld : Node3D
         var travel=pos-_prev;
         _prev=pos;
         travel.Y=0;
-        bool flying=hero!.GetNodeOrNull<Node3D>("ModelRoot") is { } visual && visual.Position.Y>.22f;
+        bool flying=hero!.GetNodeOrNull<Node3D>(VLKT.Presentation.Interned.Path("ModelRoot")) is { } visual && visual.Position.Y>.22f;
         if (_lastHero!=hero || travel.LengthSquared()>16f)
         {
             _lastHero=hero;
@@ -155,7 +155,7 @@ public partial class LivingWorld : Node3D
                 foot.Y=_game.World.SampleActorHeight(foot.X,foot.Z)+.026f;
                 string surface=Surface(foot);
                 _audio.Play(surface+(_left ? "0" : "1"),foot,-3.5f);
-                _fx.Call("step_mark",foot,dir,surface,_left);
+                _fx.Call(VLKT.Presentation.Interned.Name("step_mark"),foot,dir,surface,_left);
             }
         }
         _push-=dt;
@@ -164,7 +164,7 @@ public partial class LivingWorld : Node3D
         {
             _push=.04f;
             _press=brush;
-            _plants?.Call("brush",brush);
+            _plants?.Call(VLKT.Presentation.Interned.Name("brush"),brush);
         }
     }
 }

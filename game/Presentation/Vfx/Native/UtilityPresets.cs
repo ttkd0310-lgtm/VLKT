@@ -28,7 +28,7 @@ public sealed class SmokeVeilPreset : NativePreset
     public override void Tick(float t)
     {
         _smoke.Clear(); _sparks.Clear();
-        _smoke.Material.SetShaderParameter("clock", t * 2.5f);
+        _smoke.Material.SetShaderParameter(Interned.Name("clock"), t * 2.5f);
         int n = PuffCount;
         var rng = new VfxStream(Seed, 4);
         float close = Smooth(t / 0.25f), k = Sat(t / Seconds), rise = 1.1f * k * k;
@@ -97,7 +97,7 @@ public sealed class BlinkPreset : NativePreset
     public override void Tick(float t)
     {
         _sparks.Clear(); _ink.Clear();
-        _ink.Material.SetShaderParameter("clock", t * 2);
+        _ink.Material.SetShaderParameter(Interned.Name("clock"), t * 2);
         float k = Sat(t / Seconds), fade = 1 - Smooth((k - 0.45f) / 0.55f);
         int n = Math.Max(16, Budget.Count(Strand));
         for (int layer = 0; layer < 2; layer++)

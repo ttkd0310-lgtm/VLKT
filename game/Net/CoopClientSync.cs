@@ -15,6 +15,11 @@ namespace VLKT.Net;
 public partial class CoopNetworkManager
 {
     public const double LiveSelfInterval = 0.1, DirtyCheckInterval = 0.5;
+    /// <summary>Bản đủ dự phòng của nhân vật gửi cho máy khách (UiRoot), kể cả khi chữ ký không đổi.</summary>
+    public const double FullStateRefreshSeconds = 10;
+    /// <summary>Số lượt trạng thái sống giữa hai lần kèm trạng thái phụ bản (đồng hồ, số quái còn lại).</summary>
+    private const int DungeonEveryLiveTicks = 3;
+    private int _liveSelfTicks;
     private double _liveSelfAccum, _dirtyAccum, _hoangKimAccum, _chienTichAccum;
     private readonly Dictionary<long, double> _playSeconds = new();
     private List<ChienTichRow> _chienTich = new();
@@ -47,11 +52,14 @@ public partial class CoopNetworkManager
         if (_liveSelfAccum >= LiveSelfInterval)
         {
             _liveSelfAccum = 0;
+            string dungeonJson = ActiveDungeon != null && _liveSelfTicks++ % DungeonEveryLiveTicks == 0
+                ? JsonSerializer.Serialize(BuildDungeonDto(ActiveDungeon)) : "";
             foreach (var (peer, s) in Sessions)
                 if (peer != 1)
                 {
                     var live = LiveSelfSync.Build(s.Entity, (_hostBuffIcons ??= new BuffIcons(Content)).For);
                     if (s.OpeningChest != null) { live.WorkLabel = s.ChestLabel; live.WorkTotal = s.ChestTotal; live.WorkRemaining = s.ChestSeconds; }
+                    live.DungeonJson = dungeonJson;
                     RpcId(peer, MethodName.RpcLiveSelf, JsonSerializer.Serialize(live));
                 }
         }
@@ -161,6 +169,8 @@ public partial class CoopNetworkManager
         {
             _lastLiveSelf = JsonSerializer.Deserialize<LiveSelfDto>(json);
             if (_lastLiveSelf != null && _mirrorSession != null) LiveSelfSync.Apply(_mirrorSession.Entity, _lastLiveSelf);
+            if (_lastLiveSelf is { DungeonJson.Length: > 0 } withDungeon)
+                _mirrorDungeon = JsonSerializer.Deserialize<DungeonStateDto>(withDungeon.DungeonJson);
         }
         catch (Exception ex)
         {

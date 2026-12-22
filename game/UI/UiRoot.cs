@@ -82,9 +82,10 @@ public partial class UiRoot : CanvasLayer
     public override void _Process(double delta)
     {
         if (Main?.Net == null) return;
-        // Host đẩy trạng thái nhân vật cho client ~2 lần/giây để UI client hiển thị đúng
+        // Thay đổi thật đã được CoopClientSync đẩy ngay; đây chỉ là bản đủ dự phòng. Đẩy dày (trước là 2 lần/giây) bắt
+        // máy khách dựng lại cả nhân vật và mọi cửa sổ liên tục, gây khựng.
         _syncAccum += delta;
-        if (_syncAccum >= 0.5)
+        if (_syncAccum >= CoopNetworkManager.FullStateRefreshSeconds)
         {
             _syncAccum = 0;
             Main.Net.PushAllPlayerStates();
