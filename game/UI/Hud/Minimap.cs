@@ -221,7 +221,7 @@ public partial class Minimap : Control
     }
 
     private static bool IsMinimapBoss(ActorInfo actor)
-        => actor.IsBoss
+        => actor.IsBoss && actor.Hp > 0
            // Chỉ boss xuất hiện theo lịch / sự kiện mới có dấu trên minimap.
            && (actor.Key.StartsWith("M_wb_", StringComparison.Ordinal)
                || actor.Key.StartsWith("M_caothu_", StringComparison.Ordinal)

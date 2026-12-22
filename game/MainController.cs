@@ -109,6 +109,8 @@ public partial class MainController : Node3D
     private Dictionary<string, string> _sectModelPaths = new();
     private Dictionary<string, UnitModelMeta> _unitModels = new();
     private string _selectedEntityId = "";
+    /// <summary>Lúc mục tiêu đang chọn chết (LocalSeconds); -1 = còn sống hoặc chưa chọn.</summary>
+    private double _selectedDeadSince = -1;
     /// <summary>Thông tin thực thể từ snapshot mạng, cho HUD đọc.</summary>
     public ActorInfoStore ActorInfos { get; } = new();
     public VLKT.AutoPlay.AutoPlayDriver AutoPlay { get; private set; } = null!;
@@ -986,6 +988,9 @@ public partial class MainController : Node3D
         }
     }
 
+    /// <summary>Xác quái / thi thể nằm trên đất: không chọn, không đánh, không cản click đi lại hay nhặt đồ.</summary>
+    private bool IsCorpse(string key) => key.StartsWith("M_") && ActorInfos.Get(key) is { Hp: <= 0 };
+
     private string FindNearestActorKey(Vector3 clickPos, float maxDist, bool includePlayer)
     {
         string bestKey = "";
@@ -993,6 +998,7 @@ public partial class MainController : Node3D
         foreach (var (k, node) in _actorNodes)
         {
             if (!includePlayer && k == _localPeerKey) continue;
+            if (IsCorpse(k)) continue;
             float d = new Vector2(node.GlobalPosition.X - clickPos.X, node.GlobalPosition.Z - clickPos.Z).Length();
             if (d < bestDist) { bestDist = d; bestKey = k; }
         }
@@ -1151,7 +1157,11 @@ public partial class MainController : Node3D
         }
 
         ActorInfos.RemoveMissing(seen);
-        if (_selectedEntityId.Length > 0 && !seen.Contains(_selectedEntityId)) ClearSelection();
+        // Xác boss nằm lại lâu: bỏ chọn khi hoạt ảnh chết xong, như quái thường biến mất.
+        if (!IsCorpse(_selectedEntityId)) _selectedDeadSince = -1;
+        else if (_selectedDeadSince < 0) _selectedDeadSince = LocalSeconds;
+        bool selectedGone = _selectedDeadSince >= 0 && LocalSeconds - _selectedDeadSince >= CuongThiRules.DeathAnimSeconds;
+        if (_selectedEntityId.Length > 0 && (selectedGone || !seen.Contains(_selectedEntityId))) ClearSelection();
         foreach (var k in _actorNodes.Keys.Where(k => !seen.Contains(k)).ToList())
         {
             _actorNodes[k].QueueFree();

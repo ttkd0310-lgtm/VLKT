@@ -196,7 +196,12 @@ public sealed partial class CombatWorld
         }
         if (tier == 0) return;
         GrantThiPhu?.Invoke(caster, tier);
-        if (petCorpse != null) Corpses.Remove(petCorpse); else mob.e!.CorpseSealed = true;
+        if (petCorpse != null) Corpses.Remove(petCorpse);
+        else
+        {
+            mob.e!.CorpseSealed = true;
+            mob.e.DeathCorpseTimer = 0; // z1d RemoveUnit: xác biến mất ngay
+        }
         Notify(caster, "Nhận được 1 Thi Phù!");
     }
 }

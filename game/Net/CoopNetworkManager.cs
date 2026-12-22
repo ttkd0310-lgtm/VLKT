@@ -1442,12 +1442,12 @@ public partial class CoopNetworkManager : Node
     private void HandleMobKilled(PlayerSession killer, CombatEntity mob)
     {
         mob.AnimState = "Death";
-        mob.DeathCorpseTimer = 1.6;
+        Content.Mobs.TryGetValue(mob.UnitTypeId, out var def);
+        mob.DeathCorpseTimer = CuongThiRules.MobCorpseSeconds(string.IsNullOrEmpty(def?.RawUnitId) ? mob.UnitTypeId : def.RawUnitId);
         GrantEliteKillBonus(killer, mob);
         OnWorldMobKilled(killer, mob);
         OnCaoThuKilled(killer, mob);
         HkhOnKill(killer, mob);
-        Content.Mobs.TryGetValue(mob.UnitTypeId, out var def);
         GrantKillExperience(killer, mob, Content.Sandbox?.Units.GetValueOrDefault(def?.RawUnitId ?? mob.UnitTypeId));
 
         // Static dummy (Cọc Gỗ, Cơ Quan Mộc Nhân, Tháp Canh...) không rớt đồ hay tiền.
