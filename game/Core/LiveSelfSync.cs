@@ -22,6 +22,8 @@ public sealed class LiveSelfDto
     public bool CanMove { get; set; } = true;
     /// <summary>Việc đang làm có thanh tiến độ (thu thập, mở rương): nhãn rỗng = không làm gì.</summary>
     public string WorkLabel { get; set; } = "";
+    /// <summary>Trạng thái phụ bản đang chạy (JSON), vài lần mỗi giây; rỗng nếu lượt gửi này không kèm.</summary>
+    public string DungeonJson { get; set; } = "";
     public double WorkTotal { get; set; }
     public double WorkRemaining { get; set; }
 }

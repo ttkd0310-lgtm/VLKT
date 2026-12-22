@@ -38,10 +38,10 @@ public sealed class WoodFormationPreset : FormationPreset
     protected override void Draw(float t, float env, int wave, float age, float surge)
     {
         _vines.Clear(); _arches.Clear(); _roots.Clear(); _dust.Clear(); _grass.Clear(); _leaves.Clear(); _sparks.Clear();
-        _vines.Material.SetShaderParameter("clock", t);
-        _grass.Material.SetShaderParameter("clock", t);
-        _arches.Material.SetShaderParameter("clock", t);
-        _dust.Material.SetShaderParameter("clock", t);
+        _vines.Material.SetShaderParameter(Interned.Name("clock"), t);
+        _grass.Material.SetShaderParameter(Interned.Name("clock"), t);
+        _arches.Material.SetShaderParameter(Interned.Name("clock"), t);
+        _dust.Material.SetShaderParameter(Interned.Name("clock"), t);
         DrawGround(_moss, t, env, wave, age, surge);
         if (env > 0.002f)
         {

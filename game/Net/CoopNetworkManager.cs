@@ -790,7 +790,9 @@ public partial class CoopNetworkManager : Node
         allPlayers.AddRange(PlayerPets().Where(p => !p.Invulnerable));
         double aiRadiusSq = AiActiveRadiusMeters * AiActiveRadiusMeters;
         _activeMobs.Clear();
-        foreach (var mobId in Mobs.Keys.ToList())
+        _mobIds.Clear();
+        _mobIds.AddRange(Mobs.Keys);
+        foreach (var mobId in _mobIds)
         {
             var (mob, ai, zId, respawnTimer) = Mobs[mobId];
             if (!mob.IsAlive)
@@ -843,36 +845,7 @@ public partial class CoopNetworkManager : Node
 
             mob.Tick(delta);
             _activeMobs.Add(mob);
-            if (!mob.IsStaticDummy)
-            {
-                var zonePlayers = zId == "world"
-                    ? allPlayers
-                    : Sessions.Values.Where(p => ZoneSpace.Same(p.ZoneId, zId)).Select(p => p.Entity).Concat(PetsInZone(zId)).ToList();
-                if (zId == ActiveDungeonZoneId && _dgEscortEntity != null && _dgEscortEntity.IsAlive)
-                    zonePlayers.Add(_dgEscortEntity);
-                if (zonePlayers.Count > 0 || ai.NeedsTickWithoutPlayers)
-                {
-                    ai.Update(
-                        mob,
-                        zonePlayers,
-                        delta,
-                        _rng,
-                        onHit: (victim, dmgRes) =>
-                        {
-                            EmitCombatVfx("mob_attack", (float)victim.X, (float)victim.Z, (float)dmgRes.FinalDamage, dmgRes.IsCrit);
-                            if (!dmgRes.IsDodged)
-                                BroadcastCombatEvent(CombatNetEvents.MobHit, CombatNetEvents.Serialize(
-                                    new MobHitDto(mob.Id, mob.UnitTypeId, victim.Id, victim.X, victim.Z, dmgRes.IsCrit)));
-                        },
-                        pathing: Pathing,
-                        onAttacked: (attacker, victim) => Combat?.ReactToBasicAttack(attacker, victim),
-                        tryCast: (m, skill, t) => Combat != null && Combat.TryMobCast(m, skill, t),
-                        attackProc: (m, skill, t) => Combat != null && Combat.TryMobAttackProc(m, skill, t),
-                        onMissile: victim => BroadcastCombatEvent(CombatNetEvents.MobShot, CombatNetEvents.Serialize(
-                            new MobShotDto(mob.Id, mob.UnitTypeId, victim.Id))),
-                        onEffects: (victim, def) => Combat?.ApplyMobAttackEffects(mob, victim, def));
-                }
-            }
+            if (!mob.IsStaticDummy) TickMobAi(mob, ai, zId, allPlayers, delta);
         }
 
         // 2b. Va chạm unit: quái không đứng chồng lên nhau hay lên anh hùng (WC3 collision).
@@ -885,7 +858,7 @@ public partial class CoopNetworkManager : Node
 
         // 3. Đồ Dã Tẩu / bình máu / mana tự vào túi; rồi đếm ngược biến mất
         TickAutoPickup();
-        foreach (var lid in GroundLoots.Keys.ToList())
+        if (GroundLoots.Count > 0) foreach (var lid in GroundLoots.Keys.ToList())
         {
             GroundLoots[lid].DespawnTimer -= delta;
             if (GroundLoots[lid].DespawnTimer <= 0) GroundLoots.Remove(lid);
@@ -924,6 +897,43 @@ public partial class CoopNetworkManager : Node
             foreach (var player in Sessions.Values) Checkpoint(player);
         }
         PlaytestTickEnd(delta);
+    }
+
+    private readonly List<string> _mobIds = new();
+
+    /// <summary>
+    /// AI của một quái đang hoạt động. Để riêng khỏi vòng lặp của _PhysicsProcess: các lambda ở đây giữ biến mob/ai,
+    /// nằm trong vòng lặp thì mỗi nhịp phải cấp phát cho cả hơn 1.200 quái trên bản đồ, kể cả con đứng ngoài tầm.
+    /// </summary>
+    private void TickMobAi(CombatEntity mob, MobAiController ai, string zId, List<CombatEntity> allPlayers, double delta)
+    {
+        var zonePlayers = zId == "world"
+            ? allPlayers
+            : Sessions.Values.Where(p => ZoneSpace.Same(p.ZoneId, zId)).Select(p => p.Entity).Concat(PetsInZone(zId)).ToList();
+        if (zId == ActiveDungeonZoneId && _dgEscortEntity != null && _dgEscortEntity.IsAlive)
+            zonePlayers.Add(_dgEscortEntity);
+        if (zonePlayers.Count > 0 || ai.NeedsTickWithoutPlayers)
+        {
+            ai.Update(
+                mob,
+                zonePlayers,
+                delta,
+                _rng,
+                onHit: (victim, dmgRes) =>
+                {
+                    EmitCombatVfx("mob_attack", (float)victim.X, (float)victim.Z, (float)dmgRes.FinalDamage, dmgRes.IsCrit);
+                    if (!dmgRes.IsDodged)
+                        BroadcastCombatEvent(CombatNetEvents.MobHit, CombatNetEvents.Serialize(
+                            new MobHitDto(mob.Id, mob.UnitTypeId, victim.Id, victim.X, victim.Z, dmgRes.IsCrit)));
+                },
+                pathing: Pathing,
+                onAttacked: (attacker, victim) => Combat?.ReactToBasicAttack(attacker, victim),
+                tryCast: (m, skill, t) => Combat != null && Combat.TryMobCast(m, skill, t),
+                attackProc: (m, skill, t) => Combat != null && Combat.TryMobAttackProc(m, skill, t),
+                onMissile: victim => BroadcastCombatEvent(CombatNetEvents.MobShot, CombatNetEvents.Serialize(
+                    new MobShotDto(mob.Id, mob.UnitTypeId, victim.Id))),
+                onEffects: (victim, def) => Combat?.ApplyMobAttackEffects(mob, victim, def));
+        }
     }
 
     // Chuỗi snapshot của từng thực thể dựng một lần mỗi lượt gửi rồi dùng chung cho mọi người chơi

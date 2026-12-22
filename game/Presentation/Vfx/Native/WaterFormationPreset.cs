@@ -41,11 +41,11 @@ public sealed class WaterFormationPreset : FormationPreset
     {
         _jets.Clear(); _mist.Clear(); _sparks.Clear(); _drops.Clear(); _crowns.Clear();
         _surface.Visible = env > 0.002f;
-        _water.SetShaderParameter("clock", t);
-        _water.SetShaderParameter("gain", env);
-        _water.SetShaderParameter("wave_age", wave < 0 ? 9f : age);
-        _jets.Material.SetShaderParameter("clock", t + (Seed % 97) * 0.1f);
-        _mist.Material.SetShaderParameter("clock", t);
+        _water.SetShaderParameter(Interned.Name("clock"), t);
+        _water.SetShaderParameter(Interned.Name("gain"), env);
+        _water.SetShaderParameter(Interned.Name("wave_age"), wave < 0 ? 9f : age);
+        _jets.Material.SetShaderParameter(Interned.Name("clock"), t + (Seed % 97) * 0.1f);
+        _mist.Material.SetShaderParameter(Interned.Name("clock"), t);
         if (env > 0.002f)
         {
             // Con sóng của đợt trước chạm mép ở CrossSeconds: mép bắn cao lúc đó, không phải lúc đợt bắt đầu.

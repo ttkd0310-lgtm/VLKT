@@ -261,7 +261,7 @@ public sealed class FiveElementBurstPreset : NativePreset
     {
         if (!_shaken) { _shaken = true; NativeVfxJuice.Shake(Root, 0.05f); }
         _sparks.Clear(); _dust.Clear();
-        _dust.Material.SetShaderParameter("clock", t);
+        _dust.Material.SetShaderParameter(Interned.Name("clock"), t);
         float flash = MathF.Exp(-t * 8);
         _flash.Node.Position = new Vector3(0, 0.9f, 0);
         _flash.Show(1.2f + 1f * Sat(t / 0.15f), 0.6f * flash);

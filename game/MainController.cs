@@ -54,9 +54,8 @@ public partial class MainController : Node3D
         public readonly PositionTimeline Timeline = new();
     }
 
-    /// <summary>Độ trễ đệm khi vẽ người/quái khác: hai nhịp snapshot, đủ để mất một khung vẫn không khựng.</summary>
-    private double InterpolationDelaySeconds => 2.0 / Math.Max(1f, Net.SnapshotRateHz);
-    private readonly SnapshotClock _snapClock = new();
+    /// <summary>Đồng hồ vẽ người/quái khác: trễ hai nhịp snapshot (mất một khung vẫn không khựng), mạng chập chờn thì tự trễ thêm.</summary>
+    private readonly SnapshotPlayout _playout = new();
 
     /// <summary>Động tác ra chiêu máy khách đang diễn trước, chờ host xác nhận: (trạng thái, số thứ tự, hạn chờ).</summary>
     private (string Anim, int Seq, double Until)? _predictedCast;
@@ -698,7 +697,7 @@ public partial class MainController : Node3D
         float heightAlpha = 1f - Mathf.Exp(-25f * dt);
         if (!Net.IsHost) Net.TickClientChase(delta, ChaseTargetOf);
         UpdateWorkBar();
-        double renderTime = _snapClock.RenderTime(LocalSeconds, InterpolationDelaySeconds);
+        double renderTime = _playout.Advance(LocalSeconds);
         foreach (var (key, st) in _actorStates)
         {
             if (!_actorNodes.TryGetValue(key, out var node) || !GodotObject.IsInstanceValid(node)) continue;
@@ -741,7 +740,7 @@ public partial class MainController : Node3D
             Vector3 cur = node.GlobalPosition;
             Vector2 horizDiff = new(st.TargetPos.X - cur.X, st.TargetPos.Z - cur.Z);
             float distSq = horizDiff.LengthSquared();
-            if (key != _localPeerKey && _snapClock.IsInitialized
+            if (key != _localPeerKey && _playout.IsInitialized
                 && st.Timeline.TrySample(renderTime, out double ix, out double iz))
             {
                 // Người/quái khác: nội suy giữa các snapshot theo đồng hồ host (trễ cố định), không kéo dần về khung mới nhất.
@@ -771,7 +770,7 @@ public partial class MainController : Node3D
                 node.GlobalPosition = next;
             }
 
-            var visual = node.GetNodeOrNull<Node3D>("ModelRoot");
+            var visual = node.GetNodeOrNull<Node3D>(Interned.Path("ModelRoot"));
             if (visual != null)
             {
                 visual.Rotation = new Vector3(0, Mathf.LerpAngle(visual.Rotation.Y, st.TargetYaw, rotAlpha), 0);
@@ -978,9 +977,9 @@ public partial class MainController : Node3D
         foreach (var (k, node) in _actorNodes)
         {
             if (!k.StartsWith("L_")) continue;
-            var lbl = node.GetNodeOrNull<Label3D>("LootLabel");
+            var lbl = node.GetNodeOrNull<Label3D>(Interned.Path("LootLabel"));
             if (lbl == null) continue;
-            int rarity = (int)lbl.GetMeta("rarity", 0);
+            int rarity = (int)lbl.GetMeta(Interned.Name("rarity"), 0);
             float d = new Vector2(node.GlobalPosition.X - hero.X, node.GlobalPosition.Z - hero.Z).Length();
             lbl.Visible = alt || rarity >= 1 || d < 14f || (HoverKey == k);
         }
@@ -1012,7 +1011,7 @@ public partial class MainController : Node3D
         if (string.IsNullOrEmpty(payload)) return;
         var seen = new HashSet<string>();
         double hostTime = Net.LastSnapshotHostTime;
-        _snapClock.Observe(hostTime, LocalSeconds);
+        _playout.Observe(hostTime, LocalSeconds, 1.0 / Math.Max(1f, Net.SnapshotRateHz));
 
         foreach (var token in payload.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -1180,6 +1179,8 @@ public partial class MainController : Node3D
         return _actorNodes.TryGetValue("M_" + id, out var mob) ? mob : null;
     }
 
+    private readonly Dictionary<string, CombatEntity> _buffEntities = new(StringComparer.Ordinal);
+
     /// <summary>Hiệu ứng buff / debuff trên người (BuffFeedback): quét 10 lần/giây các người gần mình.</summary>
     private void UpdateBuffFeedback(double delta)
     {
@@ -1188,7 +1189,8 @@ public partial class MainController : Node3D
         Dictionary<string, CombatEntity>? byId = null;
         if (Net.IsHost && Net.Combat != null)
         {
-            byId = new Dictionary<string, CombatEntity>(StringComparer.Ordinal);
+            byId = _buffEntities;
+            byId.Clear();
             foreach (var e in Net.Combat.AllEntities()) byId.TryAdd(e.Id, e);
         }
         foreach (var (key, node) in _actorNodes)
@@ -1213,7 +1215,7 @@ public partial class MainController : Node3D
     /// <summary>Nhân vật mình: luôn có thanh nội lực dưới thanh máu và các thanh debuff đếm ngược trên đầu.</summary>
     private void UpdateLocalOverheadExtras(Node3D node)
     {
-        var bar = node.GetNodeOrNull<OverheadHpBar>(OverheadHpBar.NodeName);
+        var bar = node.GetNodeOrNull<OverheadHpBar>(Interned.Path(OverheadHpBar.NodeName));
         var e = Net.LocalSession?.Entity;
         if (bar == null) return;
         if (e == null) { bar.SetMana(null); bar.SetDebuffs(System.Array.Empty<BuffInstance>()); return; }

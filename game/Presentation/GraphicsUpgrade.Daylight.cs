@@ -160,8 +160,8 @@ public partial class GraphicsUpgrade
         float budget = field.Multimesh.InstanceCount * (UI.UiSettings.AppliedQuality switch { GraphicsQuality.Low => .33f, GraphicsQuality.Medium => .62f, _ => 1f });
         float width = Mathf.Clamp(_view!.Distance*1.65f, 34f, 88f);
         field.Multimesh.VisibleInstanceCount = (int)(budget * (.24f + .76f * strength));
-        material!.SetShaderParameter("strength", strength);
-        material.SetShaderParameter("width_m", width);
-        material.SetShaderParameter("seconds", _elapsed);
+        material!.SetShaderParameter(Interned.Name("strength"), strength);
+        material.SetShaderParameter(Interned.Name("width_m"), width);
+        material.SetShaderParameter(Interned.Name("seconds"), _elapsed);
     }
 }
