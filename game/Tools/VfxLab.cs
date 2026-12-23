@@ -69,6 +69,7 @@ public partial class VfxLab : Node3D
             && double.IsFinite(seconds) && seconds >= 0) _fx.DestroyAfter(seconds);
         string? mobCast = args.FirstOrDefault(a => a.StartsWith("mob-cast="))?[9..];
         if (!string.IsNullOrEmpty(mobCast)) PreviewMobCast(mobCast, raw);
+        if (Arg("pets") != null) { SetupVideo(args); PreviewPets(raw); return; }
         if (Arg("mob-attack") is { Length: > 0 } mobAttack) { SetupVideo(args); PreviewMobAttacks(mobAttack, raw); return; }
         string castId = args.FirstOrDefault(a => a.StartsWith("cast-id="))?[8..] ?? "";
         if (castId != "") GetTree().CreateTimer(0.8).Timeout += () => CastById(castId);

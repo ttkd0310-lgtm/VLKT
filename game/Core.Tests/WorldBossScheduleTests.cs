@@ -114,6 +114,18 @@ public class WorldBossScheduleTests
     }
 
     [Fact]
+    public void HoangKim_location_comes_from_the_announcement()
+    {
+        var expected = new Dictionary<int, string>
+        {
+            [12] = "Xung quanh Biện Kinh", [13] = "Điểm Thương Sơn", [14] = "Vân Mộng Trạch", [15] = "Linh Bảo Sơn",
+            [16] = "Vũ Lăng Sơn", [17] = "Võ Đang", [18] = "Phục Ngưu Sơn", [19] = "Tây Bắc Biện Kinh",
+            [20] = "Trúc Ty Động", [21] = "Thiên Sư Động", [22] = "Phong Đô Quỷ Thành", [23] = "Đào Hoa Đảo",
+        };
+        Assert.Equal(expected, Db.WorldBosses.HoangKim.ToDictionary(h => h.Slot, h => h.Location));
+    }
+
+    [Fact]
     public void KillRewards_LoadedFromZCw()
     {
         var kr = Db.WorldBosses.KillRewards;

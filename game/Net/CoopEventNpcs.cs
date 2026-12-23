@@ -20,9 +20,15 @@ public partial class CoopNetworkManager
         RepeatableResult r = opt switch
         {
             "37" => EventNpcRules.UseToaYeuChung(env),
-            "54" => EventNpcRules.UpgradeGear(env, EventNpcRules.TuQuangViemDe, Content.Items.ContainsKey),
-            "80" => EventNpcRules.UpgradeGear(env, EventNpcRules.LongDang, Content.Items.ContainsKey),
-            "122" => EventNpcRules.UpgradeGear(env, EventNpcRules.PhungVu, Content.Items.ContainsKey),
+            "54" or "80" or "122" or "83" or "119" or "120" or "125" or "126" =>
+                EventNpcRules.UpgradeGear(env, EventNpcRules.GearUpgradeFor(int.Parse(opt))!, Content.Items.ContainsKey, Content.GearCodeOf),
+            "52" => NpcServiceRewards.ClaimDangVu(env, BranchIndex(s), Content.NpcCatalog.GetShopSlot(NpcServiceRewards.DangVuShopSlot)?.OutputItemId),
+            "67" or "68" or "69" => UseDungeonRitual(s, env, opt, npcUnit),
+            "53" => NpcServiceRewards.ExchangeQuanCongBai(env),
+            "106" => NpcServiceRewards.ClaimGuildWelfare(env),
+            "112" => NpcServiceRewards.BuyTinhKhac(env, BranchIndex(s), id => Content.Items.GetValueOrDefault(id)?.Name),
+            "132" => NpcServiceRewards.ClaimYeuThap(env, id => s.Progression.KinhMachItemUses.GetValueOrDefault(id) > 0),
+            "97" => ClaimTietHa(s, env),
             "100" => EventItemRules.ClaimDieuGiay(env),
             "101" => EventItemRules.Craft(env, 1),
             "102" => EventItemRules.Craft(env, 2),
@@ -36,8 +42,11 @@ public partial class CoopNetworkManager
             "141" => EventNpcRules.DaTauNpcItem(env, npcName),
             _ => new RepeatableResult(false, new List<string> { "Lựa chọn chưa được hỗ trợ." }),
         };
+        if (r.Ok) OnAudioEvent?.Invoke("gold");
         return r.Message;
     }
+
+    private static int BranchIndex(PlayerSession s) => KinhMachCatalog.ResolveWc3SectIndex(s.Entity.SectId, s.Entity.Branch);
 
     /// <summary>z1U: Dưa Hấu, Diều Giấy, Kỷ Yếu, Lưu Bút.</summary>
     private string? TryUseEventItem(PlayerSession s, ItemDefinition def)
@@ -67,7 +76,8 @@ public partial class CoopNetworkManager
     }
 
     /// <summary>zC9 cho cả đội, phần người nhận (bạc, đá) và vật phẩm rơi tại chỗ boss.</summary>
-    private void ApplyWorldBossReward(PlayerSession killer, CombatEntity mob, WorldBossKillReward rw)
+    /// <param name="rollDrops">Tạo bảng rơi cho từng người, khi chính bảng đó có phần ngẫu nhiên; bỏ trống thì dùng <paramref name="rw"/>.</param>
+    private void ApplyWorldBossReward(PlayerSession killer, CombatEntity mob, WorldBossKillReward rw, Func<WorldBossKillReward>? rollDrops = null)
     {
 
         if (rw.Party is { } party)
@@ -80,31 +90,28 @@ public partial class CoopNetworkManager
                 SendSystemMsgToPeer(p.PeerId, $"Phần thưởng đánh bại {mob.Name}: {party.DanhVong} danh vọng, {party.Silver} bạc");
             }
 
-        var kenv = BuildRepeatableEnv(killer);
-        kenv.State.EnterMatch(killer.Progression.ActivityMatchId);
-        kenv.GiveBac(rw.KillerSilver);
-        int b2 = KinhMachCatalog.ResolveWc3SectIndex(killer.Entity.SectId, killer.Entity.Branch);
-        var drops = WorldBossRewards.Roll(rw, _rng, () => EventNpcRules.RollTuyetThe(kenv.State, b2, _rng));
-        foreach (var (slot, qty) in drops.Stones)
+        BuildRepeatableEnv(killer).GiveBac(rw.KillerSilver);
+        // Mỗi người tung riêng; phù Tuyệt Thế chỉ đổi vũ khí của người đang dùng phù.
+        foreach (var p in LootRecipients(killer, mob))
         {
-            EventItemRules.GiveStone(kenv, slot, qty);
-            SendSystemMsgToPeer(killer.PeerId, $"Nhận được {qty} {(slot == 1 ? "Mảnh Thiên Thạch" : slot == 2 ? "Thiên Thạch" : "Thiên Thạch Tinh Thạch")}!");
-        }
-
-        int k = 0;
-        foreach (int jass in drops.Items)
-        {
-            string? id = ResolveJassItem(jass);
-            if (id == null) { GD.Print($"[WORLDBOSS] thiếu vật phẩm JASS {jass}"); continue; }
-            var def = Content.Items.GetValueOrDefault(id);
-            var loot = new GroundLoot
+            var env = BuildRepeatableEnv(p);
+            env.State.EnterMatch(p.Progression.ActivityMatchId);
+            int b2 = KinhMachCatalog.ResolveWc3SectIndex(p.Entity.SectId, p.Entity.Branch);
+            var drops = WorldBossRewards.Roll(rollDrops?.Invoke() ?? rw, _rng, () => EventNpcRules.RollTuyetThe(env.State, b2, _rng));
+            foreach (var (slot, qty) in drops.Stones)
             {
-                ZoneId = killer.ZoneId, ItemId = id, Quantity = 1, DisplayName = def?.Name ?? id,
-                Rarity = def?.Rarity ?? ItemRarity.Green,
-                X = mob.X + Math.Cos(k * 2.1) * 1.5, Z = mob.Z + Math.Sin(k * 2.1) * 1.5
-            };
-            GroundLoots[loot.LootId] = loot;
-            k++;
+                EventItemRules.GiveStone(env, slot, qty);
+                SendSystemMsgToPeer(p.PeerId, $"Nhận được {qty} {(slot == 1 ? "Mảnh Thiên Thạch" : slot == 2 ? "Thiên Thạch" : "Thiên Thạch Tinh Thạch")}!");
+            }
+
+            int k = 0;
+            foreach (int jass in drops.Items)
+            {
+                string? id = ResolveJassItem(jass);
+                if (id == null) { GD.Print($"[WORLDBOSS] thiếu vật phẩm JASS {jass}"); continue; }
+                DropForEach(new[] { p }, killer.ZoneId, id, 1, mob.X + Math.Cos(k * 2.1) * 1.5, mob.Z + Math.Sin(k * 2.1) * 1.5);
+                k++;
+            }
         }
     }
 }

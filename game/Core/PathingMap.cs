@@ -59,6 +59,8 @@ public sealed partial class PathingMap
         if (flags.Length < width * height)
             return null;
 
+        if (WorldLayout.Active is { } layout && width == WorldLayout.SourceTiles * 4 && height == width)
+            return new PathingMap(layout.TilesX * 4, layout.TilesY * 4, offsetX, offsetY, cellWc3, SeamlessTerrain.BuildPathing(flags, layout));
         return new PathingMap(width, height, offsetX, offsetY, cellWc3, flags);
     }
 

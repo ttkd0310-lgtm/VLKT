@@ -59,6 +59,15 @@ public sealed class ContentDatabase
     public Dictionary<string, DungeonDefinition> Dungeons { get; } = new();
     public NpcCatalogData NpcCatalog { get; private set; } = new();
     public SandboxData? Sandbox { get; private set; }
+
+    /// <summary>Bản sao có mã riêng (ô cửa hàng, đồ rơi phụ bản) → mã trang bị zok của map gốc.</summary>
+    internal Dictionary<string, int> GearCodes { get; } = new();
+
+    public static int? MapEquipCode(string itemId) =>
+        itemId.StartsWith("map_equip_", StringComparison.Ordinal) && int.TryParse(itemId.AsSpan("map_equip_".Length), out int c) ? c : null;
+
+    /// <summary>Mã zok của một món trang bị, kể cả khi nó mang mã cửa hàng hoặc mã đồ rơi.</summary>
+    public int? GearCodeOf(string itemId) => MapEquipCode(itemId) ?? (GearCodes.TryGetValue(itemId, out int c) ? c : null);
     public WorldBossScheduleData WorldBosses { get; private set; } = new();
     /// <summary>Nhiệm vụ cốt truyện trích từ JASS (story-quests.json); null nếu thiếu file.</summary>
     public StoryQuestCatalog? Story { get; private set; }
@@ -232,6 +241,7 @@ public sealed class JassGearFile
             if (parts.Length != 3 || !int.TryParse(parts[1], System.Globalization.NumberStyles.HexNumber, null, out int code)
                 || !items.TryGetValue($"map_equip_{code}", out var source) || source.Name != drop.Name) continue;
             items[drop.Id] = source.Variant(drop.Id, drop.IconPath);
+            db.GearCodes[drop.Id] = code;
             resolved++;
         }
         foreach (var (id, code) in ShopGear)
@@ -246,6 +256,7 @@ public sealed class JassGearFile
                 var output = gear.Variant(slot.OutputItemId, slot.IconPath);
                 output.Description = gear.SetId == null ? string.Join("\n", slot.SetBonusLines) : "";
                 items[output.Id] = output;
+                db.GearCodes[output.Id] = code;
             }
             slot.Rarity = gear.Rarity;
             slot.ReqLevel = gear.ReqLevel;
@@ -258,6 +269,9 @@ public sealed class JassGearFile
                     slot.UpgradeTargets[bought.OutputItemId] = slot.OutputItemId;
             }
         }
+        // zXw đọc nhẫn 7201..7206 (Thiên Địa / Nhật Nguyệt) đã ghép ở sáu ô 460..465.
+        for (int ring = 0; ring < 6; ring++)
+            if (db.NpcCatalog.GetShopSlot(460 + ring) is { OutputItemId.Length: > 0 } offer) db.GearCodes[offer.OutputItemId] = 7201 + ring;
         // Fg == 7: the actual weapon (7401..7419), not the current branch, selects the output.
         if (db.NpcCatalog.GetShopSlot(748) is { } ultimate && items.ContainsKey("map_equip_8619"))
         {

@@ -222,7 +222,8 @@ public partial class GraphicsUpgrade : Node3D
 
         if (_view != null)
         {
-            if (EnableDayNightCycle && DayLengthSeconds > 0)
+            if (SharedHours() is { } shared) TimeOfDayHours = (float)WorldClock.Hour(shared);
+            else if (EnableDayNightCycle && DayLengthSeconds > 0)
                 TimeOfDayHours = (TimeOfDayHours + (float)delta * 24f / DayLengthSeconds) % 24f;
             TickOutdoor((float)delta);
             return;

@@ -28,7 +28,7 @@ public sealed class SmokeVeilPreset : NativePreset
     public override void Tick(float t)
     {
         _smoke.Clear(); _sparks.Clear();
-        _smoke.Material.SetShaderParameter("clock", t * 2.5f);
+        _smoke.Material.SetShaderParameter(Interned.Name("clock"), t * 2.5f);
         int n = PuffCount;
         var rng = new VfxStream(Seed, 4);
         float close = Smooth(t / 0.25f), k = Sat(t / Seconds), rise = 1.1f * k * k;
@@ -97,7 +97,7 @@ public sealed class BlinkPreset : NativePreset
     public override void Tick(float t)
     {
         _sparks.Clear(); _ink.Clear();
-        _ink.Material.SetShaderParameter("clock", t * 2);
+        _ink.Material.SetShaderParameter(Interned.Name("clock"), t * 2);
         float k = Sat(t / Seconds), fade = 1 - Smooth((k - 0.45f) / 0.55f);
         int n = Math.Max(16, Budget.Count(Strand));
         for (int layer = 0; layer < 2; layer++)
@@ -182,13 +182,17 @@ public sealed class BrushHitPreset : NativePreset
 {
     private const int Rays = 14, Blots = 14;
     private const float Seconds = 0.5f;
+    private readonly bool _gilded;
     private readonly NativePalette _p = NativePalette.Metal;
     private readonly SolidBatch _stroke, _blots;
     private readonly SparkBatch _sparks;
 
-    public BrushHitPreset()
+    /// <param name="gilded">true: mép nét ánh kim và tia kim quang (Minh Giáo Trận Kỳ); false: mực thuần (Võ Đang).</param>
+    public BrushHitPreset(bool gilded = true)
     {
+        _gilded = gilded;
         _stroke = AddShaded(2, ElementMeshes.Stroke, ElementShaders.Ink, "Stroke", 1);
+        if (!gilded) _stroke.Material.SetShaderParameter("gold", new Color("5a5f68"));
         _blots = AddSolids(Budget.Count(Blots), ElementMeshes.Drop, SolidLook.InkDrop, "Blots", shadows: false);
         _sparks = AddSparks(Rays);
     }
@@ -207,7 +211,7 @@ public sealed class BrushHitPreset : NativePreset
             float length = 1.7f * open;
             _stroke.Emit(new Transform3D(basis.ScaledLocal(new Vector3(length, 0.5f, 0.5f)), basis.X * length * 0.5f), new Color(rng.Next(), fade, 1, 0));
         }
-        int n = Budget.Count(Rays), m = Budget.Count(Blots);
+        int n = _gilded ? Budget.Count(Rays) : 0, m = Budget.Count(Blots);
         for (int i = 0; i < n; i++)
         {
             float a = i * 2.39996f;

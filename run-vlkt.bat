@@ -9,6 +9,9 @@ echo === Build C# ===
 dotnet build game\VLKT.csproj -c Debug > run-vlkt.log 2>&1 || (type run-vlkt.log & echo [LOI] Build that bai & pause & exit /b 1)
 echo === Import tai nguyen (lan dau hoi lau) ===
 "%GODOT%" --headless --path game --import >> run-vlkt.log 2>&1
+rem Don bo nho tung phan nho (32 MB) thay vi doi vai tram MB: moi lan don ngan hon nhieu, game khong khung.
+set "DOTNET_GCgen0size=0x2000000"
+set "DOTNET_GCgen0MaxBudget=0x2000000"
 echo === Chay game ===
 "%GODOT%" --path game --log-file "%~dp0game-run.log"
 echo Game da dong. Ma thoat: %ERRORLEVEL%

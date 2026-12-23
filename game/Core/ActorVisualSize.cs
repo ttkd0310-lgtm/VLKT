@@ -31,6 +31,12 @@ public static class ActorVisualSize
     /// <summary>Quái Tinh Anh (xem MobEliteRules.IsEliteName) to hơn bản thường.</summary>
     public const double EliteScale = 1.35;
 
+    /// <summary>Chiều cao gốc thấp nhất của Cương Thi. Không chặn trên: con nào to trong map gốc thì giữ nguyên cỡ đó.</summary>
+    public const double PetMinHeight = 1.25;
+
+    /// <summary>Chiều cao hiển thị của Cương Thi từ chiều cao model (mét) và hệ số phóng của map.</summary>
+    public static double PetHeight(double modelHeight, double mapScale) => Height(Math.Max(modelHeight * mapScale, PetMinHeight));
+
     /// <summary>Chiều cao boss chuyển sinh 0.</summary>
     public const double BossBaseHeight = 2.70;
     /// <summary>Chiều cao boss tăng thêm mỗi cấp chuyển sinh.</summary>
@@ -44,6 +50,9 @@ public static class ActorVisualSize
 
     /// <summary>Chiều cao hiển thị của boss: (2,70 m + 0,14 m mỗi cấp chuyển sinh, dừng ở cấp 10) × hệ số chung.</summary>
     public static double BossHeight(int chuyenSinh) => Height(BossBaseHeight + BossHeightPerChuyenSinh * ClampChuyenSinh(chuyenSinh));
+
+    /// <summary>Chiều cao boss phong ấn được thành Cương Thi: không bao giờ nhỏ hơn cỡ của chính nó trong map gốc.</summary>
+    public static double SealBossHeight(int chuyenSinh, double modelHeight, double mapScale) => Math.Max(BossHeight(chuyenSinh), Height(modelHeight * mapScale));
 
     /// <summary>Bán kính vòng chọn của boss: (0,95 m + 0,05 m mỗi cấp chuyển sinh, dừng ở cấp 10) × hệ số chung.</summary>
     public static double BossRingRadius(int chuyenSinh) => Height(BossBaseRingRadius + BossRingRadiusPerChuyenSinh * ClampChuyenSinh(chuyenSinh));

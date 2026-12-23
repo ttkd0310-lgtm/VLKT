@@ -51,6 +51,6 @@ public class YenTiecBangHoiTests
 
     [Fact]
     public void ExchangeCosts() =>
-        Assert.Equal(new[] { (10, true, 105, 111), (40, true, 112, 118), (3, false, 193, 193) },
+        Assert.Equal(new[] { (10, true, 105, 111), (40, true, 112, 118), (2, false, 193, 193) },
             new[] { YenTiecRules.Exchange(1), YenTiecRules.Exchange(2), YenTiecRules.Exchange(3) });
 }

@@ -44,6 +44,8 @@ public partial class CoopLobbyScreen : UiScreen
         v.AddChild(ipRow);
         _hint = ScreenKit.Dim("");
         v.AddChild(_hint);
+        if (WorldLayout.Active != null)
+            v.AddChild(ScreenKit.Text("Mở rộng: đang bật. Bạn vào phòng sẽ tự chuyển theo.", VlktTheme.FontBody, UiColors.JadeLight));
 
         v.AddChild(ScreenKit.Text($"Người chơi (tối đa {CoopNetworkManager.MaxPlayers})", VlktTheme.FontBody, UiColors.TextDim));
         _players = new VBoxContainer();

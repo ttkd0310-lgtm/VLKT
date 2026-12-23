@@ -44,7 +44,7 @@ public sealed class ChainSealPreset : NativePreset
         if (!_placed && Root.IsInsideTree()) { _placed = true; _ground = SampleGround(12, _radius + 0.5f); }
         if (!_locked && t >= Lock) { _locked = true; NativeVfxJuice.Shake(Root, 0.05f); }
         _chain.Clear(); _stakes.Clear(); _sparks.Clear(); _dust.Clear();
-        _dust.Material.SetShaderParameter("clock", t);
+        _dust.Material.SetShaderParameter(Interned.Name("clock"), t);
         float since = t - Lock, flash = since < 0 ? 0 : MathF.Exp(-since * 7), sink = Smooth((t - Release) / (End - Release));
         for (int c = 0; c < _chains; c++) Chain(c, t, since, flash, sink);
         var hub = new Vector3(0, 0.75f, 0);

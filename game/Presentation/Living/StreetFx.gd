@@ -16,21 +16,24 @@ func setup(manager):
     land=manager
     add_child(birds)
     add_child(tracks)
+    var landing=land.MapPointFlat(Vector2(ferry.berth.x,ferry.berth.z))
+    ferry.berth=Vector3(landing.x,ferry.berth.y,landing.y)
     add_child(ferry)
     wood.albedo_color=Color("56291c")
     wood.roughness=.81
     # Market crossbeams with hanging door cloth, and freestanding pennants at gates.
     for pt in [Vector2(-305.55,324.05),Vector2(100.6,-86.),Vector2(182.2,386.8),Vector2(329.,-78.5)]:
-        textile(pt,true)
+        textile(land.MapPointFlat(pt),true)
     for pt in [Vector2(-332.15,325.36),Vector2(-318.4,337.8),Vector2(-300.39,325.4),Vector2(-332.6,344.7),
         Vector2(-293.,342.),Vector2(106.2,-80.6),Vector2(70.,-73.),Vector2(135.75,-68.4),Vector2(334.,-70.6),
         Vector2(-77.,321.),Vector2(189.7,422.7),Vector2(238.4,243.8),Vector2(306.8,376.3),Vector2(408.1,465.2),
         Vector2(-39.,-405.),Vector2(-212.,-239.)]:
-        textile(pt,false)
+        textile(land.MapPointFlat(pt),false)
     for q in [Vector3(-307.,5.25,332.7),Vector3(-305.8,3.8,320.9),Vector3(-348.,5.9,366.),Vector3(-361.,5.6,320.),
         Vector3(59.,4.45,-76.),Vector3(111.,4.1,-82.),Vector3(326.,4.5,-84.),Vector3(399.,4.3,462.),
         Vector3(173.,4.5,387.),Vector3(248.,4.75,235.),Vector3(-70.,3.,321.)]:
-        chimney(q)
+        var at=land.MapPointFlat(Vector2(q.x,q.z))
+        chimney(Vector3(at.x,q.y,at.y))
 
 func prop(parent,mesh,where):
     var n=MeshInstance3D.new()

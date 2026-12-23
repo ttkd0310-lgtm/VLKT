@@ -262,13 +262,6 @@
     "dungeonId": "luong_son_bac"
   },
   {
-    "id": "npc_dg_trieu_hoi_boss",
-    "name": "Tế Đàn Triệu Hồi Boss",
-    "zoneId": "bien_kinh",
-    "greeting": "Cổ trận triệu hồi Ma Đầu tuyệt thế (CS5+). Đánh bại chúng để thu thập trang bị cực phẩm!",
-    "dungeonId": "trieu_hoi_boss"
-  },
-  {
     "id": "npc_dg_nhat_pham_duong",
     "name": "Sứ Giả Nhất Phẩm Đường",
     "zoneId": "bien_kinh",

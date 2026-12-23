@@ -155,6 +155,18 @@ public class StoryQuestTests
         Assert.True(TitleRules.Eligible(p, 16));
     }
 
+    /// <summary>Boss triệu hồi theo bước nhiệm vụ phải được nhận ra để không đặt sẵn; boss thường trực và NPC cùng tên thì không.</summary>
+    [Fact]
+    public void Quest_summoned_bosses_are_exactly_the_ten_story_spawns()
+    {
+        var c = Cat.Value;
+        string[] expected = { "n02M", "n030", "n033", "n04H", "n04M", "n04X", "n0AY", "n0B3", "n0B7", "n0B8" };
+        Assert.Equal(expected, c.Spawns.Values.Select(s => s.Unit).Distinct().OrderBy(u => u, StringComparer.Ordinal));
+        Assert.All(expected, u => Assert.True(c.IsQuestSummoned(u)));
+        Assert.False(c.IsQuestSummoned("n02Y")); // NPC Cửu Đầu Kim Phụng
+        Assert.False(c.IsQuestSummoned("n085")); // Độc Giác Băng Thú (boss theo lịch)
+    }
+
     [Fact]
     public void Every_tree_node_is_understood_by_the_runtime()
     {

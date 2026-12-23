@@ -110,6 +110,11 @@ public partial class OverheadBarLayer : Control
         }
     }
 
+    private static float IconRadius(int fontSize) => fontSize * 0.58f;
+
+    /// <summary>Bề ngang icon ngũ hành cộng khoảng cách tới chữ (0 khi tên không có icon).</summary>
+    private static float IconAdvance(OverheadName n) => n.Element == null ? 0f : Mathf.Ceil(IconRadius(n.FontSize) * 2 + 4);
+
     private void DrawNames(Camera3D cam, Vector2 screen)
     {
         _names.Clear();
@@ -145,6 +150,7 @@ public partial class OverheadBarLayer : Control
             var (n, p, _) = _names[i];
             int fs = n.FontSize;
             Vector2 sz = font.GetStringSize(n.Text, HorizontalAlignment.Left, -1, fs);
+            sz.X += IconAdvance(n);
             // Chân chữ cách điểm neo 3 px để chừa thanh máu treo ngay bên dưới
             var r = new Rect2(new Vector2(p.X - sz.X / 2, p.Y - 3 - sz.Y).Round(), sz);
             bool overlap = false;
@@ -158,7 +164,12 @@ public partial class OverheadBarLayer : Control
             var n = _names[i].name;
             int fs = n.FontSize;
             float alpha = dimmed[i] ? OverlapAlpha : 1f;
-            var pos = new Vector2(rects[i].Position.X, rects[i].End.Y - font.GetDescent(fs));
+            var pos = new Vector2(rects[i].Position.X + IconAdvance(n), rects[i].End.Y - font.GetDescent(fs));
+            if (n.Element is { } element)
+            {
+                float radius = IconRadius(fs);
+                ElementIconPainter.Draw(this, new Vector2(rects[i].Position.X + radius, rects[i].GetCenter().Y), radius, element, alpha);
+            }
             int outline = n.IsBoss || n.IsElite ? 6 : 5;
             DrawStringOutline(font, pos, n.Text, HorizontalAlignment.Left, -1, fs, outline, new Color(OutlineColor, OutlineColor.A * alpha));
             DrawString(font, pos, n.Text, HorizontalAlignment.Left, -1, fs, new Color(n.Color, n.Color.A * alpha));

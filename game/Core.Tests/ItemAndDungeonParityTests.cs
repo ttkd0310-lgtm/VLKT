@@ -87,11 +87,14 @@ public class ItemAndDungeonParityTests
         for (int i = 1; i <= 12; i++)
         {
             var p = new ProgressionState { MatTichTier = 2, MatTichLevel = 100 };
-            var inv = new Inventory { Gold = 10 * (i + 1), Silver = 0 };
-            inv.AddItem(piece, i + 1);
+            var inv = new Inventory { Gold = 5 * (i + 1), Silver = 0 };
+            int pieces = (i + 2) / 2;   // (i + 1) / 2 làm tròn lên
+            inv.AddItem(piece, pieces);
             var slot = Db.NpcCatalog.GetShopSlot(377 + i)!;
             Assert.False(NpcShopLogic.TryPurchaseOrCraft(slot, new(), inv, p, Db, 1, out _));
-            Assert.Equal(i + 1, inv.CountOf(piece));
+            Assert.Equal(pieces, inv.CountOf(piece));
+            Assert.Equal(("craft_upgrade", piece), (slot.ActionKind, slot.ReqMaterials[0].ItemId));   // không phải lệnh chuyển sinh
+            Assert.Equal((5 * (i + 1), pieces), (slot.PriceGold, slot.ReqMaterials[0].Qty));   // giá hiển thị khớp giá trừ
             p.Repeatable.YeuQuyet.Add(i);
             Assert.True(NpcShopLogic.TryPurchaseOrCraft(slot, new(), inv, p, Db, 1, out var error), error);
             Assert.True(YeuQuyetRules.IsCaoCap(p, i));

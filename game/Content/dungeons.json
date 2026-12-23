@@ -7,7 +7,6 @@
     "entryZ": -261.5,
     "reqLevel": 30,
     "reqChuyenSinh": 0,
-    "hellReqChuyenSinh": 4,
     "timeLimitSeconds": 600,
     "stages": [
       {
@@ -31,20 +30,167 @@
           "n0A5",
           "n0A6"
         ],
-        "mobKillTarget": 1,
-        "mobRespawnSeconds": 600.0,
         "mechanicType": "mat_that_moc_nhan",
         "mobCenterX": 62.0,
         "mobCenterZ": -261.5,
         "bossSpawnX": 65.0,
-        "bossSpawnZ": -261.5
+        "bossSpawnZ": -261.5,
+        "mobsRequiredToClear": false,
+        "mobSpawnPoints": [
+          {
+            "x": 74.42,
+            "z": -257.59,
+            "spread": 0,
+            "unitId": "n0A2"
+          },
+          {
+            "x": 74.42,
+            "z": -273.82,
+            "spread": 0,
+            "unitId": "n0A2"
+          },
+          {
+            "x": 55.32,
+            "z": -284.54,
+            "spread": 0,
+            "unitId": "n0A2"
+          },
+          {
+            "x": 73.31,
+            "z": -294.41,
+            "spread": 0,
+            "unitId": "n0A2"
+          },
+          {
+            "x": 56.42,
+            "z": -327.98,
+            "spread": 0,
+            "unitId": "n0A2"
+          },
+          {
+            "x": 54.72,
+            "z": -305.62,
+            "spread": 0,
+            "unitId": "n0A3"
+          },
+          {
+            "x": 72.67,
+            "z": -314.2,
+            "spread": 0,
+            "unitId": "n0A3"
+          },
+          {
+            "x": 84.74,
+            "z": -330.38,
+            "spread": 0,
+            "unitId": "n0A3"
+          },
+          {
+            "x": 99.04,
+            "z": -317.96,
+            "spread": 0,
+            "unitId": "n0A3"
+          },
+          {
+            "x": 87.96,
+            "z": -307.74,
+            "spread": 0,
+            "unitId": "n0A3"
+          },
+          {
+            "x": 100.85,
+            "z": -299.22,
+            "spread": 0,
+            "unitId": "n0A4"
+          },
+          {
+            "x": 116.16,
+            "z": -311.63,
+            "spread": 0,
+            "unitId": "n0A4"
+          },
+          {
+            "x": 110.63,
+            "z": -328.25,
+            "spread": 0,
+            "unitId": "n0A4"
+          },
+          {
+            "x": 128.52,
+            "z": -328.48,
+            "spread": 0,
+            "unitId": "n0A4"
+          },
+          {
+            "x": 130.61,
+            "z": -302.56,
+            "spread": 0,
+            "unitId": "n0A4"
+          },
+          {
+            "x": 88.46,
+            "z": -282.43,
+            "spread": 0,
+            "unitId": "n0A5"
+          },
+          {
+            "x": 96.5,
+            "z": -268.85,
+            "spread": 0,
+            "unitId": "n0A5"
+          },
+          {
+            "x": 108.28,
+            "z": -281.71,
+            "spread": 0,
+            "unitId": "n0A5"
+          },
+          {
+            "x": 121.76,
+            "z": -274.51,
+            "spread": 0,
+            "unitId": "n0A5"
+          },
+          {
+            "x": 134.41,
+            "z": -284.04,
+            "spread": 0,
+            "unitId": "n0A5"
+          },
+          {
+            "x": 89.34,
+            "z": -254.33,
+            "spread": 0,
+            "unitId": "n0A6"
+          },
+          {
+            "x": 103.1,
+            "z": -254.22,
+            "spread": 0,
+            "unitId": "n0A6"
+          },
+          {
+            "x": 116.7,
+            "z": -253.67,
+            "spread": 0,
+            "unitId": "n0A6"
+          },
+          {
+            "x": 129.84,
+            "z": -253.65,
+            "spread": 0,
+            "unitId": "n0A6"
+          },
+          {
+            "x": 113.16,
+            "z": -265.81,
+            "spread": 0,
+            "unitId": "n0A6"
+          }
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 0,
-    "rewardExp": 40000,
-    "rewardPointKey": "moc_nhan",
-    "rewardPointAmount": 5
+    "timeoutCompletes": true
   },
   {
     "id": "tang_kiem",
@@ -54,8 +200,7 @@
     "entryZ": -352.8,
     "reqLevel": 50,
     "reqChuyenSinh": 0,
-    "hellReqChuyenSinh": 10,
-    "timeLimitSeconds": 1440,
+    "timeLimitSeconds": 900,
     "stages": [
       {
         "stageIndex": 1,
@@ -79,7 +224,38 @@
         "mobCenterX": 445.5,
         "mobCenterZ": -390.5,
         "bossSpawnX": 445.5,
-        "bossSpawnZ": -403.5
+        "bossSpawnZ": -403.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 100,
+            "perCs": 30
+          },
+          "tang_kiem": {
+            "base": 150,
+            "perCs": 75
+          },
+          "exp": {
+            "base": 120000,
+            "perCs": 24000
+          },
+          "bac": {
+            "base": 1500,
+            "perCs": 450
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "chestAtStart": true,
+        "chestSpawnPoints": [
+          {
+            "x": 445.5,
+            "z": -390.5,
+            "width": 31,
+            "depth": 29
+          }
+        ],
+        "mobRespawnUntilBossDead": true
       },
       {
         "stageIndex": 2,
@@ -102,7 +278,37 @@
         "mobCenterX": 377.5,
         "mobCenterZ": -437.0,
         "bossSpawnX": 357.5,
-        "bossSpawnZ": -436.5
+        "bossSpawnZ": -436.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 120,
+            "perCs": 36
+          },
+          "tang_kiem": {
+            "base": 200,
+            "perCs": 100
+          },
+          "exp": {
+            "base": 140000,
+            "perCs": 28000
+          },
+          "bac": {
+            "base": 1800,
+            "perCs": 540
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "chestAtStart": true,
+        "chestSpawnPoints": [
+          {
+            "x": 377.5,
+            "z": -437,
+            "width": 48,
+            "depth": 32
+          }
+        ]
       },
       {
         "stageIndex": 3,
@@ -125,7 +331,37 @@
         "mobCenterX": 377.0,
         "mobCenterZ": -367.25,
         "bossSpawnX": 379.0,
-        "bossSpawnZ": -366.0
+        "bossSpawnZ": -366.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 140,
+            "perCs": 42
+          },
+          "tang_kiem": {
+            "base": 250,
+            "perCs": 125
+          },
+          "exp": {
+            "base": 160000,
+            "perCs": 32000
+          },
+          "bac": {
+            "base": 2100,
+            "perCs": 630
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "chestAtStart": true,
+        "chestSpawnPoints": [
+          {
+            "x": 377,
+            "z": -367.25,
+            "width": 48,
+            "depth": 32.5
+          }
+        ]
       },
       {
         "stageIndex": 4,
@@ -179,12 +415,42 @@
             "unitId": "n05Z",
             "count": 1
           }
+        ],
+        "rewards": {
+          "danh_vong": {
+            "base": 160,
+            "perCs": 48
+          },
+          "tang_kiem": {
+            "base": 300,
+            "perCs": 150
+          },
+          "exp": {
+            "base": 180000,
+            "perCs": 36000
+          },
+          "bac": {
+            "base": 2400,
+            "perCs": 720
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "chestAtStart": true,
+        "chestSpawnPoints": [
+          {
+            "x": 243.25,
+            "z": -454.25,
+            "width": 18.5,
+            "depth": 18.5
+          }
         ]
       },
       {
         "stageIndex": 5,
         "name": "Ải 5: Tàng Kiếm Các",
-        "objectiveText": "Rút đủ 5 Ngũ Hành Du Long Kiếm (mỗi kiếm gọi 5 Ngũ Hành Thủ Vệ) để giải ấn và đánh bại Tàng Kiếm Đại Trưởng Lão",
+        "objectiveText": "Rút 5 Ngũ Hành Du Long Kiếm bên ngoài, nhớ thứ tự rút, rồi cắm vào 5 kiếm đài theo đúng thứ tự đó để giải ấn Đại Trưởng Lão. Cắm sai sẽ khiến Đại Trưởng Lão mạnh hơn",
         "bossUnitId": "n05W",
         "bossName": "Tàng Kiếm Đại Trưởng Lão",
         "bossHp": 3000000,
@@ -195,7 +461,8 @@
         "playerSpawnX": 395.2,
         "playerSpawnZ": -298.0,
         "mobSpreadRadius": 12.0,
-        "mobKillTarget": 5,
+        "bossSpawnsWithWave": true,
+        "mobsRequiredToClear": false,
         "mechanicType": "tang_kiem_ngu_hanh",
         "chestUnitId": "n066",
         "chestCount": 1,
@@ -240,6 +507,36 @@
             "unitId": "n060",
             "count": 1
           }
+        ],
+        "rewards": {
+          "danh_vong": {
+            "base": 180,
+            "perCs": 54
+          },
+          "tang_kiem": {
+            "base": 350,
+            "perCs": 175
+          },
+          "exp": {
+            "base": 200000,
+            "perCs": 40000
+          },
+          "bac": {
+            "base": 2700,
+            "perCs": 810
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "chestAtStart": true,
+        "chestSpawnPoints": [
+          {
+            "x": 443.75,
+            "z": -316,
+            "width": 4.5,
+            "depth": 5
+          }
         ]
       },
       {
@@ -249,10 +546,10 @@
         "bossUnitId": "",
         "bossName": "",
         "bossHp": 0,
-        "mobUnitId": "n066",
-        "mobCount": 5,
+        "mobUnitId": "",
+        "mobCount": 0,
         "dropTableId": "",
-        "mobDropTableId": "drop_tk_chest",
+        "mobDropTableId": "",
         "playerSpawnX": 332.25,
         "playerSpawnZ": -245.0,
         "mobSpreadRadius": 18.0,
@@ -260,7 +557,19 @@
         "mobKillTarget": 0,
         "mechanicType": "tang_kiem_tu_truc_lam",
         "mobCenterX": 300.0,
-        "mobCenterZ": -256.0
+        "mobCenterZ": -256.0,
+        "chestUnitId": "n066",
+        "chestCount": 5,
+        "chestDropTableId": "drop_tk_chest",
+        "chestAtStart": true,
+        "chestSpawnPoints": [
+          {
+            "x": 286.25,
+            "z": -279.25,
+            "width": 120.5,
+            "depth": 93.5
+          }
+        ]
       },
       {
         "stageIndex": 7,
@@ -282,11 +591,32 @@
         "mobCenterX": 279.75,
         "mobCenterZ": -356.0,
         "bossSpawnX": 280.0,
-        "bossSpawnZ": -350.5
+        "bossSpawnZ": -350.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 200,
+            "perCs": 60
+          },
+          "tang_kiem": {
+            "base": 400,
+            "perCs": 200
+          },
+          "exp": {
+            "base": 220000,
+            "perCs": 44000
+          },
+          "bac": {
+            "base": 3000,
+            "perCs": 900
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 8,
-        "name": "Ải 8 (Địa Ngục CS10): Hạo Hãn Kiếm Tôn",
+        "name": "Ải 8 (CS10+): Hạo Hãn Kiếm Tôn",
         "objectiveText": "Đánh bại Boss ẩn Hạo Hãn Kiếm Tôn (xuất hiện 30s sau khi hạ Cửu Tuyệt Kiếm Ma)",
         "bossUnitId": "n0FF",
         "bossName": "Hạo Hãn Kiếm Tôn",
@@ -302,16 +632,32 @@
         "mobsRequiredToClear": false,
         "bossSpawnDelaySeconds": 30.0,
         "minChuyenSinh": 10,
-        "hellOnly": true,
         "bossSpawnX": 280.0,
-        "bossSpawnZ": -350.5
+        "bossSpawnZ": -350.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 220,
+            "perCs": 66
+          },
+          "tang_kiem": {
+            "base": 450,
+            "perCs": 225
+          },
+          "exp": {
+            "base": 240000,
+            "perCs": 48000
+          },
+          "bac": {
+            "base": 3300,
+            "perCs": 990
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 0,
-    "rewardExp": 250000,
-    "rewardPointKey": "tang_kiem",
-    "rewardPointAmount": 2500
+    "levelAlwaysRequired": true
   },
   {
     "id": "thai_hu",
@@ -321,7 +667,6 @@
     "entryZ": -145.5,
     "reqLevel": 80,
     "reqChuyenSinh": 0,
-    "hellReqChuyenSinh": 7,
     "timeLimitSeconds": 1140,
     "stages": [
       {
@@ -351,7 +696,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 1.0,
+        "mobAttackMul": 1.0,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 2,
@@ -380,7 +745,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 1.5,
+        "mobAttackMul": 1.35,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 3,
@@ -409,7 +794,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 2.0,
+        "mobAttackMul": 1.7,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 4,
@@ -438,7 +843,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 2.5,
+        "mobAttackMul": 2.05,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 5,
@@ -467,7 +892,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 3.0,
+        "mobAttackMul": 2.4,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 6,
@@ -496,7 +941,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 3.5,
+        "mobAttackMul": 2.75,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 7,
@@ -525,7 +990,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 4.0,
+        "mobAttackMul": 3.1,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 8,
@@ -554,7 +1039,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 4.5,
+        "mobAttackMul": 3.45,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 9,
@@ -583,7 +1088,27 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 5.0,
+        "mobAttackMul": 3.8,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 10,
@@ -612,11 +1137,31 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 5.5,
+        "mobAttackMul": 4.15,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 11,
-        "name": "Ải 11 (Địa Ngục): Thái Hư Kiếm Nô",
+        "name": "Ải 11: Thái Hư Kiếm Nô",
         "objectiveText": "Tiêu diệt toàn bộ 40 Thái Hư Kiếm Nô",
         "bossUnitId": "",
         "bossName": "",
@@ -631,13 +1176,32 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "minChuyenSinh": 7,
-        "hellOnly": true,
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 6.0,
+        "mobAttackMul": 4.5,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 12,
-        "name": "Ải 12 (Địa Ngục): Thái Hư Hỏa Sát",
+        "name": "Ải 12: Thái Hư Hỏa Sát",
         "objectiveText": "Tiêu diệt toàn bộ 40 Thái Hư Hỏa Sát",
         "bossUnitId": "",
         "bossName": "",
@@ -652,13 +1216,32 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "minChuyenSinh": 7,
-        "hellOnly": true,
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 6.5,
+        "mobAttackMul": 4.85,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 13,
-        "name": "Ải 13 (Địa Ngục): Thái Hư Ngự Độc Sư",
+        "name": "Ải 13: Thái Hư Ngự Độc Sư",
         "objectiveText": "Tiêu diệt toàn bộ 40 Thái Hư Ngự Độc Sư",
         "bossUnitId": "",
         "bossName": "",
@@ -673,13 +1256,32 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "minChuyenSinh": 8,
-        "hellOnly": true,
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 7.0,
+        "mobAttackMul": 5.2,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 14,
-        "name": "Ải 14 (Địa Ngục): Thái Hư Tà Quỷ",
+        "name": "Ải 14: Thái Hư Tà Quỷ",
         "objectiveText": "Tiêu diệt toàn bộ 40 Thái Hư Tà Quỷ",
         "bossUnitId": "",
         "bossName": "",
@@ -694,13 +1296,32 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "minChuyenSinh": 8,
-        "hellOnly": true,
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 7.5,
+        "mobAttackMul": 5.55,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 15,
-        "name": "Ải 15 (Địa Ngục): Thái Hư Thi Binh",
+        "name": "Ải 15: Thái Hư Thi Binh",
         "objectiveText": "Tiêu diệt toàn bộ 40 Thái Hư Thi Binh",
         "bossUnitId": "",
         "bossName": "",
@@ -715,16 +1336,76 @@
         "mobKillTarget": 40,
         "mechanicType": "thai_hu_stage",
         "minChuyenSinh": 8,
-        "hellOnly": true,
         "mobCenterX": 423.25,
-        "mobCenterZ": -182.0
+        "mobCenterZ": -182.0,
+        "mobHpArmorMul": 8.0,
+        "mobAttackMul": 5.9,
+        "mobInternalSplitFirst": true,
+        "rewards": {
+          "danh_vong": {
+            "base": 50,
+            "perCs": 10
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 500
+          },
+          "exp": {
+            "base": 150000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 15000,
-    "rewardExp": 180000,
-    "rewardPointKey": "hiep_nghia",
-    "rewardPointAmount": 300
+    "unitAdjust": {
+      "n068": {
+        "physArmorMul": 0.8
+      },
+      "n069": {
+        "internalArmorMul": 0.8
+      },
+      "n06A": {
+        "physArmorMul": 0.8
+      },
+      "n06B": {
+        "internalArmorMul": 0.8
+      },
+      "n06C": {
+        "physArmorMul": 0.8
+      },
+      "n06D": {
+        "internalArmorMul": 0.8
+      },
+      "n06E": {
+        "physArmorMul": 0.8
+      },
+      "n06F": {
+        "internalArmorMul": 0.8
+      },
+      "n0EA": {
+        "dodge": 6000,
+        "physArmorMul": 0.8
+      },
+      "n0EB": {
+        "internalArmorMul": 0.8
+      },
+      "n0EC": {
+        "physArmorMul": 0.8
+      },
+      "n0ED": {
+        "dodge": 6000,
+        "poisonResist": 0.3,
+        "internalArmorMul": 0.8
+      },
+      "n0EE": {
+        "dodge": 6000,
+        "critDefense": 2000,
+        "critDamageReduction": 2.0
+      }
+    }
   },
   {
     "id": "tu_quang_cac",
@@ -734,7 +1415,6 @@
     "entryZ": -175.25,
     "reqLevel": 40,
     "reqChuyenSinh": 1,
-    "hellReqChuyenSinh": 9,
     "timeLimitSeconds": 2400,
     "stages": [
       {
@@ -757,7 +1437,24 @@
         "mobCenterX": 296.0,
         "mobCenterZ": -176.0,
         "bossSpawnX": 296.0,
-        "bossSpawnZ": -192.0
+        "bossSpawnZ": -192.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 70,
+            "perCs": 30
+          },
+          "hiep_nghia": {
+            "base": 50,
+            "perCs": 10
+          },
+          "tu_quang": {
+            "base": 400,
+            "perCs": 100
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 2,
@@ -780,7 +1477,24 @@
         "mobCenterX": 296.0,
         "mobCenterZ": -176.0,
         "bossSpawnX": 296.0,
-        "bossSpawnZ": -192.0
+        "bossSpawnZ": -192.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 84,
+            "perCs": 36
+          },
+          "hiep_nghia": {
+            "base": 60,
+            "perCs": 10
+          },
+          "tu_quang": {
+            "base": 600,
+            "perCs": 100
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 3,
@@ -810,7 +1524,24 @@
           }
         ],
         "bossSpawnX": 296.0,
-        "bossSpawnZ": -192.0
+        "bossSpawnZ": -192.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 98,
+            "perCs": 42
+          },
+          "hiep_nghia": {
+            "base": 70,
+            "perCs": 10
+          },
+          "tu_quang": {
+            "base": 800,
+            "perCs": 100
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 4,
@@ -832,7 +1563,24 @@
         "mobCenterX": 296.0,
         "mobCenterZ": -176.0,
         "bossSpawnX": 296.0,
-        "bossSpawnZ": -192.0
+        "bossSpawnZ": -192.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 112,
+            "perCs": 48
+          },
+          "hiep_nghia": {
+            "base": 80,
+            "perCs": 10
+          },
+          "tu_quang": {
+            "base": 1000,
+            "perCs": 100
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 5,
@@ -863,6 +1611,23 @@
             "unitId": "n06R",
             "count": 1
           }
+        ],
+        "rewards": {
+          "danh_vong": {
+            "base": 126.0,
+            "perCs": 54
+          },
+          "hiep_nghia": {
+            "base": 90,
+            "perCs": 10
+          },
+          "tu_quang": {
+            "base": 1200,
+            "perCs": 100
+          }
+        },
+        "hiepNghiaRolls": [
+          10
         ]
       },
       {
@@ -896,12 +1661,30 @@
           }
         ],
         "bossSpawnX": 296.0,
-        "bossSpawnZ": -192.0
+        "bossSpawnZ": -192.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 140,
+            "perCs": 60
+          },
+          "hiep_nghia": {
+            "base": 100,
+            "perCs": 10
+          },
+          "tu_quang": {
+            "base": 1400,
+            "perCs": 100
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "chestLifetimeSeconds": 180
       },
       {
         "stageIndex": 7,
-        "name": "Ải 7 (Địa Ngục CS9): Hỏa Phụng",
-        "objectiveText": "Đánh bại Boss Hỏa Phụng để hoàn thành Tử Quang Các Địa Ngục!",
+        "name": "Ải 7 (CS9+): Hỏa Phụng",
+        "objectiveText": "Đánh bại Boss Hỏa Phụng để hoàn thành Tử Quang Các!",
         "bossUnitId": "n0E9",
         "bossName": "Hỏa Phụng",
         "bossHp": 450000000,
@@ -915,16 +1698,28 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "minChuyenSinh": 9,
-        "hellOnly": true,
         "bossSpawnX": 317.0,
-        "bossSpawnZ": -176.0
+        "bossSpawnZ": -176.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 154,
+            "perCs": 66
+          },
+          "hiep_nghia": {
+            "base": 110,
+            "perCs": 10
+          },
+          "tu_quang": {
+            "base": 5600,
+            "perCs": 100
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 20000,
-    "rewardExp": 200000,
-    "rewardPointKey": "tu_quang",
-    "rewardPointAmount": 4000
+    "mobBaseChuyenSinh": 1
   },
   {
     "id": "sat_thu_duong",
@@ -934,7 +1729,6 @@
     "entryZ": -410.5,
     "reqLevel": 40,
     "reqChuyenSinh": 2,
-    "hellReqChuyenSinh": 8,
     "timeLimitSeconds": 1790,
     "stages": [
       {
@@ -953,7 +1747,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -424.0
+        "mobCenterZ": -424.0,
+        "mobHp": 1000000,
+        "mobArmorBonus": 60,
+        "mobAttack": 5000,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 10,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 2,
@@ -971,7 +1785,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -424.0
+        "mobCenterZ": -424.0,
+        "mobHp": 1200000,
+        "mobArmorBonus": 75,
+        "mobAttack": 6000,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 20,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 3,
@@ -989,7 +1823,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -424.0
+        "mobCenterZ": -424.0,
+        "mobHp": 1400000,
+        "mobArmorBonus": 90,
+        "mobAttack": 6500,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 30,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 4,
@@ -1007,7 +1861,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -424.0
+        "mobCenterZ": -424.0,
+        "mobHp": 1600000,
+        "mobArmorBonus": 105,
+        "mobAttack": 7000,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 40,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 5,
@@ -1025,7 +1899,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -424.0
+        "mobCenterZ": -424.0,
+        "mobHp": 1800000,
+        "mobArmorBonus": 120,
+        "mobAttack": 7500,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 50,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 6,
@@ -1046,7 +1940,28 @@
         "mobCenterX": 185.0,
         "mobCenterZ": -424.0,
         "bossSpawnX": 185.0,
-        "bossSpawnZ": -433.5
+        "bossSpawnZ": -433.5,
+        "mobHp": 2000000,
+        "mobArmorBonus": 135,
+        "mobAttack": 8000,
+        "rewards": {
+          "danh_vong": {
+            "base": 60,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 80000,
+            "perCs": 20000
+          },
+          "su_mon": {
+            "base": 60,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5,
+          10
+        ]
       },
       {
         "stageIndex": 7,
@@ -1064,7 +1979,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -436.75
+        "mobCenterZ": -436.75,
+        "mobHp": 2200000,
+        "mobArmorBonus": 150,
+        "mobAttack": 8500,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 70,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 8,
@@ -1082,7 +2017,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -436.75
+        "mobCenterZ": -436.75,
+        "mobHp": 2400000,
+        "mobArmorBonus": 165,
+        "mobAttack": 9000,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 80,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 9,
@@ -1100,7 +2055,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -436.75
+        "mobCenterZ": -436.75,
+        "mobHp": 2600000,
+        "mobArmorBonus": 180,
+        "mobAttack": 9500,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 90,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 10,
@@ -1118,7 +2093,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -436.75
+        "mobCenterZ": -436.75,
+        "mobHp": 2800000,
+        "mobArmorBonus": 195,
+        "mobAttack": 10000,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 100,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 11,
@@ -1136,7 +2131,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -436.75
+        "mobCenterZ": -436.75,
+        "mobHp": 3000000,
+        "mobArmorBonus": 210,
+        "mobAttack": 10500,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 110,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 12,
@@ -1157,7 +2172,28 @@
         "mobCenterX": 185.0,
         "mobCenterZ": -436.75,
         "bossSpawnX": 185.0,
-        "bossSpawnZ": -436.75
+        "bossSpawnZ": -436.75,
+        "mobHp": 3200000,
+        "mobArmorBonus": 225,
+        "mobAttack": 11000,
+        "rewards": {
+          "danh_vong": {
+            "base": 60,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 80000,
+            "perCs": 20000
+          },
+          "su_mon": {
+            "base": 120,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5,
+          10
+        ]
       },
       {
         "stageIndex": 13,
@@ -1175,7 +2211,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -431.0
+        "mobCenterZ": -431.0,
+        "mobHp": 3400000,
+        "mobArmorBonus": 240,
+        "mobAttack": 11500,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 130,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 14,
@@ -1193,7 +2249,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -431.0
+        "mobCenterZ": -431.0,
+        "mobHp": 3600000,
+        "mobArmorBonus": 255,
+        "mobAttack": 12000,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 140,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 15,
@@ -1211,7 +2287,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -431.0
+        "mobCenterZ": -431.0,
+        "mobHp": 3800000,
+        "mobArmorBonus": 270,
+        "mobAttack": 12500,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 150,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 16,
@@ -1229,7 +2325,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -431.0
+        "mobCenterZ": -431.0,
+        "mobHp": 4000000,
+        "mobArmorBonus": 285,
+        "mobAttack": 13000,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 160,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 17,
@@ -1247,7 +2363,27 @@
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 24,
         "mobCenterX": 185.0,
-        "mobCenterZ": -431.0
+        "mobCenterZ": -431.0,
+        "mobHp": 4200000,
+        "mobArmorBonus": 300,
+        "mobAttack": 13500,
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 10
+          },
+          "exp": {
+            "base": 40000,
+            "perCs": 10000
+          },
+          "su_mon": {
+            "base": 170,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5
+        ]
       },
       {
         "stageIndex": 18,
@@ -1271,14 +2407,32 @@
         "mobCenterX": 185.0,
         "mobCenterZ": -431.0,
         "bossSpawnX": 185.25,
-        "bossSpawnZ": -454.25
+        "bossSpawnZ": -454.25,
+        "mobHp": 4400000,
+        "mobArmorBonus": 315,
+        "mobAttack": 14000,
+        "rewards": {
+          "danh_vong": {
+            "base": 90,
+            "perCs": 30
+          },
+          "exp": {
+            "base": 120000,
+            "perCs": 30000
+          },
+          "su_mon": {
+            "base": 180,
+            "perCs": 20
+          }
+        },
+        "hiepNghiaRolls": [
+          5,
+          10
+        ],
+        "chestLifetimeSeconds": 180
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 20000,
-    "rewardExp": 240000,
-    "rewardPointKey": "su_mon",
-    "rewardPointAmount": 1200
+    "mobBaseChuyenSinh": 2
   },
   {
     "id": "tan_lang",
@@ -1288,7 +2442,6 @@
     "entryZ": -94.0,
     "reqLevel": 40,
     "reqChuyenSinh": 2,
-    "hellReqChuyenSinh": 7,
     "timeLimitSeconds": 1620,
     "stages": [
       {
@@ -1308,7 +2461,21 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -94.25,
-        "bossSpawnZ": -93.75
+        "bossSpawnZ": -93.75,
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 300
+          },
+          "bac": {
+            "base": 8000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "bossLifetimeSeconds": 840
       },
       {
         "stageIndex": 2,
@@ -1472,7 +2639,22 @@
             "unitId": "n0BK",
             "count": 1
           }
-        ]
+        ],
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 400
+          },
+          "bac": {
+            "base": 10000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "mobLifetimeSeconds": 600,
+        "bossLifetimeSeconds": 720
       },
       {
         "stageIndex": 3,
@@ -1607,14 +2789,25 @@
             "unitId": "n0BL",
             "count": 1
           }
-        ]
+        ],
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 500
+          },
+          "bac": {
+            "base": 12000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "mobLifetimeSeconds": 600,
+        "bossLifetimeSeconds": 900
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 30000,
-    "rewardExp": 350000,
-    "rewardPointKey": "hiep_nghia",
-    "rewardPointAmount": 500
+    "mobBaseChuyenSinh": 6
   },
   {
     "id": "yen_tiec_long_mon",
@@ -1624,7 +2817,6 @@
     "entryZ": -239.75,
     "reqLevel": 40,
     "reqChuyenSinh": 2,
-    "hellReqChuyenSinh": 8,
     "timeLimitSeconds": 1080,
     "stages": [
       {
@@ -1646,20 +2838,60 @@
         "mobCenterZ": -249.0,
         "mobSpawnPoints": [
           {
-            "x": -18.2,
-            "z": -248.2,
-            "spread": 10.0,
+            "x": -18.25,
+            "z": -248.25,
+            "width": 35.5,
+            "depth": 28.5,
             "unitId": "n0CP",
             "count": 20
           },
           {
-            "x": 18.0,
-            "z": -252.0,
-            "spread": 7.0,
+            "x": 18,
+            "z": -252,
+            "width": 21,
+            "depth": 24,
             "unitId": "n0CP",
             "count": 10
           }
-        ]
+        ],
+        "mobChuyenSinh": 2,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 150
+          },
+          "cong_trang": {
+            "base": 600
+          },
+          "exp": {
+            "base": 200000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "memberMinChuyenSinh": 2,
+        "gatherBonus": {
+          "tier": 5,
+          "intervalSeconds": 0.5,
+          "lifetimeSeconds": 300,
+          "points": [
+            {
+              "x": -18.25,
+              "z": -248.25,
+              "width": 35.5,
+              "depth": 28.5,
+              "count": 6
+            },
+            {
+              "x": 18,
+              "z": -252,
+              "width": 21,
+              "depth": 24,
+              "count": 4
+            }
+          ]
+        }
       },
       {
         "stageIndex": 2,
@@ -1680,20 +2912,60 @@
         "mobCenterZ": -249.0,
         "mobSpawnPoints": [
           {
-            "x": -18.2,
-            "z": -248.2,
-            "spread": 10.0,
+            "x": -18.25,
+            "z": -248.25,
+            "width": 35.5,
+            "depth": 28.5,
             "unitId": "n0CP",
             "count": 20
           },
           {
-            "x": 18.0,
-            "z": -252.0,
-            "spread": 7.0,
+            "x": 18,
+            "z": -252,
+            "width": 21,
+            "depth": 24,
             "unitId": "n0CP",
             "count": 10
           }
-        ]
+        ],
+        "mobChuyenSinh": 3,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 200
+          },
+          "cong_trang": {
+            "base": 800
+          },
+          "exp": {
+            "base": 250000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "memberMinChuyenSinh": 3,
+        "gatherBonus": {
+          "tier": 6,
+          "intervalSeconds": 0.5,
+          "lifetimeSeconds": 300,
+          "points": [
+            {
+              "x": -18.25,
+              "z": -248.25,
+              "width": 35.5,
+              "depth": 28.5,
+              "count": 6
+            },
+            {
+              "x": 18,
+              "z": -252,
+              "width": 21,
+              "depth": 24,
+              "count": 4
+            }
+          ]
+        }
       },
       {
         "stageIndex": 3,
@@ -1714,20 +2986,60 @@
         "mobCenterZ": -249.0,
         "mobSpawnPoints": [
           {
-            "x": -18.2,
-            "z": -248.2,
-            "spread": 10.0,
+            "x": -18.25,
+            "z": -248.25,
+            "width": 35.5,
+            "depth": 28.5,
             "unitId": "n0CP",
             "count": 20
           },
           {
-            "x": 18.0,
-            "z": -252.0,
-            "spread": 7.0,
+            "x": 18,
+            "z": -252,
+            "width": 21,
+            "depth": 24,
             "unitId": "n0CP",
             "count": 10
           }
-        ]
+        ],
+        "mobChuyenSinh": 4,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 250
+          },
+          "cong_trang": {
+            "base": 1000
+          },
+          "exp": {
+            "base": 300000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "memberMinChuyenSinh": 4,
+        "gatherBonus": {
+          "tier": 7,
+          "intervalSeconds": 0.5,
+          "lifetimeSeconds": 300,
+          "points": [
+            {
+              "x": -18.25,
+              "z": -248.25,
+              "width": 35.5,
+              "depth": 28.5,
+              "count": 6
+            },
+            {
+              "x": 18,
+              "z": -252,
+              "width": 21,
+              "depth": 24,
+              "count": 4
+            }
+          ]
+        }
       },
       {
         "stageIndex": 4,
@@ -1748,20 +3060,60 @@
         "mobCenterZ": -249.0,
         "mobSpawnPoints": [
           {
-            "x": -18.2,
-            "z": -248.2,
-            "spread": 10.0,
+            "x": -18.25,
+            "z": -248.25,
+            "width": 35.5,
+            "depth": 28.5,
             "unitId": "n0CP",
             "count": 20
           },
           {
-            "x": 18.0,
-            "z": -252.0,
-            "spread": 7.0,
+            "x": 18,
+            "z": -252,
+            "width": 21,
+            "depth": 24,
             "unitId": "n0CP",
             "count": 10
           }
-        ]
+        ],
+        "mobChuyenSinh": 5,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 300
+          },
+          "cong_trang": {
+            "base": 1200
+          },
+          "exp": {
+            "base": 350000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "memberMinChuyenSinh": 5,
+        "gatherBonus": {
+          "tier": 8,
+          "intervalSeconds": 0.5,
+          "lifetimeSeconds": 300,
+          "points": [
+            {
+              "x": -18.25,
+              "z": -248.25,
+              "width": 35.5,
+              "depth": 28.5,
+              "count": 6
+            },
+            {
+              "x": 18,
+              "z": -252,
+              "width": 21,
+              "depth": 24,
+              "count": 4
+            }
+          ]
+        }
       },
       {
         "stageIndex": 5,
@@ -1782,20 +3134,60 @@
         "mobCenterZ": -249.0,
         "mobSpawnPoints": [
           {
-            "x": -18.2,
-            "z": -248.2,
-            "spread": 10.0,
+            "x": -18.25,
+            "z": -248.25,
+            "width": 35.5,
+            "depth": 28.5,
             "unitId": "n0CP",
             "count": 20
           },
           {
-            "x": 18.0,
-            "z": -252.0,
-            "spread": 7.0,
+            "x": 18,
+            "z": -252,
+            "width": 21,
+            "depth": 24,
             "unitId": "n0CP",
             "count": 10
           }
-        ]
+        ],
+        "mobChuyenSinh": 6,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 350
+          },
+          "cong_trang": {
+            "base": 1400
+          },
+          "exp": {
+            "base": 400000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "memberMinChuyenSinh": 6,
+        "gatherBonus": {
+          "tier": 9,
+          "intervalSeconds": 0.5,
+          "lifetimeSeconds": 300,
+          "points": [
+            {
+              "x": -18.25,
+              "z": -248.25,
+              "width": 35.5,
+              "depth": 28.5,
+              "count": 6
+            },
+            {
+              "x": 18,
+              "z": -252,
+              "width": 21,
+              "depth": 24,
+              "count": 4
+            }
+          ]
+        }
       },
       {
         "stageIndex": 6,
@@ -1816,20 +3208,60 @@
         "mobCenterZ": -249.0,
         "mobSpawnPoints": [
           {
-            "x": -18.2,
-            "z": -248.2,
-            "spread": 10.0,
+            "x": -18.25,
+            "z": -248.25,
+            "width": 35.5,
+            "depth": 28.5,
             "unitId": "n0CP",
             "count": 20
           },
           {
-            "x": 18.0,
-            "z": -252.0,
-            "spread": 7.0,
+            "x": 18,
+            "z": -252,
+            "width": 21,
+            "depth": 24,
             "unitId": "n0CP",
             "count": 10
           }
-        ]
+        ],
+        "mobChuyenSinh": 7,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 400
+          },
+          "cong_trang": {
+            "base": 1600
+          },
+          "exp": {
+            "base": 450000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "memberMinChuyenSinh": 7,
+        "gatherBonus": {
+          "tier": 10,
+          "intervalSeconds": 0.5,
+          "lifetimeSeconds": 300,
+          "points": [
+            {
+              "x": -18.25,
+              "z": -248.25,
+              "width": 35.5,
+              "depth": 28.5,
+              "count": 6
+            },
+            {
+              "x": 18,
+              "z": -252,
+              "width": 21,
+              "depth": 24,
+              "count": 4
+            }
+          ]
+        }
       },
       {
         "stageIndex": 7,
@@ -1854,27 +3286,44 @@
         "bossSpawnZ": -260.5,
         "mobSpawnPoints": [
           {
-            "x": -18.2,
-            "z": -248.2,
-            "spread": 10.0,
+            "x": -18.25,
+            "z": -248.25,
+            "width": 35.5,
+            "depth": 28.5,
             "unitId": "n0CP",
             "count": 20
           },
           {
-            "x": 18.0,
-            "z": -252.0,
-            "spread": 7.0,
+            "x": 18,
+            "z": -252,
+            "width": 21,
+            "depth": 24,
             "unitId": "n0CP",
             "count": 10
           }
-        ]
+        ],
+        "mobChuyenSinh": 8,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 900
+          },
+          "cong_trang": {
+            "base": 3600
+          },
+          "exp": {
+            "base": 1000000
+          },
+          "bac": {
+            "base": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "memberMinChuyenSinh": 8
       }
-    ],
-    "rewardGold": 30,
-    "rewardChanKhi": 25000,
-    "rewardExp": 300000,
-    "rewardPointKey": "cong_trang",
-    "rewardPointAmount": 3600
+    ]
   },
   {
     "id": "thien_mon_tran",
@@ -1884,7 +3333,6 @@
     "entryZ": -164.5,
     "reqLevel": 40,
     "reqChuyenSinh": 3,
-    "hellReqChuyenSinh": 9,
     "timeLimitSeconds": 2400,
     "stages": [
       {
@@ -1942,6 +3390,23 @@
             "unitId": "n07D",
             "count": 1
           }
+        ],
+        "rewards": {
+          "danh_vong": {
+            "base": 100,
+            "perCs": 30
+          },
+          "cong_trang": {
+            "base": 100,
+            "perCs": 200
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
         ]
       },
       {
@@ -1987,6 +3452,23 @@
             "unitId": "n077",
             "count": 10
           }
+        ],
+        "rewards": {
+          "danh_vong": {
+            "base": 120,
+            "perCs": 30
+          },
+          "cong_trang": {
+            "base": 300,
+            "perCs": 200
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
         ]
       },
       {
@@ -2028,6 +3510,23 @@
             "unitId": "n07G",
             "count": 1
           }
+        ],
+        "rewards": {
+          "danh_vong": {
+            "base": 140,
+            "perCs": 30
+          },
+          "cong_trang": {
+            "base": 500,
+            "perCs": 200
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
         ]
       },
       {
@@ -2047,7 +3546,24 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -414.25,
-        "bossSpawnZ": -348.5
+        "bossSpawnZ": -348.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 160,
+            "perCs": 30
+          },
+          "cong_trang": {
+            "base": 700,
+            "perCs": 200
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 5,
@@ -2068,14 +3584,27 @@
         "mobCenterX": -414.25,
         "mobCenterZ": -345.75,
         "bossSpawnX": -414.75,
-        "bossSpawnZ": -366.25
+        "bossSpawnZ": -366.25,
+        "rewards": {
+          "danh_vong": {
+            "base": 180,
+            "perCs": 30
+          },
+          "cong_trang": {
+            "base": 900,
+            "perCs": 200
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 30000,
-    "rewardExp": 350000,
-    "rewardPointKey": "cong_trang",
-    "rewardPointAmount": 3000
+    "mobBaseChuyenSinh": 3
   },
   {
     "id": "thu_vien_thach_co",
@@ -2085,7 +3614,6 @@
     "entryZ": -359.25,
     "reqLevel": 40,
     "reqChuyenSinh": 4,
-    "hellReqChuyenSinh": 7,
     "timeLimitSeconds": 2400,
     "stages": [
       {
@@ -2108,7 +3636,32 @@
         "mobCenterX": 121.75,
         "mobCenterZ": -384.5,
         "bossSpawnX": 121.25,
-        "bossSpawnZ": -391.5
+        "bossSpawnZ": -391.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 100,
+            "perCs": 30
+          },
+          "su_mon": {
+            "base": -120,
+            "perCs": 80
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          },
+          "chan_khi": {
+            "base": -1500,
+            "perCs": 1000
+          },
+          "bac": {
+            "base": 5000,
+            "minCs": 5
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 2,
@@ -2129,7 +3682,32 @@
         "mobCenterX": 62.75,
         "mobCenterZ": -447.0,
         "bossSpawnX": 62.75,
-        "bossSpawnZ": -447.0
+        "bossSpawnZ": -447.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 120,
+            "perCs": 30
+          },
+          "su_mon": {
+            "base": -80,
+            "perCs": 80
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          },
+          "chan_khi": {
+            "base": -1000,
+            "perCs": 1000
+          },
+          "bac": {
+            "base": 6000,
+            "minCs": 5
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 3,
@@ -2150,28 +3728,79 @@
         "mobCenterX": 63.25,
         "mobCenterZ": -413.25,
         "bossSpawnX": 63.25,
-        "bossSpawnZ": -409.0
+        "bossSpawnZ": -409.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 140,
+            "perCs": 30
+          },
+          "su_mon": {
+            "base": -40,
+            "perCs": 80
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          },
+          "chan_khi": {
+            "base": -500,
+            "perCs": 1000
+          },
+          "bac": {
+            "base": 7000,
+            "minCs": 5
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 4,
         "name": "Ải 4: Ngu Viên",
-        "objectiveText": "Phá hủy 15 Ngự Hồn Thạch (xuất hiện mỗi 6s; không để tồn tại quá 3 viên cùng lúc!) để triệu hồi Tư Mã Nhạn Nam",
+        "objectiveText": "Dùng Trận Pháp Thạch Cổ để bắt đầu: 15 Ngự Hồn Thạch, mỗi 6 giây một viên, không để quá 3 viên cùng lúc. Hết 90 giây Tư Mã Nhạn Nam xuất hiện",
         "bossUnitId": "n07Q",
         "bossName": "Tư Mã Nhạn Nam",
         "bossHp": 67200000,
         "mobUnitId": "n07K",
-        "mobCount": 1,
+        "mobCount": 0,
         "dropTableId": "drop_tvtc_boss_4",
         "mobDropTableId": "drop_tvtc_mob",
         "playerSpawnX": 65.0,
         "playerSpawnZ": -395.0,
         "mobSpreadRadius": 12.0,
-        "mobKillTarget": 15,
+        "bossSummonedByPlayer": true,
+        "mobsRequiredToClear": false,
         "mechanicType": "tvtc_ai4_ngu_hon_thach",
         "mobCenterX": 65.75,
         "mobCenterZ": -373.75,
         "bossSpawnX": 74.25,
-        "bossSpawnZ": -372.5
+        "bossSpawnZ": -372.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 160,
+            "perCs": 30
+          },
+          "su_mon": {
+            "base": 0,
+            "perCs": 80
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          },
+          "chan_khi": {
+            "base": 0,
+            "perCs": 1000
+          },
+          "bac": {
+            "base": 8000,
+            "minCs": 5
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 5,
@@ -2192,11 +3821,36 @@
         "mobCenterX": 22.75,
         "mobCenterZ": -385.5,
         "bossSpawnX": 22.75,
-        "bossSpawnZ": -394.0
+        "bossSpawnZ": -394.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 180,
+            "perCs": 30
+          },
+          "su_mon": {
+            "base": 40,
+            "perCs": 80
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          },
+          "chan_khi": {
+            "base": 500,
+            "perCs": 1000
+          },
+          "bac": {
+            "base": 9000,
+            "minCs": 5
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 6,
-        "name": "Ải 6 (Địa Ngục CS7): Thạch Cổ Biệt Viện",
+        "name": "Ải 6 (CS7+): Thạch Cổ Biệt Viện",
         "objectiveText": "Đánh bại Môn Chủ Đậu Hạo tại Thạch Cổ Biệt Viện!",
         "bossUnitId": "n0E8",
         "bossName": "Môn Chủ Đậu Hạo",
@@ -2211,16 +3865,36 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "minChuyenSinh": 7,
-        "hellOnly": true,
         "bossSpawnX": 16.75,
-        "bossSpawnZ": -441.0
+        "bossSpawnZ": -441.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 200,
+            "perCs": 30
+          },
+          "su_mon": {
+            "base": 80,
+            "perCs": 80
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 1000
+          },
+          "bac": {
+            "base": 10000,
+            "minCs": 5
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 35000,
-    "rewardExp": 400000,
-    "rewardPointKey": "su_mon",
-    "rewardPointAmount": 1500
+    "mobBaseChuyenSinh": 4
   },
   {
     "id": "quy_mon_hoi_lang",
@@ -2230,7 +3904,6 @@
     "entryZ": -51.25,
     "reqLevel": 40,
     "reqChuyenSinh": 4,
-    "hellReqChuyenSinh": 8,
     "timeLimitSeconds": 3600,
     "stages": [
       {
@@ -2252,12 +3925,10 @@
           "n0BN"
         ],
         "mobKillTarget": 200,
-        "mobRespawnSeconds": 10.0,
         "mobCenterX": -225.25,
         "mobCenterZ": -110.5,
         "bossSpawnX": -225.25,
         "bossSpawnZ": -110.5,
-        "mechanicType": "quy_mon_huyet_lien",
         "mobSpawnPoints": [
           {
             "x": -225.2,
@@ -2273,7 +3944,9 @@
             "unitId": "n0BN",
             "count": 16
           }
-        ]
+        ],
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0
       },
       {
         "stageIndex": 2,
@@ -2290,30 +3963,72 @@
         "playerSpawnZ": -68.5,
         "mobSpreadRadius": 14.0,
         "mobKillTarget": 8,
-        "mobRespawnSeconds": 1.0,
         "mobCenterX": -210.0,
         "mobCenterZ": -68.5,
         "bossSpawnX": -187.75,
-        "bossSpawnZ": -87.0
+        "bossSpawnZ": -87.0,
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 200
+          },
+          "chan_khi": {
+            "base": 15000
+          }
+        },
+        "hiepNghiaRolls": [
+          100
+        ]
       },
       {
         "stageIndex": 3,
         "name": "Đèn 3: Sát Lục Quỷ Đế",
-        "objectiveText": "Đánh bại Boss Sát Lục Quỷ Đế tại Huyết Hồn Thạch để thắp sáng ngọn đèn thứ 3",
+        "objectiveText": "Tích đủ 300 đạo sát lục chi khí (hạ quái ở bất cứ đâu), rồi dùng Huyết Hồn Thạch triệu hồi Sát Lục Quỷ Đế. Quỷ Đế biến mất sau 10 phút",
         "bossUnitId": "n0BQ",
         "bossName": "Sát Lục Quỷ Đế",
         "bossHp": 147000000,
-        "mobUnitId": "",
-        "mobCount": 0,
+        "mobUnitId": "n0BM",
+        "mobCount": 30,
         "dropTableId": "drop_qm_sat_luc",
-        "mobDropTableId": "",
+        "mobDropTableId": "drop_qm_mob",
         "playerSpawnX": -156.25,
         "playerSpawnZ": -124.5,
         "mobSpreadRadius": 10.0,
-        "bossSpawnsWithWave": true,
+        "mobCenterX": -225.25,
+        "mobCenterZ": -110.5,
+        "mobSpawnPoints": [
+          {
+            "x": -225.2,
+            "z": -110.5,
+            "spread": 14.0,
+            "unitId": "n0BM",
+            "count": 14
+          },
+          {
+            "x": -225.2,
+            "z": -110.5,
+            "spread": 14.0,
+            "unitId": "n0BN",
+            "count": 16
+          }
+        ],
         "mobsRequiredToClear": false,
         "bossSpawnX": -156.25,
-        "bossSpawnZ": -124.5
+        "bossSpawnZ": -124.5,
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 400
+          },
+          "chan_khi": {
+            "base": 20000
+          }
+        },
+        "hiepNghiaRolls": [
+          100
+        ]
       },
       {
         "stageIndex": 4,
@@ -2332,7 +4047,20 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -139.75,
-        "bossSpawnZ": -74.0
+        "bossSpawnZ": -74.0,
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 600
+          },
+          "chan_khi": {
+            "base": 25000
+          }
+        },
+        "hiepNghiaRolls": [
+          100
+        ]
       },
       {
         "stageIndex": 5,
@@ -2351,7 +4079,20 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -225.75,
-        "bossSpawnZ": -132.5
+        "bossSpawnZ": -132.5,
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 800
+          },
+          "chan_khi": {
+            "base": 30000
+          }
+        },
+        "hiepNghiaRolls": [
+          100
+        ]
       },
       {
         "stageIndex": 6,
@@ -2370,14 +4111,24 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -225.75,
-        "bossSpawnZ": -132.5
+        "bossSpawnZ": -132.5,
+        "mobChuyenSinh": 0,
+        "bossChuyenSinh": 0,
+        "rewards": {
+          "danh_vong": {
+            "base": 1000
+          },
+          "chan_khi": {
+            "base": 35000
+          }
+        },
+        "hiepNghiaRolls": [
+          100
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 40000,
-    "rewardExp": 450000,
-    "rewardPointKey": "hiep_nghia",
-    "rewardPointAmount": 600
+    "mobBaseChuyenSinh": 5,
+    "openZone": true
   },
   {
     "id": "luong_son_bac",
@@ -2387,8 +4138,7 @@
     "entryZ": -323.0,
     "reqLevel": 40,
     "reqChuyenSinh": 5,
-    "hellReqChuyenSinh": 8,
-    "timeLimitSeconds": 2600,
+    "timeLimitSeconds": 1400,
     "stages": [
       {
         "stageIndex": 1,
@@ -2410,7 +4160,24 @@
         "mobCenterX": 174.75,
         "mobCenterZ": -321.75,
         "bossSpawnX": 174.75,
-        "bossSpawnZ": -321.75
+        "bossSpawnZ": -321.75,
+        "rewards": {
+          "danh_vong": {
+            "base": -50,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": -1500,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 2,
@@ -2429,7 +4196,8 @@
         "mobKillTarget": 10,
         "waveTimeoutSeconds": 120.0,
         "mobCenterX": 201.75,
-        "mobCenterZ": -324.75
+        "mobCenterZ": -324.75,
+        "waveStartDelaySeconds": 10
       },
       {
         "stageIndex": 3,
@@ -2448,7 +4216,8 @@
         "mobKillTarget": 10,
         "waveTimeoutSeconds": 120.0,
         "mobCenterX": 201.75,
-        "mobCenterZ": -324.75
+        "mobCenterZ": -324.75,
+        "waveStartDelaySeconds": 10
       },
       {
         "stageIndex": 4,
@@ -2467,7 +4236,8 @@
         "mobKillTarget": 10,
         "waveTimeoutSeconds": 120.0,
         "mobCenterX": 201.75,
-        "mobCenterZ": -324.75
+        "mobCenterZ": -324.75,
+        "waveStartDelaySeconds": 10
       },
       {
         "stageIndex": 5,
@@ -2486,7 +4256,8 @@
         "mobKillTarget": 10,
         "waveTimeoutSeconds": 120.0,
         "mobCenterX": 201.75,
-        "mobCenterZ": -324.75
+        "mobCenterZ": -324.75,
+        "waveStartDelaySeconds": 10
       },
       {
         "stageIndex": 6,
@@ -2515,7 +4286,24 @@
           }
         ],
         "bossSpawnX": 206.25,
-        "bossSpawnZ": -334.25
+        "bossSpawnZ": -334.25,
+        "rewards": {
+          "danh_vong": {
+            "base": -20,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": -1000,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 7,
@@ -2534,7 +4322,6 @@
         "mobKillTarget": 10,
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": true,
-        "mechanicType": "lsb_ai3_ba_boss",
         "extraBosses": [
           {
             "unitId": "n07Z",
@@ -2543,7 +4330,10 @@
             "dropTableId": "drop_lsb_boss_3",
             "spawnX": 195.75,
             "spawnZ": -364.0,
-            "spawnDelaySeconds": 180.0
+            "spawnDelaySeconds": 180.0,
+            "skipWhenDead": [
+              "n07Y"
+            ]
           },
           {
             "unitId": "n080",
@@ -2552,13 +4342,34 @@
             "dropTableId": "drop_lsb_boss_3",
             "spawnX": 206.25,
             "spawnZ": -371.5,
-            "spawnDelaySeconds": 420.0
+            "spawnDelaySeconds": 420.0,
+            "skipWhenDead": [
+              "n07Y",
+              "n07Z"
+            ]
           }
         ],
         "mobCenterX": 206.0,
         "mobCenterZ": -360.5,
         "bossSpawnX": 206.0,
-        "bossSpawnZ": -360.5
+        "bossSpawnZ": -360.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 10,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": -500,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 8,
@@ -2579,7 +4390,24 @@
         "mobCenterX": 172.0,
         "mobCenterZ": -363.0,
         "bossSpawnX": 172.0,
-        "bossSpawnZ": -363.0
+        "bossSpawnZ": -363.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 40,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": 0,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 9,
@@ -2599,7 +4427,24 @@
         "mobsRequiredToClear": false,
         "bossSpawnDelaySeconds": 10.0,
         "bossSpawnX": 172.0,
-        "bossSpawnZ": -363.0
+        "bossSpawnZ": -363.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 70,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": 500,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 10,
@@ -2620,7 +4465,24 @@
         "bossSpawnDelaySeconds": 10.0,
         "minChuyenSinh": 6,
         "bossSpawnX": 172.0,
-        "bossSpawnZ": -363.0
+        "bossSpawnZ": -363.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 100,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": 1000,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 11,
@@ -2641,7 +4503,24 @@
         "bossSpawnDelaySeconds": 10.0,
         "minChuyenSinh": 7,
         "bossSpawnX": 172.0,
-        "bossSpawnZ": -363.0
+        "bossSpawnZ": -363.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 130,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": 1500,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 12,
@@ -2662,7 +4541,24 @@
         "bossSpawnDelaySeconds": 10.0,
         "minChuyenSinh": 8,
         "bossSpawnX": 172.0,
-        "bossSpawnZ": -363.0
+        "bossSpawnZ": -363.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 160,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": 2000,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 13,
@@ -2683,92 +4579,27 @@
         "bossSpawnDelaySeconds": 10.0,
         "minChuyenSinh": 8,
         "bossSpawnX": 172.0,
-        "bossSpawnZ": -363.0
+        "bossSpawnZ": -363.0,
+        "rewards": {
+          "danh_vong": {
+            "base": 190,
+            "perCs": 50
+          },
+          "chan_khi": {
+            "base": 2500,
+            "perCs": 1000
+          },
+          "exp": {
+            "base": 50000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 45000,
-    "rewardExp": 500000,
-    "rewardPointKey": "hiep_nghia",
-    "rewardPointAmount": 700
-  },
-  {
-    "id": "trieu_hoi_boss",
-    "name": "Boss Triệu Hồi (Kỳ Lân Thú / Bạch Hổ / Cùng Kỳ)",
-    "zoneId": "mat_that_su_mon",
-    "entryX": 115.0,
-    "entryZ": -315.0,
-    "reqLevel": 40,
-    "reqChuyenSinh": 5,
-    "hellReqChuyenSinh": 10,
-    "timeLimitSeconds": 600,
-    "stages": [
-      {
-        "stageIndex": 1,
-        "name": "Triệu Hồi: Kỳ Lân Thú",
-        "objectiveText": "Đánh bại Boss Triệu Hồi Kỳ Lân Thú trong 10 phút",
-        "bossUnitId": "n0DZ",
-        "bossName": "Kỳ Lân Thú",
-        "bossHp": 294000000,
-        "mobUnitId": "",
-        "mobCount": 0,
-        "dropTableId": "drop_thb_ky_lan",
-        "mobDropTableId": "",
-        "playerSpawnX": 115.0,
-        "playerSpawnZ": -315.0,
-        "mobSpreadRadius": 10.0,
-        "bossSpawnsWithWave": true,
-        "mobsRequiredToClear": false,
-        "bossSpawnX": 121.0,
-        "bossSpawnZ": -320.25
-      },
-      {
-        "stageIndex": 2,
-        "name": "Triệu Hồi (CS6+): Bạch Hổ",
-        "objectiveText": "Đánh bại Boss Triệu Hồi Bạch Hổ trong 10 phút",
-        "bossUnitId": "n0FA",
-        "bossName": "Bạch Hổ",
-        "bossHp": 156000000,
-        "mobUnitId": "",
-        "mobCount": 0,
-        "dropTableId": "drop_thb_bach_ho",
-        "mobDropTableId": "",
-        "playerSpawnX": 115.0,
-        "playerSpawnZ": -264.0,
-        "mobSpreadRadius": 10.0,
-        "bossSpawnsWithWave": true,
-        "mobsRequiredToClear": false,
-        "minChuyenSinh": 6,
-        "bossSpawnX": 124.5,
-        "bossSpawnZ": -263.75
-      },
-      {
-        "stageIndex": 3,
-        "name": "Triệu Hồi (CS10): Cùng Kỳ",
-        "objectiveText": "Đánh bại Boss Triệu Hồi Cùng Kỳ trong 10 phút",
-        "bossUnitId": "n0FB",
-        "bossName": "Cùng Kỳ",
-        "bossHp": 531000000,
-        "mobUnitId": "",
-        "mobCount": 0,
-        "dropTableId": "drop_thb_cung_ky",
-        "mobDropTableId": "",
-        "playerSpawnX": 115.0,
-        "playerSpawnZ": -264.0,
-        "mobSpreadRadius": 10.0,
-        "bossSpawnsWithWave": true,
-        "mobsRequiredToClear": false,
-        "minChuyenSinh": 10,
-        "hellOnly": true,
-        "bossSpawnX": 124.5,
-        "bossSpawnZ": -263.75
-      }
-    ],
-    "rewardGold": 40,
-    "rewardChanKhi": 40000,
-    "rewardExp": 500000,
-    "rewardPointKey": "hiep_nghia",
-    "rewardPointAmount": 800
+    "mobBaseChuyenSinh": 5
   },
   {
     "id": "nhat_pham_duong",
@@ -2778,7 +4609,6 @@
     "entryZ": -279.5,
     "reqLevel": 40,
     "reqChuyenSinh": 6,
-    "hellReqChuyenSinh": 8,
     "timeLimitSeconds": 1200,
     "stages": [
       {
@@ -2789,17 +4619,55 @@
         "bossName": "",
         "bossHp": 0,
         "mobUnitId": "n0DJ",
-        "mobCount": 16,
+        "mobCount": 0,
         "dropTableId": "",
         "mobDropTableId": "drop_npd_mob",
         "playerSpawnX": -149.75,
         "playerSpawnZ": -279.5,
         "mobSpreadRadius": 16.0,
         "mobKillTarget": 30,
-        "mobRespawnSeconds": 5.0,
-        "mechanicType": "npd_periodic_spawner",
+        "mechanicType": "",
         "mobCenterX": -113.5,
-        "mobCenterZ": -279.5
+        "mobCenterZ": -279.5,
+        "trickle": {
+          "unitId": "n0DJ",
+          "intervalSeconds": 5,
+          "maxAlive": 16,
+          "targetX": -113,
+          "targetZ": -280,
+          "points": [
+            {
+              "x": -144.75,
+              "z": -316.75,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -106.75,
+              "z": -317.25,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -103,
+              "z": -241.75,
+              "width": 51,
+              "depth": 14.5
+            },
+            {
+              "x": -76,
+              "z": -277.75,
+              "width": 16,
+              "depth": 17.5
+            },
+            {
+              "x": -113,
+              "z": -280,
+              "width": 9,
+              "depth": 19
+            }
+          ]
+        }
       },
       {
         "stageIndex": 2,
@@ -2811,7 +4679,7 @@
         "mobUnitId": "",
         "mobCount": 0,
         "dropTableId": "drop_npd_boss_123",
-        "mobDropTableId": "",
+        "mobDropTableId": "drop_npd_mob",
         "playerSpawnX": -113.5,
         "playerSpawnZ": -279.5,
         "mobSpreadRadius": 10.0,
@@ -2836,7 +4704,59 @@
           }
         ],
         "bossSpawnX": -144.5,
-        "bossSpawnZ": -321.0
+        "bossSpawnZ": -321.0,
+        "rewards": {
+          "danh_vong": {
+            "base": -90,
+            "perCs": 50
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "trickle": {
+          "unitId": "n0DJ",
+          "intervalSeconds": 5,
+          "maxAlive": 16,
+          "targetX": -113,
+          "targetZ": -280,
+          "points": [
+            {
+              "x": -144.75,
+              "z": -316.75,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -106.75,
+              "z": -317.25,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -103,
+              "z": -241.75,
+              "width": 51,
+              "depth": 14.5
+            },
+            {
+              "x": -76,
+              "z": -277.75,
+              "width": 16,
+              "depth": 17.5
+            },
+            {
+              "x": -113,
+              "z": -280,
+              "width": 9,
+              "depth": 19
+            }
+          ]
+        }
       },
       {
         "stageIndex": 3,
@@ -2848,14 +4768,66 @@
         "mobUnitId": "",
         "mobCount": 0,
         "dropTableId": "drop_npd_boss_4",
-        "mobDropTableId": "",
+        "mobDropTableId": "drop_npd_mob",
         "playerSpawnX": -113.5,
         "playerSpawnZ": -279.5,
         "mobSpreadRadius": 10.0,
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -113.5,
-        "bossSpawnZ": -279.5
+        "bossSpawnZ": -279.5,
+        "rewards": {
+          "danh_vong": {
+            "base": -30,
+            "perCs": 50
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "trickle": {
+          "unitId": "n0DJ",
+          "intervalSeconds": 5,
+          "maxAlive": 16,
+          "targetX": -113,
+          "targetZ": -280,
+          "points": [
+            {
+              "x": -144.75,
+              "z": -316.75,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -106.75,
+              "z": -317.25,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -103,
+              "z": -241.75,
+              "width": 51,
+              "depth": 14.5
+            },
+            {
+              "x": -76,
+              "z": -277.75,
+              "width": 16,
+              "depth": 17.5
+            },
+            {
+              "x": -113,
+              "z": -280,
+              "width": 9,
+              "depth": 19
+            }
+          ]
+        }
       },
       {
         "stageIndex": 4,
@@ -2867,7 +4839,7 @@
         "mobUnitId": "",
         "mobCount": 0,
         "dropTableId": "drop_npd_boss_5",
-        "mobDropTableId": "",
+        "mobDropTableId": "drop_npd_mob",
         "playerSpawnX": -85.0,
         "playerSpawnZ": -241.5,
         "mobSpreadRadius": 10.0,
@@ -2875,7 +4847,59 @@
         "mobsRequiredToClear": false,
         "bossSpawnX": -85.0,
         "bossSpawnZ": -241.5,
-        "mechanicType": "npd_ai4_phan_don"
+        "mechanicType": "npd_ai4_phan_don",
+        "rewards": {
+          "danh_vong": {
+            "base": 30,
+            "perCs": 50
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "trickle": {
+          "unitId": "n0DJ",
+          "intervalSeconds": 5,
+          "maxAlive": 16,
+          "targetX": -113,
+          "targetZ": -280,
+          "points": [
+            {
+              "x": -144.75,
+              "z": -316.75,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -106.75,
+              "z": -317.25,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -103,
+              "z": -241.75,
+              "width": 51,
+              "depth": 14.5
+            },
+            {
+              "x": -76,
+              "z": -277.75,
+              "width": 16,
+              "depth": 17.5
+            },
+            {
+              "x": -113,
+              "z": -280,
+              "width": 9,
+              "depth": 19
+            }
+          ]
+        }
       },
       {
         "stageIndex": 5,
@@ -2887,7 +4911,7 @@
         "mobUnitId": "",
         "mobCount": 0,
         "dropTableId": "drop_npd_boss_6",
-        "mobDropTableId": "",
+        "mobDropTableId": "drop_npd_mob",
         "playerSpawnX": -71.5,
         "playerSpawnZ": -279.5,
         "mobSpreadRadius": 10.0,
@@ -2897,14 +4921,124 @@
         "chestCount": 3,
         "chestDropTableId": "drop_npd_chest",
         "bossSpawnX": -71.5,
-        "bossSpawnZ": -279.5
+        "bossSpawnZ": -279.5,
+        "rewards": {
+          "danh_vong": {
+            "base": 90,
+            "perCs": 50
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 50000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "trickle": {
+          "unitId": "n0DJ",
+          "intervalSeconds": 5,
+          "maxAlive": 16,
+          "targetX": -113,
+          "targetZ": -280,
+          "points": [
+            {
+              "x": -144.75,
+              "z": -316.75,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -106.75,
+              "z": -317.25,
+              "width": 18.5,
+              "depth": 14.5
+            },
+            {
+              "x": -103,
+              "z": -241.75,
+              "width": 51,
+              "depth": 14.5
+            },
+            {
+              "x": -76,
+              "z": -277.75,
+              "width": 16,
+              "depth": 17.5
+            },
+            {
+              "x": -113,
+              "z": -280,
+              "width": 9,
+              "depth": 19
+            }
+          ]
+        },
+        "chestSpawnPoints": [
+          {
+            "x": -144.75,
+            "z": -316.75,
+            "spread": 0
+          },
+          {
+            "x": -93.75,
+            "z": -241.5,
+            "spread": 0
+          },
+          {
+            "x": -106.5,
+            "z": -321,
+            "spread": 0
+          }
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 60000,
-    "rewardExp": 600000,
-    "rewardPointKey": "hiep_nghia",
-    "rewardPointAmount": 900
+    "mobBaseChuyenSinh": 6,
+    "unitAdjust": {
+      "n0DL": {
+        "baseChuyenSinh": 0,
+        "tierOffset": -1
+      }
+    },
+    "fixtures": [
+      {
+        "x": -100.25,
+        "z": -280,
+        "spread": 0,
+        "unitId": "n0DL"
+      },
+      {
+        "x": -107.25,
+        "z": -302.5,
+        "spread": 0,
+        "unitId": "n0DL"
+      },
+      {
+        "x": -151.75,
+        "z": -318.5,
+        "spread": 0,
+        "unitId": "n0DL"
+      },
+      {
+        "x": -138.75,
+        "z": -241.5,
+        "spread": 0,
+        "unitId": "n0DL"
+      },
+      {
+        "x": -93.75,
+        "z": -241.5,
+        "spread": 0,
+        "unitId": "n0DL"
+      }
+    ],
+    "fixtureAura": {
+      "buffId": "bi_to_thanh_phong",
+      "name": "Bi Tô Thanh Phong",
+      "radius": 31.25,
+      "moveSpeedPct": -0.3,
+      "attackSpeedPct": -0.3
+    }
   },
   {
     "id": "quang_minh_dinh",
@@ -2914,7 +5048,6 @@
     "entryZ": -253.25,
     "reqLevel": 40,
     "reqChuyenSinh": 7,
-    "hellReqChuyenSinh": 11,
     "timeLimitSeconds": 1800,
     "stages": [
       {
@@ -2936,7 +5069,24 @@
         "mobCenterX": -275.75,
         "mobCenterZ": -253.25,
         "bossSpawnX": -279.25,
-        "bossSpawnZ": -248.75
+        "bossSpawnZ": -248.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 300,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 2,
@@ -2958,7 +5108,25 @@
         "mobCenterX": -275.75,
         "mobCenterZ": -253.25,
         "bossSpawnX": -279.25,
-        "bossSpawnZ": -248.75
+        "bossSpawnZ": -248.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 300,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "waveStartDelaySeconds": 6
       },
       {
         "stageIndex": 3,
@@ -2980,7 +5148,25 @@
         "mobCenterX": -275.75,
         "mobCenterZ": -253.25,
         "bossSpawnX": -279.25,
-        "bossSpawnZ": -248.75
+        "bossSpawnZ": -248.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 300,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "waveStartDelaySeconds": 6
       },
       {
         "stageIndex": 4,
@@ -3002,7 +5188,25 @@
         "mobCenterX": -275.75,
         "mobCenterZ": -253.25,
         "bossSpawnX": -279.25,
-        "bossSpawnZ": -248.75
+        "bossSpawnZ": -248.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 300,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "waveStartDelaySeconds": 6
       },
       {
         "stageIndex": 5,
@@ -3024,7 +5228,25 @@
         "mobCenterX": -275.75,
         "mobCenterZ": -253.25,
         "bossSpawnX": -279.25,
-        "bossSpawnZ": -248.75
+        "bossSpawnZ": -248.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 300,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ],
+        "waveStartDelaySeconds": 6
       },
       {
         "stageIndex": 6,
@@ -3045,7 +5267,24 @@
         "bossSpawnDelaySeconds": 6.0,
         "minChuyenSinh": 8,
         "bossSpawnX": -279.25,
-        "bossSpawnZ": -248.75
+        "bossSpawnZ": -248.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 320,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 7,
@@ -3066,7 +5305,24 @@
         "bossSpawnDelaySeconds": 6.0,
         "minChuyenSinh": 8,
         "bossSpawnX": -267.25,
-        "bossSpawnZ": -304.75
+        "bossSpawnZ": -304.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 320,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 8,
@@ -3087,7 +5343,24 @@
         "bossSpawnDelaySeconds": 6.0,
         "minChuyenSinh": 8,
         "bossSpawnX": -297.25,
-        "bossSpawnZ": -325.75
+        "bossSpawnZ": -325.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 320,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 9,
@@ -3108,7 +5381,24 @@
         "bossSpawnDelaySeconds": 6.0,
         "minChuyenSinh": 8,
         "bossSpawnX": -331.75,
-        "bossSpawnZ": -250.75
+        "bossSpawnZ": -250.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 320,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 10,
@@ -3141,7 +5431,24 @@
         "mobCenterX": -315.75,
         "mobCenterZ": -321.25,
         "bossSpawnX": -331.75,
-        "bossSpawnZ": -322.75
+        "bossSpawnZ": -322.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 340,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       },
       {
         "stageIndex": 11,
@@ -3161,14 +5468,27 @@
         "mobsRequiredToClear": false,
         "minChuyenSinh": 11,
         "bossSpawnX": -198.25,
-        "bossSpawnZ": -325.75
+        "bossSpawnZ": -325.75,
+        "rewards": {
+          "danh_vong": {
+            "base": 360,
+            "perCs": 20
+          },
+          "exp": {
+            "base": 100000,
+            "perCs": 20000
+          },
+          "bac": {
+            "base": -1000,
+            "perCs": 2000
+          }
+        },
+        "hiepNghiaRolls": [
+          10
+        ]
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 70000,
-    "rewardExp": 750000,
-    "rewardPointKey": "hiep_nghia",
-    "rewardPointAmount": 1000
+    "mobBaseChuyenSinh": 7
   },
   {
     "id": "cuu_tang_yeu_thap",
@@ -3178,8 +5498,7 @@
     "entryZ": -301.0,
     "reqLevel": 40,
     "reqChuyenSinh": 2,
-    "hellReqChuyenSinh": 10,
-    "timeLimitSeconds": 5400,
+    "timeLimitSeconds": 600,
     "stages": [
       {
         "stageIndex": 1,
@@ -3198,7 +5517,10 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 2,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 2
       },
       {
         "stageIndex": 2,
@@ -3217,7 +5539,10 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 3,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 3
       },
       {
         "stageIndex": 3,
@@ -3236,7 +5561,10 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 4,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 4
       },
       {
         "stageIndex": 4,
@@ -3255,7 +5583,10 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 5,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 5
       },
       {
         "stageIndex": 5,
@@ -3274,7 +5605,10 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 6,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 6
       },
       {
         "stageIndex": 6,
@@ -3293,7 +5627,10 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 7,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 7
       },
       {
         "stageIndex": 7,
@@ -3312,7 +5649,10 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 8,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 8
       },
       {
         "stageIndex": 8,
@@ -3331,7 +5671,10 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 9,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 9
       },
       {
         "stageIndex": 9,
@@ -3350,13 +5693,13 @@
         "bossSpawnsWithWave": true,
         "mobsRequiredToClear": false,
         "bossSpawnX": -8.25,
-        "bossSpawnZ": -323.5
+        "bossSpawnZ": -323.5,
+        "bossChuyenSinh": 10,
+        "stageTimeLimitSeconds": 600,
+        "minChuyenSinh": 10
       }
     ],
-    "rewardGold": 0,
-    "rewardChanKhi": 100000,
-    "rewardExp": 1000000,
-    "rewardPointKey": "hiep_nghia",
-    "rewardPointAmount": 1500
+    "failsOnWipe": true,
+    "resumesProgress": true
   }
 ]

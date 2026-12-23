@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Godot;
 
 namespace VLKT.World;
@@ -171,6 +173,7 @@ public partial class WorldManager : Node3D
 
     public override void _Ready()
     {
+        ApplyWorldLayout();
         _chunksRoot = new Node3D { Name = "TerrainChunks" };
         _doodadsRoot = new Node3D { Name = "Doodads" };
         _spawnsRoot = new Node3D { Name = "StaticSpawns" };
@@ -181,6 +184,16 @@ public partial class WorldManager : Node3D
         LoadRawData();
         InitMaterials();
         LoadZone(LoadFullMap ? "toan_map" : "bien_kinh");
+        _booted = true;
+    }
+
+    /// <summary>Đã dựng xong cảnh đầu tiên lúc mở game (khi đó còn màn nạp nên dựng một lèo).</summary>
+    private bool _booted;
+
+    public override void _ExitTree()
+    {
+        VLKT.Presentation.BackgroundLoader.Drain();
+        while (_doodadsLoaded.TryDequeue(out var item)) item.scene.Root?.Free();
     }
 
     private void InitMaterials()
@@ -321,6 +334,12 @@ public partial class WorldManager : Node3D
         _terrainMatSemi.SetShaderParameter("albedo_layers", set.Albedo);
         _terrainMatSemi.SetShaderParameter("normal_layers", set.Normal);
         _terrainMatSemi.SetShaderParameter("cliff_layer", set.CliffLayer);
+        if (VLKT.Core.WorldLayout.Active is { } layout
+            && SemiRealisticTerrainMaterials.BuildCanopyMap(Path.Combine(RawDataDir, "textures", "semi"), layout) is { } canopy)
+        {
+            _terrainMatSemi.SetShaderParameter("canopy_map", ImageTexture.CreateFromImage(canopy));
+            _terrainMatSemi.SetShaderParameter("has_canopy_map", true);
+        }
         if (set.BorderAlbedo != null && set.BorderNormal != null)
         {
             _terrainMatSemi.SetShaderParameter("border_albedo", set.BorderAlbedo);
@@ -346,10 +365,10 @@ public partial class WorldManager : Node3D
     // Dùng chung cho mọi chunk, kể cả phần bản đồ nạp sau khi đổi thời tiết.
     internal void SetSurfaceWeather(float wetness, float rain, float clouds)
     {
-        _terrainMatSemi?.SetShaderParameter("wetness", wetness);
-        _terrainMatSemi?.SetShaderParameter("rain_rate", rain);
-        _terrainMatSemi?.SetShaderParameter("cloud_cover", clouds);
-        _waterMatSemi?.SetShaderParameter("rain_rate", rain);
+        _terrainMatSemi?.SetShaderParameter(VLKT.Presentation.Interned.Name("wetness"), wetness);
+        _terrainMatSemi?.SetShaderParameter(VLKT.Presentation.Interned.Name("rain_rate"), rain);
+        _terrainMatSemi?.SetShaderParameter(VLKT.Presentation.Interned.Name("cloud_cover"), clouds);
+        _waterMatSemi?.SetShaderParameter(VLKT.Presentation.Interned.Name("rain_rate"), rain);
     }
 
     private Material ActiveWaterMaterial =>
@@ -451,6 +470,7 @@ public partial class WorldManager : Node3D
         bool wantSemi = Array.IndexOf(OS.GetCmdlineUserArgs(), "wc3-terrain") < 0;
         _doodadMaterials = new DoodadSurfaceMaterials(
             wantSemi ? ModelTextureUpgrades.TryLoad(Path.Combine(RawDataDir, "textures", "models-semi")) : null);
+        MoveAssetsToLayout();
         IndexWorldAssetsByChunk();
         BuildWalkableSurfaces();
     }
@@ -469,6 +489,7 @@ public partial class WorldManager : Node3D
     {
         // Texture model nâng cấp được luồng nền giải xong thì đẩy lên GPU dần, vài cái mỗi khung hình.
         _doodadMaterials.Upgrades?.ApplyLoaded();
+        ContinueChunkBuilds();
     }
 
     /// <summary>Mặt cầu đi được (doodad cầu) để nhân vật đứng trên ván cầu chứ không chìm xuống đáy sông.</summary>
@@ -514,7 +535,8 @@ public partial class WorldManager : Node3D
         if (Terrain == null) return 0f;
         float ground = Terrain.SampleHeightAtWorld(x, z);
         float? deck = WalkableSurfaces.SampleDeck(x, z);
-        return deck.HasValue ? MathF.Max(ground, deck.Value) : ground;
+        if (deck.HasValue) ground = MathF.Max(ground, deck.Value);
+        return Ledges?.Sample(x, z) is { } ledge ? MathF.Max(ground, ledge) : ground;
     }
 
     private (int cx, int cy) Wc3ToChunk(float wx, float wy)
@@ -588,6 +610,7 @@ public partial class WorldManager : Node3D
             SetDungeonStageNpc(false, 0, 0, "");
             foreach (var node in _loadedChunks.Values) node.QueueFree();
             _loadedChunks.Clear();
+            _builds.Clear();
             _chunkDoodadCounts.Clear();
             _chunkNpcCounts.Clear();
             _chunkInteractiveNpcs.Clear();
@@ -595,9 +618,10 @@ public partial class WorldManager : Node3D
         }
 
         EnsureCoreNpcsPlaced();
-        if (LoadFullMap || zoneId == "toan_map")
+        // Bố cục liền mạch có thêm đất phía bắc và rộng hơn 15 × 15 chunk: luôn nạp dần quanh người chơi.
+        if (VLKT.Core.WorldLayout.Active == null && (LoadFullMap || zoneId == "toan_map"))
         {
-            StreamChunkRect(0, 0, 14, 14);
+            StreamChunkRect(0, 0, 14, 14, (7, 7), complete: true);
         }
         else
         {
@@ -614,7 +638,7 @@ public partial class WorldManager : Node3D
     /// </summary>
     public void UpdateStreamingAround(float godotX, float godotZ)
     {
-        if (Terrain == null || LoadFullMap) return;
+        if (Terrain == null || (LoadFullMap && VLKT.Core.WorldLayout.Active == null)) return;
         float wx = godotX / TerrainData.Wc3ToGodotScale;
         float wy = -godotZ / TerrainData.Wc3ToGodotScale;
         var center = Wc3ToChunk(wx, wy);
@@ -634,10 +658,14 @@ public partial class WorldManager : Node3D
             minY = Math.Max(minY, CurrentZone.MinChunkY);
             maxY = Math.Min(maxY, CurrentZone.MaxChunkY);
         }
-        StreamChunkRect(minX, minY, maxX, maxY);
+        StreamChunkRect(minX, minY, maxX, maxY, center, complete: StreamImmediately || !_booted);
     }
 
-    private void StreamChunkRect(int minX, int minY, int maxX, int maxY)
+    /// <summary>
+    /// Bỏ chunk ra khỏi tầm và mở chunk mới trong khung. <paramref name="complete"/> dựng xong hết ngay (màn nạp, chụp ảnh);
+    /// không thì chỉ dựng ngay mặt đất quanh <paramref name="center"/>, phần còn lại <see cref="ContinueChunkBuilds"/> làm dần.
+    /// </summary>
+    private void StreamChunkRect(int minX, int minY, int maxX, int maxY, (int cx, int cy) center, bool complete)
     {
         if (Terrain == null) return;
         int maxCx = (Terrain.Meta.CellsX + TerrainChunkBuilder.ChunkCells - 1) / TerrainChunkBuilder.ChunkCells - 1;
@@ -657,6 +685,7 @@ public partial class WorldManager : Node3D
         foreach (var k in toRemove)
         {
             _loadedChunks.Remove(k);
+            _builds.RemoveAll(b => (b.X, b.Y) == k);
             if (_chunkDoodadCounts.Remove(k, out int dc)) LoadedDoodadCount -= dc;
             if (_chunkNpcCounts.Remove(k, out int nc)) LoadedSpawnCount -= nc;
             _chunkInteractiveNpcs.Remove(k);
@@ -668,11 +697,97 @@ public partial class WorldManager : Node3D
             for (int cx = Math.Max(0, minX); cx <= Math.Min(maxCx, maxX); cx++)
             {
                 if (_loadedChunks.ContainsKey((cx, cy))) continue;
-                var chunkNode = CreateChunkNode(cx, cy);
+                var chunkNode = new Node3D { Name = $"Chunk_{cx}_{cy}" };
                 _chunksRoot.AddChild(chunkNode);
                 _loadedChunks[(cx, cy)] = chunkNode;
+                _builds.Add(new ChunkBuild(this, chunkNode, cx, cy));
             }
         }
+
+        foreach (var build in _builds)
+            build.Distance = Math.Max(Math.Abs(build.X - center.cx), Math.Abs(build.Y - center.cy));
+        _builds.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+        if (complete)
+        {
+            foreach (var build in _builds) build.Finish();
+            _builds.Clear();
+            return;
+        }
+        foreach (var build in _builds)
+            if (build.Distance <= NearChunks) build.FinishGround();
+    }
+
+    /// <summary>Chunk cách người chơi chừng này ô thì đang hiện trên màn hình: dựng mặt đất ngay và dành nhiều thời gian hơn cho cảnh.</summary>
+    private const int NearChunks = 1;
+    private const double NearBuildBudgetMs = 10, FarBuildBudgetMs = 3;
+
+    /// <summary>Dựng trọn chunk ngay khi vào tầm thay vì rải ra nhiều khung hình; dùng khi chụp ảnh tự động.</summary>
+    public bool StreamImmediately { get; set; }
+
+    /// <summary>Số chunk trong tầm chưa dựng xong.</summary>
+    public int PendingChunkCount => _builds.Count;
+
+    private readonly List<ChunkBuild> _builds = new();
+
+    private enum BuildStep { Worked, Waiting }
+
+    /// <summary>Một chunk đang dựng dở. Các bước nằm trong <see cref="ChunkBuildSteps"/>; mỗi bước là một phần việc nhỏ.</summary>
+    private sealed class ChunkBuild
+    {
+        private readonly IEnumerator<BuildStep> _steps;
+
+        public ChunkBuild(WorldManager world, Node3D root, int x, int y)
+        {
+            (Root, X, Y) = (root, x, y);
+            _steps = world.ChunkBuildSteps(this).GetEnumerator();
+        }
+
+        public Node3D Root { get; }
+        public int X { get; }
+        public int Y { get; }
+        /// <summary>Khoảng cách tới chunk của người chơi, tính theo số chunk.</summary>
+        public int Distance { get; set; }
+        /// <summary>Đang phải xong ngay: bước nào cần dữ liệu nền thì tự nạp tại chỗ thay vì chờ.</summary>
+        public bool Immediate { get; private set; }
+        public bool HasGround { get; set; }
+
+        /// <summary>Làm một bước; null khi chunk đã xong.</summary>
+        public BuildStep? Next() => _steps.MoveNext() ? _steps.Current : null;
+
+        public void Finish()
+        {
+            Immediate = true;
+            while (Next() != null) { }
+        }
+
+        public void FinishGround()
+        {
+            Immediate = true;
+            while (!HasGround && Next() != null) { }
+            Immediate = false;
+        }
+    }
+
+    /// <summary>Dựng tiếp các chunk dở, gần trước xa sau, trong thời gian cho phép của một khung hình.</summary>
+    private void ContinueChunkBuilds()
+    {
+        if (_builds.Count == 0) return;
+        double budgetMs = _builds[0].Distance <= NearChunks ? NearBuildBudgetMs : FarBuildBudgetMs;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (int i = 0; i < _builds.Count;)
+        {
+            var step = _builds[i].Next();
+            if (step == null) _builds.RemoveAt(i);
+            else if (step == BuildStep.Waiting) i++;
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds >= budgetMs) return;
+        }
+    }
+
+    private IEnumerable<BuildStep> ChunkBuildSteps(ChunkBuild build)
+    {
+        foreach (var step in BuildChunkGround(build)) yield return step;
+        foreach (var step in BuildChunkDoodads(build)) yield return step;
+        foreach (var step in BuildChunkNpcs(build)) yield return step;
     }
 
     private void EnsureCoreNpcsPlaced()
@@ -690,6 +805,7 @@ public partial class WorldManager : Node3D
         for (int i = 0; i < coreNpcs.Length; i++)
         {
             var (id, name, nx, nz, glb) = coreNpcs[i];
+            (nx, nz) = MapPoint(nx, nz);
             float ny = Terrain.SampleHeightAtWorld(nx, nz);
             Vector3 pos = new(nx, ny, nz);
             var npcNode = CreateSpawnVisual($"NPC_{id}", name, glb, isFriendlyNpc: true, pos);
@@ -699,44 +815,39 @@ public partial class WorldManager : Node3D
         }
     }
 
-    private Node3D CreateChunkNode(int chunkX, int chunkY)
+    private IEnumerable<BuildStep> BuildChunkGround(ChunkBuild build)
     {
-        var root = new Node3D { Name = $"Chunk_{chunkX}_{chunkY}" };
-        var (terrainMesh, waterMesh) = TerrainChunkBuilder.BuildChunk(
-            Terrain!,
-            chunkX * TerrainChunkBuilder.ChunkCells,
-            chunkY * TerrainChunkBuilder.ChunkCells);
+        var terrain = Terrain!;
+        int cellX = build.X * TerrainChunkBuilder.ChunkCells, cellY = build.Y * TerrainChunkBuilder.ChunkCells;
+        var arrays = Task.Run(() => TerrainChunkBuilder.BuildChunkArrays(terrain, cellX, cellY));
+        while (!arrays.IsCompleted && !build.Immediate) yield return BuildStep.Waiting;
 
-        var meshInst = new MeshInstance3D
+        var (ground, water) = arrays.GetAwaiter().GetResult();
+        build.Root.AddChild(new MeshInstance3D
         {
             Name = "Ground",
-            Mesh = terrainMesh,
+            Mesh = TerrainChunkBuilder.ToMesh(ground),
             MaterialOverride = ActiveTerrainMaterial ?? CreateFallbackTerrainMat()
-        };
-        meshInst.CreateTrimeshCollision();
-        root.AddChild(meshInst);
-
-        if (waterMesh != null)
+        });
+        if (water != null)
         {
-            var waterInst = new MeshInstance3D
+            build.Root.AddChild(new MeshInstance3D
             {
                 Name = "Water",
-                Mesh = waterMesh,
+                Mesh = TerrainChunkBuilder.ToMesh(water),
                 MaterialOverride = ActiveWaterMaterial,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-            };
-            root.AddChild(waterInst);
+            });
         }
-
-        AttachChunkDoodads(root, chunkX, chunkY);
-        AttachChunkNpcs(root, chunkX, chunkY);
-        return root;
+        build.HasGround = true;
+        yield return BuildStep.Worked;
     }
 
-    private void AttachChunkDoodads(Node3D chunkRoot, int chunkX, int chunkY)
+    private IEnumerable<BuildStep> BuildChunkDoodads(ChunkBuild build)
     {
-        if (Terrain == null || !_doodadsByChunk.TryGetValue((chunkX, chunkY), out var chunkDoodads) || chunkDoodads.Count == 0)
-            return;
+        var (chunkRoot, key) = (build.Root, (build.X, build.Y));
+        if (Terrain == null || !_doodadsByChunk.TryGetValue(key, out var chunkDoodads) || chunkDoodads.Count == 0)
+            yield break;
 
         var byType = new Dictionary<string, List<DoodadEntry>>();
         foreach (var d in chunkDoodads)
@@ -750,10 +861,13 @@ public partial class WorldManager : Node3D
             }
             list.Add(d);
         }
+        // Gọi trước mọi model chunk này cần để luồng nền nạp nối nhau.
+        if (!build.Immediate)
+            foreach (string id in byType.Keys) DoodadMeshesReady(id);
 
-        int count = 0;
         foreach (var (doodId, list) in byType)
         {
+            while (!build.Immediate && !DoodadMeshesReady(doodId)) yield return BuildStep.Waiting;
             var parts = TryLoadDoodadGlbMeshes(doodId);
             bool isTree = doodId.StartsWith("LT") || doodId.StartsWith("AT") || doodId.StartsWith("WT") || doodId.StartsWith("VT");
 
@@ -812,16 +926,17 @@ public partial class WorldManager : Node3D
                 });
             }
             // Non-tree doodads without visible geometry (e.g. WC3 invisible pathing/sound/VFX helpers) are cleanly skipped instead of drawing brown boxes.
-            count += list.Count;
+            _chunkDoodadCounts[key] = _chunkDoodadCounts.GetValueOrDefault(key) + list.Count;
+            LoadedDoodadCount += list.Count;
+            yield return BuildStep.Worked;
         }
-        _chunkDoodadCounts[(chunkX, chunkY)] = count;
-        LoadedDoodadCount += count;
     }
 
-    private void AttachChunkNpcs(Node3D chunkRoot, int chunkX, int chunkY)
+    private IEnumerable<BuildStep> BuildChunkNpcs(ChunkBuild build)
     {
-        if (Terrain == null || !_npcsByChunk.TryGetValue((chunkX, chunkY), out var npcs) || npcs.Count == 0)
-            return;
+        var key = (build.X, build.Y);
+        if (Terrain == null || !_npcsByChunk.TryGetValue(key, out var npcs) || npcs.Count == 0)
+            yield break;
 
         int count = 0;
         foreach (var sp in npcs)
@@ -840,23 +955,27 @@ public partial class WorldManager : Node3D
             }
 
             float scale = sp.ModelScale > 0.05f ? Mathf.Clamp(sp.ModelScale, 0.35f, 3.5f) : 1.0f;
+            while (!build.Immediate && !string.IsNullOrWhiteSpace(relModel)
+                   && !VLKT.Presentation.VfxSidecarLoader.TemplateReady(Path.Combine(RawDataDir, "models", relModel)))
+                yield return BuildStep.Waiting;
             var marker = CreateSpawnVisual($"NPC_{sp.UnitId}_{count}", sp.Name, relModel, isFriendlyNpc: true, pos, scale);
             marker.Rotation = new Vector3(0, Mathf.DegToRad(sp.FacingDeg), 0);
-            chunkRoot.AddChild(marker);
+            build.Root.AddChild(marker);
             string mappedNpcId = ResolveInteractiveNpcId(sp.Name);
-            if (!_chunkInteractiveNpcs.TryGetValue((chunkX, chunkY), out var interList))
+            if (!_chunkInteractiveNpcs.TryGetValue(key, out var interList))
             {
                 interList = new List<(string, string, Vector3, string)>();
-                _chunkInteractiveNpcs[(chunkX, chunkY)] = interList;
+                _chunkInteractiveNpcs[key] = interList;
             }
             interList.Add((mappedNpcId, sp.Name, pos, sp.UnitId ?? ""));
-            if (!_chunkNpcNodes.TryGetValue((chunkX, chunkY), out var nodeList))
-                _chunkNpcNodes[(chunkX, chunkY)] = nodeList = new List<(string, Node3D)>();
+            if (!_chunkNpcNodes.TryGetValue(key, out var nodeList))
+                _chunkNpcNodes[key] = nodeList = new List<(string, Node3D)>();
             nodeList.Add((sp.UnitId ?? "", marker));
             count++;
+            _chunkNpcCounts[key] = count;
+            LoadedSpawnCount++;
+            yield return BuildStep.Worked;
         }
-        _chunkNpcCounts[(chunkX, chunkY)] = count;
-        LoadedSpawnCount += count;
     }
 
     private void RebuildZoneDoodads(ZoneDefinition zone)
@@ -953,20 +1072,57 @@ public partial class WorldManager : Node3D
         }
     }
 
-    private List<(Mesh mesh, Transform3D localXform)>? TryLoadDoodadGlbMeshes(string doodId)
+    /// <summary>File GLB của một loại doodad; null nếu loại này không có model trên đĩa.</summary>
+    private string? DoodadGlbPath(string doodId)
     {
-        if (_doodadMeshCache.TryGetValue(doodId, out var cached)) return cached;
-        if (_doodadTypes == null || !_doodadTypes.TryGetValue(doodId, out var dt) || string.IsNullOrWhiteSpace(dt.File))
-        {
-            _doodadMeshCache[doodId] = null;
-            return null;
-        }
-
+        if (_doodadTypes == null || !_doodadTypes.TryGetValue(doodId, out var dt) || string.IsNullOrWhiteSpace(dt.File)) return null;
         string rel = dt.File.Replace('\\', '/').TrimStart('/');
         if (rel.EndsWith(".mdx", StringComparison.OrdinalIgnoreCase) || rel.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase))
             rel = rel[..^4];
         string glbPath = Path.Combine(RawDataDir, "models", rel + ".glb");
-        if (!File.Exists(glbPath))
+        return File.Exists(glbPath) ? glbPath : null;
+    }
+
+    /// <summary>File GLB đã đọc và dựng cảnh, còn chờ luồng chính lấy mesh ra; Root null khi file hỏng.</summary>
+    private readonly record struct DoodadScene(Node? Root, DoodadSurfaceMaterials.GlbContext? Context);
+
+    // _doodadsLoading chỉ dùng trên luồng chính; _doodadsLoaded là chỗ luồng nền trả kết quả.
+    private readonly HashSet<string> _doodadsLoading = new();
+    private readonly ConcurrentQueue<(string doodId, DoodadScene scene)> _doodadsLoaded = new();
+
+    /// <summary>True khi <see cref="TryLoadDoodadGlbMeshes"/> trả lời được mà không phải đọc đĩa; chưa thì xếp cho luồng nền nạp.</summary>
+    private bool DoodadMeshesReady(string doodId)
+    {
+        while (_doodadsLoaded.TryDequeue(out var item))
+        {
+            _doodadsLoading.Remove(item.doodId);
+            if (_doodadMeshCache.ContainsKey(item.doodId)) item.scene.Root?.Free();
+            else TakeDoodadMeshes(item.doodId, item.scene);
+        }
+        if (_doodadMeshCache.ContainsKey(doodId) || !VLKT.Presentation.BackgroundLoader.CanLoadModels) return true;
+        if (_doodadsLoading.Contains(doodId)) return false;
+        if (DoodadGlbPath(doodId) is not { } glbPath) return true;
+
+        _doodadsLoading.Add(doodId);
+        VLKT.Presentation.BackgroundLoader.Run(() =>
+        {
+            var scene = default(DoodadScene);
+            try
+            {
+                scene = ReadDoodadScene(glbPath);
+            }
+            finally
+            {
+                _doodadsLoaded.Enqueue((doodId, scene));
+            }
+        });
+        return false;
+    }
+
+    private List<(Mesh mesh, Transform3D localXform)>? TryLoadDoodadGlbMeshes(string doodId)
+    {
+        if (_doodadMeshCache.TryGetValue(doodId, out var cached)) return cached;
+        if (DoodadGlbPath(doodId) is not { } glbPath)
         {
             _doodadMeshCache[doodId] = null;
             return null;
@@ -975,15 +1131,7 @@ public partial class WorldManager : Node3D
         _doodadGlbLoadTimer.Start();
         try
         {
-            var doc = new GltfDocument();
-            var state = new GltfState();
-            if (doc.AppendFromFile(glbPath, state) != Error.Ok) { _doodadMeshCache[doodId] = null; return null; }
-            var root = doc.GenerateScene(state);
-            var list = new List<(Mesh, Transform3D)>();
-            CollectMeshInstances(root, Transform3D.Identity, list, _doodadMaterials.ReadContext(glbPath, state));
-            root?.QueueFree();
-            _doodadMeshCache[doodId] = list.Count > 0 ? list : null;
-            return _doodadMeshCache[doodId];
+            return TakeDoodadMeshes(doodId, ReadDoodadScene(glbPath));
         }
         catch (Exception ex)
         {
@@ -995,6 +1143,24 @@ public partial class WorldManager : Node3D
         {
             _doodadGlbLoadTimer.Stop();
         }
+    }
+
+    /// <summary>Đọc GLB và dựng cảnh chưa gắn vào cây; gọi được từ luồng nền.</summary>
+    private DoodadScene ReadDoodadScene(string glbPath)
+    {
+        var doc = new GltfDocument();
+        var state = new GltfState();
+        return doc.AppendFromFile(glbPath, state) == Error.Ok
+            ? new DoodadScene(doc.GenerateScene(state), _doodadMaterials.ReadContext(glbPath, state))
+            : default;
+    }
+
+    private List<(Mesh mesh, Transform3D localXform)>? TakeDoodadMeshes(string doodId, DoodadScene scene)
+    {
+        var list = new List<(Mesh, Transform3D)>();
+        if (scene.Context != null) CollectMeshInstances(scene.Root, Transform3D.Identity, list, scene.Context);
+        scene.Root?.Free();
+        return _doodadMeshCache[doodId] = list.Count > 0 ? list : null;
     }
 
     private void CollectMeshInstances(Node? node, Transform3D parentXform, List<(Mesh, Transform3D)> outList,
@@ -1063,6 +1229,7 @@ public partial class WorldManager : Node3D
             for (int i = 0; i < coreNpcs.Length; i++)
             {
                 var (id, name, nx, nz, glb) = coreNpcs[i];
+                (nx, nz) = MapPoint(nx, nz);
                 float ny = Terrain.SampleHeightAtWorld(nx, nz);
                 Vector3 pos = new(nx, ny, nz);
                 var npcNode = CreateSpawnVisual($"NPC_{id}", name, glb, isFriendlyNpc: true, pos);

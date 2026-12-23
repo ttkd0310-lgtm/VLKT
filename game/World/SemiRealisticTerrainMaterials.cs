@@ -26,6 +26,8 @@ public static class SemiRealisticTerrainMaterials
     private const byte FlagRotate90 = 2; // xoay texture 90 độ (ván gỗ chạy dọc)
     private const byte FlagBorder = 4;   // vẽ dải viền hoa văn ở mép vùng tile này (như hình chuyển tiếp của WC3)
 
+    private const byte FlagGrass = 8;    // cỏ: chỗ hai loại cỏ giáp nhau chuyển màu dần
+
     /// <summary>Tile WC3 có viền trang trí trong hình chuyển tiếp: mọi biến thể đều mang viền.</summary>
     private static readonly HashSet<string> BorderTiles = new(StringComparer.Ordinal) { "Zsan" };
 
@@ -75,6 +77,8 @@ public static class SemiRealisticTerrainMaterials
         "mosaic_green", "marble_white", "brick_red_mortar", "wood_red", "wood_gray", "slab_beige", "slab_bluegray",
     };
 
+    private static readonly HashSet<string> GrassLayers = new(StringComparer.Ordinal) { "grass_green", "grass_dark", "grass_light" };
+
     public sealed record LoadedSet(
         Texture2DArray Albedo,
         Texture2DArray Normal,
@@ -87,7 +91,7 @@ public static class SemiRealisticTerrainMaterials
 
     /// <summary>
     /// Ảnh tra cứu 18×16 (cột = biến thể, hàng = chỉ số tile của bản đồ), RG8:
-    /// R = layer + 1 (0 = giữ ảnh WC3), G = cờ (1 nhân tạo, 2 xoay 90 độ, 4 có viền).
+    /// R = layer + 1 (0 = giữ ảnh WC3), G = cờ (1 nhân tạo, 2 xoay 90 độ, 4 có viền, 8 cỏ).
     /// </summary>
     public static Image BuildTileLookup(IReadOnlyList<string> groundTiles, IReadOnlyList<string> layerNames)
     {
@@ -109,7 +113,8 @@ public static class SemiRealisticTerrainMaterials
                     continue;
                 }
                 bytes[o] = (byte)(layer + 1);
-                bytes[o + 1] |= (byte)((ManMadeLayers.Contains(style.Layer) ? FlagManMade : 0) | (style.Rotate90 ? FlagRotate90 : 0));
+                bytes[o + 1] |= (byte)((ManMadeLayers.Contains(style.Layer) ? FlagManMade : 0) | (style.Rotate90 ? FlagRotate90 : 0)
+                    | (GrassLayers.Contains(style.Layer) ? FlagGrass : 0));
             }
         }
         return Image.CreateFromData(VariationCount, MaxGroundTiles, false, Image.Format.Rg8, bytes);
@@ -162,6 +167,43 @@ public static class SemiRealisticTerrainMaterials
         }
         GD.Print($"[Terrain] Nạp {layerNames.Count} layer semi-realistic trong {timer.ElapsedMilliseconds} ms (viền: {(borderAlbedo != null ? "có" : "không")})");
         return new LoadedSet(albedoArray, normalArray, layerNames, borderAlbedo, borderNormal);
+    }
+
+    private const string CanopyLayerName = "canopy";
+
+    /// <summary>
+    /// Bóng tán cây là một ảnh phủ cả map gốc. Bố cục "Mở rộng" dời các vùng đi nên phải xếp lại ảnh theo chỗ mới;
+    /// ra khỏi vùng thì bóng nhạt dần trong vài ô. Null nếu bộ texture không có lớp này.
+    /// </summary>
+    public static Image? BuildCanopyMap(string semiTextureDir, VLKT.Core.WorldLayout layout)
+    {
+        string path = Path.Combine(semiTextureDir, $"{CanopyLayerName}_nrm.png");
+        if (!File.Exists(path) || Image.LoadFromFile(path) is not { } source)
+            return null;
+        source.Convert(Image.Format.Rgb8);
+        const int perTile = 2, fadeTiles = 4;
+        byte[] from = source.GetData();
+        int size = source.GetWidth(), width = layout.TilesX * perTile, height = layout.TilesY * perTile;
+        double scale = size / (double)VLKT.Core.WorldLayout.SourceTiles;
+        var to = new byte[width * height * 3];
+
+        void Copy(double srcX, double srcY, double tilesX, double tilesY, int dstX, int dstY, int fade)
+        {
+            for (int y = Math.Max(0, (dstY - fade) * perTile); y < Math.Min(height, (dstY + tilesY + fade) * perTile); y++)
+                for (int x = Math.Max(0, (dstX - fade) * perTile); x < Math.Min(width, (dstX + tilesX + fade) * perTile); x++)
+                {
+                    double tx = (x + .5) / perTile - dstX, ty = (y + .5) / perTile - dstY;
+                    double inX = Math.Clamp(tx, 0, tilesX), inY = Math.Clamp(ty, 0, tilesY);
+                    double keep = fade == 0 ? 1 : Math.Max(0, 1 - double.Hypot(tx - inX, ty - inY) / fade);
+                    int sx = Math.Min(size - 1, (int)((srcX + inX) * scale)), sy = Math.Min(size - 1, (int)((srcY + inY) * scale));
+                    int s = (sy * size + sx) * 3, d = (y * width + x) * 3;
+                    for (int c = 0; c < 3; c++) to[d + c] = Math.Max(to[d + c], (byte)(from[s + c] * keep));
+                }
+        }
+
+        Copy(0, 0, VLKT.Core.WorldLayout.SourceTiles, VLKT.Core.WorldLayout.SourceTiles, 0, 0, 0);
+        foreach (var b in layout.Blocks) Copy(b.SrcX, b.SrcY, b.Width, b.Height, b.DstX, b.DstY, fadeTiles);
+        return Image.CreateFromData(width, height, false, Image.Format.Rgb8, to);
     }
 
     private static List<string>? ReadLayerNames(string manifestPath)

@@ -141,6 +141,22 @@ public sealed class Inventory
     /// <summary>Tổng ngân lượng quy ra bạc (1 vàng = Fh bạc), như bản gốc: thiếu bạc thì vàng bù vào.</summary>
     public long TotalSilverValue => Gold > (long.MaxValue - Silver) / RepeatableQuestConst.Fh ? long.MaxValue : Gold * RepeatableQuestConst.Fh + Silver;
 
+    /// <summary>
+    /// Cộng bạc rồi tự đổi mỗi Fh bạc thành 1 vàng như VsS bản gốc, nên phần bạc luôn dưới Fh.
+    /// Gọi với 0 để quy đổi số bạc đang dồn (file lưu cũ).
+    /// </summary>
+    public void AddSilver(long amount)
+    {
+        if (amount < 0) return;
+        const long fh = RepeatableQuestConst.Fh;
+        // Cộng riêng phần bạc và phần vàng để không phải quy đổi cả ví ra bạc (dễ tràn long).
+        long silver = Silver % fh + amount % fh;
+        long addGold = Silver / fh + amount / fh + silver / fh;
+        if (Gold > long.MaxValue - addGold) { Gold = long.MaxValue; Silver = fh - 1; return; }
+        Gold += addGold;
+        Silver = silver % fh;
+    }
+
     /// <summary>Đủ trả <paramref name="silverCost"/> bạc (tính cả vàng bù), sau khi đã giữ lại <paramref name="reserveGold"/> vàng.</summary>
     public bool CanAffordSilver(long silverCost, long reserveGold = 0)
     {
@@ -429,7 +445,7 @@ public sealed class DropTable
         return (res.Silver, res.Items);
     }
 
-    public DropRollResult RollDetailed(double luckStat, Random rng, double dropRateMul = 1.0, double currencyMul = 1.0, int effectiveCs = 0, int playerCount = 1, DungeonInstance? dungeon = null, bool? stageClear = null)
+    public DropRollResult RollDetailed(double luckStat, Random rng, double dropRateMul = 1.0, double currencyMul = 1.0, int effectiveCs = 0, int playerCount = 1, DungeonInstance? dungeon = null, bool? stageClear = null, string owner = "")
     {
         double clampedRateMul = Math.Max(0.0, dropRateMul);
         double clampedCurrencyMul = Math.Max(0.0, currencyMul);
@@ -467,7 +483,7 @@ public sealed class DropTable
         {
             if (stageClear.HasValue && e.OnStageClear != stageClear.Value) continue;
             if (effectiveCs < e.MinChuyenSinh || stage < e.MinStage) continue;
-            if (e.OncePerRun && dungeon?.AwardedDrops.Contains(e.ItemId) == true) continue;
+            if (e.OncePerRun && dungeon?.AwardedDrops.Contains((owner, e.ItemId)) == true) continue;
             if (e.ExclusiveGroup != null && claimed?.Contains(e.ExclusiveGroup) == true) continue;
             string pickedId = e.PickItem(rng);
             if (string.IsNullOrWhiteSpace(pickedId)) continue;
@@ -487,7 +503,7 @@ public sealed class DropTable
             if (e.Guaranteed || (chance > 0.0 && rng.NextDouble() < chance))
             {
                 if (e.ExclusiveGroup != null) (claimed ??= new()).Add(e.ExclusiveGroup);
-                if (e.OncePerRun) dungeon?.AwardedDrops.Add(e.ItemId);
+                if (e.OncePerRun) dungeon?.AwardedDrops.Add((owner, e.ItemId));
                 (e.Guaranteed ? guaranteedDrops : optionalDrops).Add((pickedId, qty));
             }
             else if (!string.IsNullOrEmpty(e.OtherwiseItemId))

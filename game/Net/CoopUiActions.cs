@@ -28,7 +28,6 @@ public sealed class DungeonStateDto
     public double Remaining { get; set; }
     public bool Completed { get; set; }
     public bool Failed { get; set; }
-    public bool Hell { get; set; }
 }
 
 public sealed class PlayerStateDto
@@ -92,7 +91,6 @@ public partial class CoopNetworkManager
         Remaining = d.RemainingSeconds,
         Completed = d.IsCompleted,
         Failed = d.IsFailed,
-        Hell = d.Difficulty == DungeonDifficulty.Hell,
     };
 
     // ---- Điểm vào duy nhất cho UI ----
@@ -164,7 +162,7 @@ public partial class CoopNetworkManager
             case "accept": msg = ActionAcceptQuest(peerId, a); break;
             case "turnin": msg = ActionTurnInQuest(peerId, a); break;
             case "dungeon":
-                msg = ActionStartDungeon(peerId, a, b == "hell" ? DungeonDifficulty.Hell : DungeonDifficulty.Normal, startStageIndex: Math.Max(0, n));
+                msg = ActionStartDungeon(peerId, a, startStageIndex: Math.Max(0, n));
                 break;
             case "dungeon_jump_stage":
                 msg = ActionJumpDungeonStage(peerId, Math.Max(0, n));
@@ -216,6 +214,10 @@ public partial class CoopNetworkManager
             case "yen_tiec": msg = ActionYenTiec(s, a, n); break;
             case "event_npc": msg = ActionEventNpc(s, a, b); break;
             case "jianghu": msg = ActionJianghu(s, a, n); break;
+            case "do_kiep": return ActionTribulation(s, a == "bulk");
+            case "ngu_kiem": return ActionFlight(s);
+            case "kham_pha": return ActionExploration(s, a, b, n);
+            case "su_kien": return ActionRoadEvent(s, a, b, n);
             case "danh_hieu": msg = ActionTitle(s, a, n); break;
             case "phuc_loi": msg = ActionPhucLoi(s, n); break;
             case "ngoai_hinh": return ActionNgoaiHinh(s, a, b, n);
@@ -274,7 +276,7 @@ public partial class CoopNetworkManager
             string.Join(',', p.YeuQuyetSlots), string.Join(',', p.YeuQuyetCaoCap),
             p.GuildFund, p.TichLuy, p.CongTrang, p.QuanCong, p.SuMonPoints, p.HiepNghia, p.HiepNghiaChiChung, p.ClaimedRewards.Count, p.TotalHoatBat, p.HeroMedals, p.EventPoints, p.MocNhanPoints, p.HoatBat, p.HoatBatCycles, p.HeroMedalsPending, p.NguSacChiTinh, p.CsPath.ToString(),
             ActiveDungeon?.InstanceId ?? "", ActiveDungeon?.CurrentStageIndex ?? -1, ActiveDungeon?.IsCompleted ?? false,
-            ActiveDungeon?.Def.Id ?? "", ActiveDungeon?.Difficulty.ToString() ?? "",
+            ActiveDungeon?.Def.Id ?? "",
             p.Repeatable.DaTauPoints, p.Repeatable.DaTauSelector, p.Repeatable.DaTauDone, p.Repeatable.DaTauMilestone,
             p.Repeatable.SuMonPoints, p.Repeatable.SuMonAccepted, p.Repeatable.SuMonMob, p.Repeatable.SuMonBoss, p.Repeatable.SuMonRemaining,
             p.Repeatable.SuMonCancels, p.Repeatable.SuMonMilestone, p.Repeatable.SuMonInMatThat, string.Join(',', p.Repeatable.SuMonOffers.Select(o => o.UnitId)), p.Repeatable.TanThuStage, p.Repeatable.TanThuRabbits);
@@ -311,6 +313,7 @@ public partial class CoopNetworkManager
     public string ActionAbsorbChanKhi(long peerId, bool bulk)
     {
         if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
+        if (OfferTribulation(s, bulk, out string offer)) return offer;
         s.Progression.TryAbsorbChanKhi(bulk, out string m);
         return m;
     }
@@ -342,7 +345,7 @@ public partial class CoopNetworkManager
         inst.Quantity -= amount;
         if (inst.Quantity <= 0) s.Inventory.Bag.Remove(inst);
         long gain = (long)def.SellPriceSilver * amount;
-        s.Inventory.Silver += gain;
+        s.Inventory.AddSilver(gain);
         OnAudioEvent?.Invoke("gold");
         return $"Đã bán {def.Name} x{amount} (+{gain} bạc).";
     }
@@ -362,7 +365,7 @@ public partial class CoopNetworkManager
             count++;
         }
         if (count == 0) return "Không có vật phẩm nào được bán.";
-        s.Inventory.Silver += gain;
+        s.Inventory.AddSilver(gain);
         OnAudioEvent?.Invoke("gold");
         return $"Đã bán {count} món (+{gain} bạc).";
     }
@@ -477,12 +480,12 @@ public partial class CoopNetworkManager
             case "dungeon_enter":
             {
                 string dgId = string.IsNullOrEmpty(slot.TargetId) ? "tang_kiem" : slot.TargetId;
-                return ActionStartDungeon(peerId, dgId, DungeonDifficulty.Normal);
+                return ActionStartDungeon(peerId, dgId);
             }
             case "dungeon_reduce":
             {
                 string dgId = string.IsNullOrEmpty(slot.TargetId) ? "tang_kiem" : slot.TargetId;
-                return ActionStartDungeon(peerId, dgId, DungeonDifficulty.Normal, reducedDifficulty: true);
+                return ActionReduceDungeon(peerId, dgId);
             }
             case "cs_advance":
                 return ActionChuyenSinh(peerId, s.Progression.CsPath.ToString());
@@ -576,18 +579,18 @@ public partial class CoopNetworkManager
         return "Đột phá Mật Tịch Cao Cấp thành công! Kỹ năng ô 14 đạt cấp 10 — tiếp tục tu luyện để tăng tầng Cao Cấp (1–10)!";
     }
 
+    /// <summary>Chiêu đầu của nhánh, có sẵn cấp 1 từ lúc tạo nhân vật.</summary>
+    private string StartingSkillId(CombatEntity hero)
+    {
+        var branches = Content.Sects.GetValueOrDefault(hero.SectId)?.Branches;
+        return (branches?.FirstOrDefault(b => b.Id == hero.Branch) ?? branches?.FirstOrDefault())?.SkillIds.FirstOrDefault() ?? "";
+    }
+
     public string ActionResetSkills(long peerId)
     {
         if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
-        int refund = 0;
-        foreach (var k in s.Entity.SkillLevels.Keys.ToList())
-        {
-            if (Content.Skills.TryGetValue(k, out var skDef) && skDef.IsMatTich) continue;
-            int lv = s.Entity.SkillLevels[k];
-            if (lv > 1) { refund += lv - 1; s.Entity.SkillLevels[k] = 1; }
-        }
+        int refund = SkillPointRules.Reset(s.Entity, Content.Skills, StartingSkillId(s.Entity));
         if (refund <= 0) return "Chưa có điểm kỹ năng nào để tẩy.";
-        s.Entity.SkillPoints += refund;
         RefreshEntityModifiers(s);
         return $"Đã tẩy điểm kỹ năng và hoàn trả {refund} điểm!";
     }
@@ -616,78 +619,22 @@ public partial class CoopNetworkManager
         return "Ải hiện tại đang diễn ra — hãy tiếp tục chiến đấu!";
     }
 
-    /// <summary>Các tùy chọn nâng cấp trực tiếp không mở lưới 5×4 (theo đúng zCC/zCA/zCq/Vpt/z_i/znu/zna trong war3map.readable.j).</summary>
+    /// <summary>Các tùy chọn nâng cấp trực tiếp không mở lưới 5×4 (z_i/znu/zna trong war3map.readable.j). Đổi bậc trang bị và nhận thưởng nằm ở ActionEventNpc.</summary>
     public string ActionDirectNpcUpgrade(long peerId, int optionId)
     {
         if (!Sessions.TryGetValue(peerId, out var s)) return "Chưa vào game.";
         var inv = s.Inventory;
         var prog = s.Progression;
-        int tinhThach = inv.Bag.Where(i => i.ItemId == EquipmentEnhanceLogic.StoneTinhThachId).Sum(i => i.Quantity);
 
         switch (optionId)
         {
-            // zCC/zCA/zCq replace the item; enhancing the input is not equivalent.
-            case 54 or 80 or 122:
-                return "Chưa xác định được trang bị sau nâng cấp. Không trừ vàng, điểm hay nguyên liệu.";
-            case 83: // Nâng Cấp Vũ Khí Chiến Cuồng (Vpt)
-                return $"Yêu cầu 500 vàng (có {inv.Gold:N0}), 20 Thiên Thạch Tinh Thạch (có {tinhThach}) và Vũ Khí Tuyệt Thế Phá Quân trong hành trang!";
             case 58: // Nâng Cấp Mật Tịch Cao Cấp (z_i)
                 return ActionMatTichBreakthrough(s);
             case 59 or 60:
                 if (NpcShopLogic.TryAdvanceTranPhaiBook(inv, prog, s.Entity, Content, optionId == 59, out string bookMessage))
                     RefreshEntityModifiers(s);
                 return bookMessage;
-            case 52: // Nhận Thú Cưỡi Đằng Vụ miễn phí (Dương Môn)
-                if (!prog.ClaimedRewards.Add("free_dang_vu"))
-                    return "Bạn đã nhận Thú Cưỡi Đằng Vụ miễn phí rồi!";
-                inv.AddItem("mount_hoang_phieu", 1, false);
-                return "Nhận thành công Thú Cưỡi Đằng Vụ (miễn phí tân thủ)!";
-            case 53: // Đổi Quân Công Chương
-                if (prog.QuanCong < 100) return $"Cần 100 Quân công để đổi Quân Công Chương (hiện có {prog.QuanCong})!";
-                prog.TrySpendPoint("quan_cong", 100);
-                inv.Gold += 5;
-                prog.AddPoint("cong_trang", 1000);
-                OnAudioEvent?.Invoke("gold");
-                return "Đổi Quân Công Chương thành công: +5 Vàng, +1.000 Công trạng!";
-            case 106: // Nhận Phúc Lợi Bang Hội
-                if (prog.GuildLevel < 2) return $"Bang hội cần đạt cấp 2 trở lên (hiện cấp {prog.GuildLevel})!";
-                if (!prog.ClaimedRewards.Add($"guild_welfare_{prog.GuildLevel}"))
-                    return $"Đã nhận phúc lợi Bang Hội cấp {prog.GuildLevel} rồi!";
-                inv.Gold += 30 * prog.GuildLevel;
-                prog.ChanKhi += 1000L * prog.GuildLevel;
-                OnAudioEvent?.Invoke("gold");
-                return $"Nhận phúc lợi Bang Hội cấp {prog.GuildLevel}: +{30 * prog.GuildLevel} Vàng, +{1000 * prog.GuildLevel:N0} Chân Khí!";
-            case 112: // Mua Vũ Khí Tinh Khắc (900 vàng, CS1)
-                if (prog.ChuyenSinh < 1) return "Yêu cầu Chuyển Sinh 1 trở lên để mua Vũ Khí Tinh Khắc!";
-                if (inv.Gold < 900) return $"Cần 900 vàng để mua Vũ Khí Tinh Khắc (hiện có {inv.Gold:N0} vàng)!";
-                inv.Gold -= 900;
-                inv.AddItem("wpn_tang_kiem", 1, false);
-                OnAudioEvent?.Invoke("gold");
-                return "Mua thành công Vũ Khí Tinh Khắc (-900 vàng)!";
-            case 119: // Nâng Cấp Vũ Khí Sát Tinh
-                return $"Yêu cầu: Vũ Khí Sát Thủ trong túi + 500 vàng (có {inv.Gold:N0}) + 10 Thiên Thạch Tinh Thạch (có {tinhThach}) + Thất Thải Linh Lung + Sát Tinh Lệnh!";
-            case 120: // Nâng Cấp Chiến Khí Sát Thần
-                return $"Yêu cầu: Vũ Khí Sát Tinh trong túi + 1.500 vàng (có {inv.Gold:N0}) + 40 Thiên Thạch Tinh Thạch (có {tinhThach}) + Thất Thải Linh Lung + Sát Thần Lệnh + 3 Hòa Thị Bích!";
-            case 125: // Nâng Cấp Vô Cực Giới Chỉ
-                return $"Yêu cầu: Chuyển Sinh 10 (hiện CS {prog.ChuyenSinh}) + Thiên Địa Giới + 2.000 vàng (có {inv.Gold:N0}) + 50 Thiên Thạch Tinh Thạch (có {tinhThach}) + Vô Cực Nguyên Tinh!";
-            case 126: // Nâng Cấp Minh Tinh Giới Chỉ
-                return $"Yêu cầu: Chuyển Sinh 10 (hiện CS {prog.ChuyenSinh}) + Nhật Nguyệt Giới + 2.000 vàng (có {inv.Gold:N0}) + 50 Thiên Thạch Tinh Thạch (có {tinhThach}) + Minh Tinh Chi Hồn!";
-            case 97: // Tiết Hạ (sự kiện)
-                if (!prog.ClaimedRewards.Add("event_tiet_ha")) return "Bạn đã nhận thưởng Tiết Hạ trong trận này rồi!";
-                inv.Silver += 2000;
-                prog.AddPoint("su_kien", 2);
-                inv.AddItem(EquipmentEnhanceLogic.StoneThienThachId, 1, true);
-                OnAudioEvent?.Invoke("gold");
-                // z1h: Vsl(lk,4,false)
-                return "Nhận thưởng Tiết Hạ: +2.000 Bạc, +1 Thiên Thạch, +2 Điểm Sự Kiện! " + string.Join(". ", HoatBatRules.Gain(prog, HoatBatRules.TietHa));
             case 134: return prog.ClaimHeroMedal();
-            case 132: // Nhận Thưởng Cửu Tầng Yêu Tháp
-                if (prog.ChuyenSinh < 10) return "Cần tham gia Cửu Tầng Yêu Tháp (CS10+) để nhận thưởng!";
-                if (!prog.ClaimedRewards.Add("yeu_thap_reward")) return "Bạn đã nhận thưởng Cửu Tầng Yêu Tháp rồi!";
-                inv.Gold += 200;
-                prog.ChanKhi += 5000;
-                OnAudioEvent?.Invoke("gold");
-                return "Nhận thưởng Cửu Tầng Yêu Tháp: +200 Vàng, +5.000 Chân Khí!";
             case 133: // Nhiệm Vụ Bang Hội
                 return ActionAcceptQuest(peerId, "q_hiep_khach_hanh");
             default:
@@ -744,7 +691,7 @@ public partial class CoopNetworkManager
     {
         if (ActiveDungeon != null && !Sessions.Values.Any(p => p.ZoneId == ActiveDungeonZoneId))
         {
-            ClearDungeonMobs();
+            ClearDungeonRun();
             ActiveDungeon = null;
             ActiveDungeonZoneId = "";
         }
@@ -787,6 +734,7 @@ public partial class CoopNetworkManager
         if (!IsHost || peerId == 1 || !Sessions.TryGetValue(peerId, out var s)) return;
         var e = s.Entity;
         var save = Capture(s);
+        (save.PosX, save.PosZ) = (e.X, e.Z);   // bản sao để hiển thị ở client dùng vị trí thật, không phải vị trí ghi bản lưu
         var dto = new PlayerStateDto
         {
             SaveJson = JsonSerializer.Serialize(save), ZoneId = s.ZoneId, IsDebugTestMode = s.IsDebugTestMode,

@@ -297,7 +297,9 @@ public sealed partial class CombatWorld
             CastId = p.CastId, StrikeIndex = p.StrikeIndex, CasterId = p.Caster.Id, SkillId = p.Skill.Id,
             EffectIndex = p.EffectIndex, Wave = p.Wave, FollowUp = p.Effect != null,
             X = eff.Shape == SkillShape.SelfCircle ? p.OriginX : p.CenterX,
-            Z = eff.Shape == SkillShape.SelfCircle ? p.OriginZ : p.CenterZ
+            Z = eff.Shape == SkillShape.SelfCircle ? p.OriginZ : p.CenterZ,
+            PetId = (p.SourcePet ?? p.VisualPet)?.Id ?? "", PetUnit = (p.SourcePet ?? p.VisualPet)?.UnitTypeId ?? "",
+            DirX = p.SourcePet != null ? p.DirX : 0, DirZ = p.SourcePet != null ? p.DirZ : 0, Blast = p.Blast
         };
 
         bool sampled = eff.SampleMissileDisc && eff.TravelSpeed > 0 && eff.Shape == SkillShape.Line;

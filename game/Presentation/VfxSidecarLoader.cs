@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -88,6 +90,10 @@ public static class VfxSidecarLoader
 {
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
     private static readonly Dictionary<string, Node3D> _templateCache = new();
+    // Model đang nạp ở luồng nền. _loading và _failed chỉ dùng trên luồng chính; _loaded là chỗ luồng nền trả kết quả.
+    private static readonly HashSet<string> _loading = new();
+    private static readonly HashSet<string> _failed = new();
+    private static readonly ConcurrentQueue<(string key, Node3D? template)> _loaded = new();
     private static GradientTexture2D? _softGlowTex;
 
     /// <summary>Đọc sidecar .vfx.json nằm cạnh file GLB; null nếu không có hoặc lỗi.</summary>
@@ -108,6 +114,10 @@ public static class VfxSidecarLoader
 
     public static void ClearCache()
     {
+        BackgroundLoader.Drain();
+        TakeLoaded();
+        _loading.Clear();
+        _failed.Clear();
         foreach (var node in _templateCache.Values)
             if (GodotObject.IsInstanceValid(node)) node.Free();
         GD.Print($"[VLKT] Released {_templateCache.Count} model templates.");
@@ -132,11 +142,55 @@ public static class VfxSidecarLoader
         return _softGlowTex;
     }
 
+    /// <summary>
+    /// True khi lấy model này ra dùng được ngay mà không phải đọc đĩa. Chưa có thì xếp cho luồng nền nạp và trả về false: nơi gọi thử
+    /// lại sau. File thiếu hoặc hỏng, và khi không nạp nền được, cũng là true để nơi gọi đi tiếp đường nạp thường.
+    /// </summary>
+    public static bool TemplateReady(string glbAbsolutePath, bool mdxEmitters = false)
+    {
+        TakeLoaded();
+        string key = mdxEmitters ? glbAbsolutePath + MdxKeySuffix : glbAbsolutePath;
+        if (_templateCache.TryGetValue(key, out var tmpl) && GodotObject.IsInstanceValid(tmpl)) return true;
+        if (!BackgroundLoader.CanLoadModels || _failed.Contains(key)) return true;
+        if (_loading.Contains(key)) return false;
+        if (!File.Exists(glbAbsolutePath)) return true;
+
+        _loading.Add(key);
+        GetSoftGlowTexture(); // tạo sẵn trên luồng chính, luồng nền chỉ dùng lại
+        BackgroundLoader.Run(() =>
+        {
+            Node3D? loaded = null;
+            try
+            {
+                loaded = LoadModelFromDisk(glbAbsolutePath, false, null, emitters: !mdxEmitters);
+            }
+            finally
+            {
+                _loaded.Enqueue((key, loaded));
+            }
+        });
+        return false;
+    }
+
+    /// <summary>Nhận các model luồng nền đã nạp xong; model đã được nạp thường trong lúc chờ thì bỏ bản nền.</summary>
+    private static void TakeLoaded()
+    {
+        while (_loaded.TryDequeue(out var item))
+        {
+            _loading.Remove(item.key);
+            if (item.template == null) _failed.Add(item.key);
+            else if (_templateCache.TryGetValue(item.key, out var have) && GodotObject.IsInstanceValid(have)) item.template.Free();
+            else _templateCache[item.key] = item.template;
+        }
+    }
+
+    private const string MdxKeySuffix = "|mdx";
+
     /// <summary>Model kèm bộ phát hạt đúng theo dữ liệu MDX, dùng cho ngoại hình.</summary>
     public static Node3D? LoadModelWithMdxEmitters(string glbAbsolutePath)
     {
         if (!File.Exists(glbAbsolutePath)) return null;
-        string key = glbAbsolutePath + "|mdx";
+        string key = glbAbsolutePath + MdxKeySuffix;
         if (!_templateCache.TryGetValue(key, out var tmpl) || !GodotObject.IsInstanceValid(tmpl))
         {
             tmpl = LoadModelFromDisk(glbAbsolutePath, false, null, emitters: false);
@@ -191,7 +245,7 @@ public static class VfxSidecarLoader
             }
         }
 
-        CleanWc3Materials(scene, isVfxEffect, vfxTint ?? Colors.Gold, vfx);
+        CleanWc3Materials(scene, isVfxEffect, vfxTint ?? Colors.Gold, vfx, state);
 
         if (!isVfxEffect)
         {
@@ -318,7 +372,7 @@ public static class VfxSidecarLoader
     /// applies exact WC3 filterMode (Additive/AddAlpha/Modulate/Blend),
     /// and converts VFX effect materials to unshaded additive blending so black backgrounds are transparent.
     /// </summary>
-    private static void CleanWc3Materials(Node node, bool isVfxEffect, Color vfxTint, VfxSidecar? vfx)
+    private static void CleanWc3Materials(Node node, bool isVfxEffect, Color vfxTint, VfxSidecar? vfx, GltfState state)
     {
         if (node is MeshInstance3D mi && mi.Mesh != null)
         {
@@ -412,7 +466,7 @@ public static class VfxSidecarLoader
                             }
                             else if (charMat.Transparency == BaseMaterial3D.TransparencyEnum.Alpha)
                             {
-                                if (IsBlackBackgroundAdditiveTexture(charMat.AlbedoTexture))
+                                if (IsBlackBackgroundAdditiveTexture(charMat.AlbedoTexture, state))
                                 {
                                     charMat.BlendMode = BaseMaterial3D.BlendModeEnum.Add;
                                     charMat.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
@@ -438,7 +492,7 @@ public static class VfxSidecarLoader
         }
 
         foreach (Node c in node.GetChildren())
-            CleanWc3Materials(c, isVfxEffect, vfxTint, vfx);
+            CleanWc3Materials(c, isVfxEffect, vfxTint, vfx, state);
     }
 
     /// <summary>
@@ -446,10 +500,11 @@ public static class VfxSidecarLoader
     /// nếu >= 3 góc đen kịt và alpha đục (A > 0.85) thì đây là lớp hiệu ứng Additive (vệt kiếm, hào quang, dải lụa),
     /// cần chuyển sang BlendMode=Add để không hiện thành hình chữ nhật đen!
     /// </summary>
-    private static bool IsBlackBackgroundAdditiveTexture(Texture2D? tex)
+    private static bool IsBlackBackgroundAdditiveTexture(Texture2D? tex, GltfState state)
     {
         if (tex == null) return false;
-        Image? img = tex.GetImage();
+        // Đọc lại texture từ card đồ hoạ làm khung hình phải chờ, nên giải ảnh PNG gốc nằm trong GLB.
+        Image? img = ReadEmbeddedPng(tex, state) ?? tex.GetImage();
         if (img == null || img.IsEmpty()) return false;
         int w = img.GetWidth(), h = img.GetHeight();
         if (w < 4 || h < 4) return false;
@@ -464,6 +519,25 @@ public static class VfxSidecarLoader
                 darkOpaque++;
         }
         return darkOpaque >= 3;
+    }
+
+    /// <summary>Ảnh PNG nhúng trong GLB đã tạo ra <paramref name="tex"/>; null nếu ảnh nằm ngoài file hoặc không phải PNG.</summary>
+    private static Image? ReadEmbeddedPng(Texture2D tex, GltfState state)
+    {
+        ulong id = tex.GetInstanceId();
+        var images = state.GetImages();
+        int index = 0;
+        while (index < images.Count && images[index]?.GetInstanceId() != id) index++;
+        if (index == images.Count || !state.Json.TryGetValue("images", out var list)) return null;
+        var entries = list.AsGodotArray();
+        if (index >= entries.Count || !entries[index].AsGodotDictionary().TryGetValue("bufferView", out var viewIndex)) return null;
+        var view = state.GetBufferViews()[viewIndex.AsInt32()];
+        byte[] data = state.GlbData;
+        if (view.Buffer != 0 || view.ByteOffset + view.ByteLength > data.Length) return null;
+        var png = data.AsSpan((int)view.ByteOffset, (int)view.ByteLength);
+        if (png.Length < 8 || png[0] != 0x89 || png[1] != (byte)'P') return null;
+        var img = new Image();
+        return img.LoadPngFromBuffer(png.ToArray()) == Error.Ok ? img : null;
     }
 
     public static void AttachVfxFromSidecar(Node3D target, string sidecarPath, Color? tintOverride = null)

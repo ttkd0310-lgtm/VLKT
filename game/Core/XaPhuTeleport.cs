@@ -72,14 +72,17 @@ public static class XaPhuTeleport
     /// <summary>Ô "Di Chuyển Về Bổn Môn" (F6 = 20 của zbb: bb[bq]).</summary>
     public const int OwnSectSlot = 700;
 
+    private static (double X, double Z)[] Placed(params (double X, double Z)[] points)
+        => Array.ConvertAll(points, p => ((double X, double Z))WorldLayout.Map(p.X, p.Z));
+
     public static Destination? ForSlot(int slotId) => JassIndexForSlot(slotId) is int f ? ForJassIndex(f) : null;
 
     public static Destination? ForJassIndex(int f) => f switch
     {
-        >= 1 and <= 10 => new(SectNames[f - 1], "toan_map", new[] { SectAreas[f - 1] }, NoGates),
-        11 => new("Phượng Tường", "toan_map", PhuongTuong, PhuongTuongGates),
-        12 => new("Biện Kinh", "bien_kinh", BienKinh, BienKinhGates),
-        13 => new("Đại Lý", "toan_map", DaiLy, NoGates),
+        >= 1 and <= 10 => new(SectNames[f - 1], "toan_map", Placed(SectAreas[f - 1]), NoGates),
+        11 => new("Phượng Tường", "toan_map", Placed(PhuongTuong), PhuongTuongGates),
+        12 => new("Biện Kinh", "bien_kinh", Placed(BienKinh), BienKinhGates),
+        13 => new("Đại Lý", "toan_map", Placed(DaiLy), NoGates),
         _ => null
     };
 
@@ -88,6 +91,7 @@ public static class XaPhuTeleport
     {
         var gates = group switch { BienKinhGates => BienKinh, PhuongTuongGates => PhuongTuong, _ => null };
         if (gates == null) return 0;
+        (x, z) = WorldLayout.Unmap(x, z);
         int best = 0;
         double bestD = GateRadius;
         for (int k = 0; k < gates.Length; k++)

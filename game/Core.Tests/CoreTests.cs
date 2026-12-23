@@ -519,33 +519,32 @@ public class DungeonMechanicsTests
     public void EveryDungeon_HasValidZoneCoordinatesAndStages()
     {
         var c = Load();
-        Assert.Equal(15, c.Dungeons.Count);
+        Assert.Equal(14, c.Dungeons.Count);
         foreach (var d in c.Dungeons.Values)
         {
             Assert.False(string.IsNullOrWhiteSpace(d.ZoneId));
             Assert.NotEqual("Vùng chưa rõ", UiTextFormatter.Zone(d.ZoneId));
             Assert.True(Math.Abs(d.EntryX) > 1.0 || Math.Abs(d.EntryZ) > 1.0, $"Dungeon {d.Id} missing real entry coordinates");
 
-            var normal = new DungeonInstance(d, DungeonDifficulty.Normal);
-            var hell = new DungeonInstance(d, DungeonDifficulty.Hell);
-            Assert.NotEmpty(normal.ActiveStages);
-            Assert.NotEmpty(hell.ActiveStages);
-            Assert.True(hell.ActiveStages.Count >= normal.ActiveStages.Count);
+            Assert.NotEmpty(new DungeonInstance(d).ActiveStages);
+            // Mọi ải thưởng thêm mở theo bậc chuyển sinh, không cần chế độ khó riêng.
+            Assert.Equal(d.Stages.Count, new DungeonInstance(d, 12).ActiveStages.Count);
         }
     }
 
     [Fact]
-    public void TangKiem_FiltersHellStage_AndRunsWaveToBossFlow()
+    public void TangKiem_OpensFinalStageAtCs10_AndRunsWaveToBossFlow()
     {
         var c = Load();
         var def = c.Dungeons["tang_kiem"];
         Assert.Equal("tang_kiem_son_trang", def.ZoneId);
 
-        var normal = new DungeonInstance(def, DungeonDifficulty.Normal);
-        var hell = new DungeonInstance(def, DungeonDifficulty.Hell);
-        Assert.Equal(7, normal.ActiveStages.Count); // 7 ải Thường (Sơn Môn..Kiếm Chủng)
-        Assert.Equal(8, hell.ActiveStages.Count);   // + Ải 8 Địa Ngục CS10 (Hạo Hãn Kiếm Tôn)
-        Assert.NotEqual(normal.InstanceId, hell.InstanceId);
+        var normal = new DungeonInstance(def);
+        var cs10 = new DungeonInstance(def, 10);
+        Assert.Equal(7, normal.ActiveStages.Count); // Sơn Môn..Kiếm Chủng
+        Assert.Equal(7, new DungeonInstance(def, 9).ActiveStages.Count);
+        Assert.Equal(8, cs10.ActiveStages.Count);   // + Hạo Hãn Kiếm Tôn
+        Assert.NotEqual(normal.InstanceId, cs10.InstanceId);
 
         normal.BeginCurrentStage(3);
         Assert.Equal(3, normal.RemainingWaveMobs);
@@ -566,7 +565,7 @@ public class DungeonMechanicsTests
     }
 
     [Fact]
-    public void All15Dungeons_MatchExactJassStageAndMobCounts()
+    public void AllDungeons_MatchExactJassStageAndMobCounts()
     {
         var c = Load();
         // Tàng Kiếm: 7 Thường (Ải 1: 15 sống/20 giết, Ải 2: 30, Ải 3: 15, Ải 4: 4 Lư Hương, Ải 5: 5 Kiếm, Ải 6: 5 Rương, Ải 7: Kiếm Ma) + Ải 8 CS10
@@ -578,19 +577,19 @@ public class DungeonMechanicsTests
         Assert.Equal(4, tk.Stages[3].MobCount);
         Assert.Equal(5, tk.Stages[4].MobCount);
 
-        // Tử Quang Các: 6 Thường + Ải 7 Địa Ngục CS9; Ải 2 Bá Kiều x3; Ải 3 & Ải 6 song Boss
+        // Tử Quang Các: 6 Thường + Ải 7 CS9; Ải 2 Bá Kiều x3; Ải 3 & Ải 6 song Boss
         var tqc = c.Dungeons["tu_quang_cac"];
-        Assert.Equal(6, new DungeonInstance(tqc, DungeonDifficulty.Normal, 1).ActiveStages.Count);
-        Assert.Equal(7, new DungeonInstance(tqc, DungeonDifficulty.Hell, 9).ActiveStages.Count);
+        Assert.Equal(6, new DungeonInstance(tqc, 1).ActiveStages.Count);
+        Assert.Equal(7, new DungeonInstance(tqc, 9).ActiveStages.Count);
         Assert.Equal(3, tqc.Stages[1].EffectiveBossCount);
         Assert.Equal(2, tqc.Stages[2].EffectiveBossCount);
         Assert.Equal(2, tqc.Stages[5].EffectiveBossCount);
 
         // Thái Hư: 10 Thường / 12 CS7 / 15 CS8+, mỗi ải 40 quái, không có Boss
         var th = c.Dungeons["thai_hu"];
-        Assert.Equal(10, new DungeonInstance(th, DungeonDifficulty.Normal, 0).ActiveStages.Count);
-        Assert.Equal(12, new DungeonInstance(th, DungeonDifficulty.Hell, 7).ActiveStages.Count);
-        Assert.Equal(15, new DungeonInstance(th, DungeonDifficulty.Hell, 8).ActiveStages.Count);
+        Assert.Equal(10, new DungeonInstance(th, 0).ActiveStages.Count);
+        Assert.Equal(12, new DungeonInstance(th, 7).ActiveStages.Count);
+        Assert.Equal(15, new DungeonInstance(th, 8).ActiveStages.Count);
         Assert.All(th.Stages, s => { Assert.Equal(40, s.MobCount); Assert.False(s.HasAnyBoss); });
 
         // Sát Thủ Đường: 18 ải (ải thường 24 quái, ải 6/12/18 Boss + 10 adds)
@@ -608,34 +607,35 @@ public class DungeonMechanicsTests
 
         // Lương Sơn Bạc: 9 bước (CS5) / 10 (CS6) / 11 (CS7) / 13 (CS8+)
         var lsb = c.Dungeons["luong_son_bac"];
-        Assert.Equal(9, new DungeonInstance(lsb, DungeonDifficulty.Normal, 5).ActiveStages.Count);
-        Assert.Equal(10, new DungeonInstance(lsb, DungeonDifficulty.Normal, 6).ActiveStages.Count);
-        Assert.Equal(11, new DungeonInstance(lsb, DungeonDifficulty.Normal, 7).ActiveStages.Count);
-        Assert.Equal(13, new DungeonInstance(lsb, DungeonDifficulty.Hell, 8).ActiveStages.Count);
+        Assert.Equal(9, new DungeonInstance(lsb, 5).ActiveStages.Count);
+        Assert.Equal(10, new DungeonInstance(lsb, 6).ActiveStages.Count);
+        Assert.Equal(11, new DungeonInstance(lsb, 7).ActiveStages.Count);
+        Assert.Equal(13, new DungeonInstance(lsb, 8).ActiveStages.Count);
 
         // Quang Minh Đỉnh: 5 (CS7) / 9 (CS8-9) / 10 (CS10) / 11 (CS11+)
         var qmd = c.Dungeons["quang_minh_dinh"];
-        Assert.Equal(5, new DungeonInstance(qmd, DungeonDifficulty.Normal, 7).ActiveStages.Count);
-        Assert.Equal(9, new DungeonInstance(qmd, DungeonDifficulty.Normal, 8).ActiveStages.Count);
-        Assert.Equal(10, new DungeonInstance(qmd, DungeonDifficulty.Normal, 10).ActiveStages.Count);
-        Assert.Equal(11, new DungeonInstance(qmd, DungeonDifficulty.Hell, 11).ActiveStages.Count);
+        Assert.Equal(5, new DungeonInstance(qmd, 7).ActiveStages.Count);
+        Assert.Equal(9, new DungeonInstance(qmd, 8).ActiveStages.Count);
+        Assert.Equal(10, new DungeonInstance(qmd, 10).ActiveStages.Count);
+        Assert.Equal(11, new DungeonInstance(qmd, 11).ActiveStages.Count);
 
         // Cửu Tầng Yêu Tháp: 9 tầng thuần Boss Rush (0 quái)
         var ct = c.Dungeons["cuu_tang_yeu_thap"];
         Assert.Equal(9, ct.Stages.Count);
         Assert.All(ct.Stages, s => { Assert.Equal(0, s.MobCount); Assert.True(s.HasAnyBoss); });
 
-        // Tây Hạ Nhất Phẩm Đường: 5 ải, ải 1 16/30 Cao Thủ Tây Hạ, ải 2 3 Boss đồng thời
+        // Tây Hạ Nhất Phẩm Đường: 5 ải, ải 1 hạ 30 Cao Thủ Tây Hạ, ải 2 3 Boss đồng thời
         var npd = c.Dungeons["nhat_pham_duong"];
         Assert.Equal(5, npd.Stages.Count);
-        Assert.Equal(16, npd.Stages[0].MobCount);
+        Assert.Equal(0, npd.Stages[0].MobCount);   // không có đợt đầu, quân ra lẻ mỗi 5 giây
+        Assert.All(npd.Stages, s => Assert.Equal(("n0DJ", 5.0, 16), (s.Trickle!.UnitId, s.Trickle.IntervalSeconds, s.Trickle.MaxAlive)));
         Assert.Equal(30, npd.Stages[0].EffectiveMobKillTarget);
         Assert.Equal(3, npd.Stages[1].EffectiveBossCount);
 
         // Thiên Môn Trận (5 ải) & Thư Viện Thạch Cổ (5 Thường / 6 CS7+)
         Assert.Equal(5, c.Dungeons["thien_mon_tran"].Stages.Count);
-        Assert.Equal(5, new DungeonInstance(c.Dungeons["thu_vien_thach_co"], DungeonDifficulty.Normal, 4).ActiveStages.Count);
-        Assert.Equal(6, new DungeonInstance(c.Dungeons["thu_vien_thach_co"], DungeonDifficulty.Hell, 7).ActiveStages.Count);
+        Assert.Equal(5, new DungeonInstance(c.Dungeons["thu_vien_thach_co"], 4).ActiveStages.Count);
+        Assert.Equal(6, new DungeonInstance(c.Dungeons["thu_vien_thach_co"], 7).ActiveStages.Count);
     }
 }
 

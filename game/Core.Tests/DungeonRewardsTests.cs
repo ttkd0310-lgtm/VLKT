@@ -55,7 +55,7 @@ public class DungeonRewardsTests
         var rng = new Random(31);
         for (int round = 0; round < 2; round++)
         {
-            var run = new DungeonInstance(Db.Dungeons["thai_hu"], DungeonDifficulty.Hell, 8);
+            var run = new DungeonInstance(Db.Dungeons["thai_hu"], 8);
             var unique = new HashSet<string>();
             for (int stage = 1; stage <= 15; stage++)
             {
@@ -75,6 +75,26 @@ public class DungeonRewardsTests
                 run.CompleteCurrentStage();
             }
             Assert.Equal(3, unique.Count);
+        }
+    }
+
+    [Fact]
+    public void OncePerRunDropsAreLimitedForEachOwnerSeparately()
+    {
+        var rng = new Random(9);
+        var run = new DungeonInstance(Db.Dungeons["thai_hu"], 8);
+        while (run.CurrentStageIndex < 7) run.CompleteCurrentStage();
+        var table = Db.DropTables["drop_thai_hu_mob"];
+        var once = table.Entries.Where(e => e.OncePerRun).Select(e => e.ItemId).Order().ToList();
+        Assert.Equal(3, once.Count);
+        // Người đầu nhận đủ rồi thì người sau vẫn còn nguyên lượt của mình.
+        foreach (string owner in new[] { "a", "b" })
+        {
+            var got = new List<string>();
+            for (int i = 0; i < 2000; i++)
+                got.AddRange(DungeonRewards.RollKill(run, Db.DropTables, table, false, false, rng, 1, owner).Items
+                    .Select(x => x.ItemId).Where(once.Contains));
+            Assert.Equal(once, got.Order());
         }
     }
 
@@ -101,13 +121,11 @@ public class DungeonRewardsTests
         var ids = new HashSet<string>();
         foreach (var d in Db.Dungeons.Values)
         {
-            var run = new DungeonInstance(d, DungeonDifficulty.Hell, 12);
+            var run = new DungeonInstance(d, 12);
             foreach (var stage in run.ActiveStages)
             {
                 var items = Db.Sandbox!.RollPersonalRewards(run, rng).ToList();
                 Assert.All(items, id => Assert.True(Db.Items.ContainsKey(id), id));
-                if (d.Id == "cuu_tang_yeu_thap")
-                    Assert.Contains(stage.StageIndex <= 3 ? "km_dong_nhan" : stage.StageIndex <= 6 ? "km_ngan_nhan" : "km_kim_nhan", items);
                 foreach (string id in new[] { stage.DropTableId, stage.MobDropTableId, stage.ChestDropTableId }
                     .Concat((stage.ExtraBosses ?? []).Select(b => b.DropTableId)).Where(x => !string.IsNullOrEmpty(x)))
                 {
@@ -124,13 +142,13 @@ public class DungeonRewardsTests
                 run.CompleteCurrentStage();
             }
         }
-        Assert.Equal(86, ids.Count);
+        Assert.Equal(83, ids.Count);
         foreach (var unit in new[] { "n0BH", "n0BI", "n0BJ", "n0DY", "n0E0" })
         {
             var id = Db.Sandbox!.Units[unit].DropTableId;
             Assert.True(Db.DropTables.ContainsKey(id));
             ids.Add(id);
         }
-        Assert.Equal(91, ids.Count);
+        Assert.Equal(88, ids.Count);
     }
 }

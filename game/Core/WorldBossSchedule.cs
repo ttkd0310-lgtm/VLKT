@@ -23,6 +23,20 @@ public sealed class HoangKimBossDef
     /// <summary>Nhiều điểm thì mỗi lần chọn ngẫu nhiên một (Nguyệt Lượng Thố: VOB[GetRandomInt(1,8)]).</summary>
     public List<WorldBossPoint> Spawns { get; set; } = new();
     public string Source { get; set; } = "";
+
+    private const string AppearsMarker = " xuất hiện ", AtPrefix = "tại ";
+    /// <summary>Khu vực đọc từ lời rao gốc ("... xuất hiện tại Võ Đang !" → "Võ Đang"), để giao diện không ghi tay lệch với điểm xuất hiện.</summary>
+    public string Location
+    {
+        get
+        {
+            int i = Announce.IndexOf(AppearsMarker, StringComparison.Ordinal);
+            if (i < 0) return "";
+            string place = Announce[(i + AppearsMarker.Length)..].TrimEnd(' ', '!');
+            if (place.StartsWith(AtPrefix, StringComparison.Ordinal)) return place[AtPrefix.Length..];
+            return place.Length == 0 ? "" : char.ToUpper(place[0]) + place[1..];
+        }
+    }
 }
 
 /// <summary>Boss thế giới một lần: edpy1 Vvp(giây) → CreateUnit tại rect, không hồi sinh.</summary>

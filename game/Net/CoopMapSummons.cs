@@ -22,7 +22,8 @@ public partial class CoopNetworkManager
             return "Đã đủ 5 lần triệu hồi boss này.";
         if (kind is not (8 or 9) && _itemSummons.Values.Any(x => x.Rule.Kind == kind))
             return "Boss này đã được triệu hồi.";
-        var rule = MapSummon.Resolve(kind, s.Entity.X * 64, -s.Entity.Z * 64, _rng);
+        var (ox, oz) = WorldLayout.Unmap(s.Entity.X, s.Entity.Z);   // khu vực triệu hồi lấy từ JASS, theo toạ độ map gốc
+        var rule = MapSummon.Resolve(kind, ox * 64, -oz * 64, _rng);
         if (rule == null)
             return kind == 8 ? "Không thể sử dụng trong thành thị." : "Bạn chưa đứng đúng khu vực triệu hồi.";
         if (!MobCatalog.TryGetValue(rule.Unit, out var cat)) return "Thiếu dữ liệu boss.";

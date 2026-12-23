@@ -14,12 +14,15 @@ public partial class CharacterSelectScreen : UiScreen
     public string SaveRoot { get; set; } = "";
     public ContentDatabase Content { get; set; } = null!;
     public bool TestQuick { get; set; }
+    /// <summary>Lựa chọn "Mở rộng" cho phòng sắp mở.</summary>
+    public bool Expansion { get; set; }
     private Label _hint = null!;
     public Action? OnCreate;
     public Action<CharacterChoice, bool>? OnPlay;
 
     private VBoxContainer _list = null!;
     private VBoxContainer _detail = null!;
+    private Button? _play;
     private IReadOnlyList<SaveSlotSummary> _slots = Array.Empty<SaveSlotSummary>();
     private SaveSlotSummary? _selected;
     private readonly ButtonGroup _group = new();
@@ -65,7 +68,8 @@ public partial class CharacterSelectScreen : UiScreen
         _ => "Chọn nhân vật để chơi một mình.",
     };
 
-    private string PlayText() => Mode switch { FrontEndMode.Host => "Mở phòng", FrontEndMode.Join => "Kết nối", _ => "Vào game" };
+    private string PlayText() => Mode switch { FrontEndMode.Host => "Mở phòng", FrontEndMode.Join => "Kết nối", _ => "Vào game" }
+        + (Expansion && Mode != FrontEndMode.Join ? " (Mở rộng)" : "");
 
     public void Reload()
     {
@@ -97,12 +101,14 @@ public partial class CharacterSelectScreen : UiScreen
     private void ShowDetail()
     {
         foreach (var c in _detail.GetChildren()) { _detail.RemoveChild(c); c.QueueFree(); }
+        _play = null;
         var (tools, check) = ScreenKit.TestToolsBox(TestQuick);
         check.Toggled += on => { TestQuick = on; };
 
         if (_selected == null)
         {
             _detail.AddChild(ScreenKit.Dim("Chọn một nhân vật ở danh sách bên trái, hoặc tạo mới."));
+            AddExpansionBox();
             _detail.AddChild(tools);
             return;
         }
@@ -121,6 +127,7 @@ public partial class CharacterSelectScreen : UiScreen
         info.AddChild(ScreenKit.Dim($"Đang ở: {UiTextFormatter.Zone(s.ZoneId)}\nLưu lần cuối: {s.SavedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm}"));
         head.AddChild(info);
         _detail.AddChild(head);
+        AddExpansionBox();
         _detail.AddChild(tools);
 
         var row = new HBoxContainer();
@@ -128,8 +135,18 @@ public partial class CharacterSelectScreen : UiScreen
         var del = ScreenKit.Small("Xoá nhân vật", () => ConfirmDelete(s), 150);
         row.AddChild(del);
         row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        row.AddChild(ScreenKit.Big(PlayText(), () => Play(s), 240, true));
+        _play = ScreenKit.Big(PlayText(), () => Play(s), 240, true);
+        row.AddChild(_play);
         _detail.AddChild(row);
+    }
+
+    private void AddExpansionBox()
+    {
+        if (Mode != FrontEndMode.Join) _detail.AddChild(ScreenKit.ExpansionBox(Expansion, on =>
+        {
+            Expansion = on;
+            if (_play != null) _play.Text = PlayText();
+        }));
     }
 
     private void Play(SaveSlotSummary s)

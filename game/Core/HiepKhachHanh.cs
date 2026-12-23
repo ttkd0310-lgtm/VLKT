@@ -59,7 +59,7 @@ public static class HiepKhachHanhRules
         "Đánh bại Môn Chủ Đậu Hạo",
         "Đánh bại Tống Giang",
         "Đánh bại Dương Đỉnh Thiên",
-        "Hoàn thành 100 lần nhiệm vụ Sư Môn",
+        "Đạt 100 tích lũy nhiệm vụ Sư Môn",
         "Vượt 10 ải Thái Hư Huyễn Cảnh",
     };
 
@@ -202,13 +202,13 @@ public static class HiepKhachHanhRules
     /// </summary>
     public static int? TaskForStage(string dungeonId, int stage) => (dungeonId, stage) switch
     {
-        ("tang_kiem", 6) => 1,            // zX5 cS==6
+        ("tang_kiem", 7) => 1,            // zX5 cS==6 (Cửu Tuyệt Kiếm Ma, ải 7 của game vì mê cung là ải 6)
         ("tu_quang_cac", 6) => 2,         // zCc cS==6
         ("sat_thu_duong", 18) => 3,       // zXr cS==18
         ("thien_mon_tran", 5) => 4,       // zKJ cS==5
         ("thu_vien_thach_co", 5) => 5,    // zC8 cS==5
         ("luong_son_bac", 9) => 6,        // zXm cS==5 (ải 9 của game)
-        ("nhat_pham_duong", 4) => 7,      // zKm cS==4
+        ("nhat_pham_duong", 5) => 7,      // zKm cS==4 (Lý Thăng Dương, ải 5 của game)
         ("quang_minh_dinh", 11) => 8,     // zKu SFh==SF5 (thủ lĩnh cuối)
         ("yen_tiec_long_mon", 7) => 9,    // z1T cS==7
         ("thai_hu", 10) => 39,            // zKC cS==10

@@ -1,9 +1,10 @@
 using System.Collections.Generic;
+using VLKT.Core;
 
 namespace VLKT.Presentation;
 
 /// <summary>Thông tin một thực thể thấy được, lấy từ snapshot mạng gần nhất. Kind: P người chơi, C đồng hành, M quái, L vật rơi.</summary>
-public sealed record ActorInfo(string Key, string Kind, string Name, int Level, float Hp, float MaxHp, bool IsBoss, int ChuyenSinh, float X, float Z, string UnitTypeId);
+public sealed record ActorInfo(string Key, string Kind, string Name, int Level, float Hp, float MaxHp, bool IsBoss, int ChuyenSinh, float X, float Z, string UnitTypeId, ElementType Element = ElementType.VoHe);
 
 /// <summary>
 /// Kho thông tin thực thể cho HUD (khung mục tiêu, khung đồng đội, minimap, thanh máu trên đầu).

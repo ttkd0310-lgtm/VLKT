@@ -17,6 +17,8 @@ public enum BuffProcKind
     AttackerControlled,
     /// <summary>Chiêu đánh thêm một đợt nhờ buff (SecondStrikeBuff).</summary>
     ExtraHit,
+    /// <summary>Rút máu thú của mình để hồi cho người mang (DrainPetPct); OtherEntityId = con thú.</summary>
+    PetDrain,
 }
 
 /// <summary>

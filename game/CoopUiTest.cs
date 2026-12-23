@@ -234,7 +234,7 @@ public partial class MainController
         };
         t.CreateTimer(10).Timeout += () =>
         {
-            var r = Net.DoUiAction("dungeon", "tang_kiem", "normal");
+            var r = Net.DoUiAction("dungeon", "tang_kiem");
             GD.Print($"[FLOW] vào phụ bản ok={r.Ok} msg={r.Message}");
             var tick = new Timer { WaitTime = 1.5, Autostart = true };
             AddChild(tick);
@@ -361,7 +361,7 @@ public partial class MainController
             GD.Print($"[WIPE] kết quả: {name} thắng={ok} thời gian={sec}s ải={stages} dead={session.Death.IsDead} zone={session.ZoneId} hp={session.Entity.CurrentHp:F0}");
             t.CreateTimer(1.5).Timeout += () => { GD.Print($"[WIPE] 1,5 giây sau: dead={session.Death.IsDead} zone={session.ZoneId} hp={session.Entity.CurrentHp:F0}"); CoopShot("wipe-result"); GetTree().Quit(0); };
         };
-        t.CreateTimer(4).Timeout += () => { var r = Net.DoUiAction("dungeon", "tang_kiem", "normal"); GD.Print($"[WIPE] vào phụ bản ok={r.Ok}"); };
+        t.CreateTimer(4).Timeout += () => { var r = Net.DoUiAction("dungeon", "tang_kiem"); GD.Print($"[WIPE] vào phụ bản ok={r.Ok}"); };
         t.CreateTimer(8).Timeout += () => { Net.SendChatOrCommand("/god"); GD.Print($"[WIPE] god={session.Entity.Invulnerable}"); };
         t.CreateTimer(16).Timeout += () => { GD.Print($"[WIPE] sau 8 giây bên quái với /god: hp={session.Entity.CurrentHp:F0} dead={session.Death.IsDead}"); Net.SendChatOrCommand("/god"); Net.SendChatOrCommand("/die"); };
         t.CreateTimer(40).Timeout += () => { GD.Print("[WIPE] quá hạn không có kết quả"); GetTree().Quit(3); };

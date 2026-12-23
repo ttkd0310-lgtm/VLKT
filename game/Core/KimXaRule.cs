@@ -52,6 +52,19 @@ public sealed record KimXaRule(string Operation, int Part, int School, KimXaCost
         return true;
     }
 
+    /// <summary>Món Kim Xà (thứ tự như <see cref="ProgressionState.KimXa"/>) hiện ở ô trang bị nào; -1 = không phải ô Kim Xà.</summary>
+    public static int PartOf(EquipSlot slot) => slot switch
+    {
+        EquipSlot.KimXaCloak => 0, EquipSlot.KimXaBadge => 1, EquipSlot.KimXaBoots => 2, _ => -1,
+    };
+
+    /// <summary>Vật phẩm cho tên và hình của món ở cấp đó.</summary>
+    public static string ItemId(int part, int tier) => $"kimxa_{part switch { 0 => "cloak", 1 => "badge", _ => "boots" }}_{tier}";
+
+    /// <summary>Thuộc tính riêng của một món, không tính thưởng bộ.</summary>
+    public static IEnumerable<StatModifier> PieceModifiers(KimXaPiece[] parts, int part) =>
+        Modifiers(Enumerable.Range(0, 3).Select(i => i == part ? parts[i] : new KimXaPiece()).ToArray(), 0);
+
     public static IEnumerable<StatModifier> Modifiers(KimXaPiece[] parts, int setTier)
     {
         StatModifier Mod(StatKey key,double value) => new("kimxa",key,value);

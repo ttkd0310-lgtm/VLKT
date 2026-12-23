@@ -27,7 +27,7 @@ public static class UnitSeparation
     /// và không đang khoá hoạt ảnh (vung đòn, ra chiêu) — unit WC3 đang đánh đứng vững, kẻ đến sau phải vòng qua.
     /// </summary>
     public static bool IsMovable(CombatEntity e) =>
-        e.IsAlive && !e.IsStaticDummy && !e.IsDisplaced && e.Buffs.CanMove && e.BaseStats.TocChay > 0
+        e.IsAlive && !e.IsStaticDummy && !e.Paused && !e.IsDisplaced && e.Buffs.CanMove && e.BaseStats.TocChay > 0
         && e.ActionLockTimer <= 0;
 
     /// <param name="mobs">Quái đang hoạt động (đã lọc theo tầm người chơi).</param>

@@ -38,8 +38,6 @@ public sealed partial record SandboxData
         int stage = run.CurrentStageIndex + 1;
         string dungeon = run.Def.Id;
         string Item(int index) => Links.Single(x => x.ItemId == index).RuntimeId!;
-        if (dungeon == "cuu_tang_yeu_thap")
-            yield return Item(stage <= 3 ? 396 : stage <= 6 ? 397 : 398);
         if (dungeon == "quang_minh_dinh" && !run.HasNextStage)
         {
             var flame = Grants.Single(g => g.Function == "zKu" && g.ItemIdExpression == "GetRandomInt($1F1,$1F5)");

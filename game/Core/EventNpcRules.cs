@@ -140,7 +140,7 @@ public static class EventItemRules
             case EvOp.Point:
             {
                 int v = env.Rng.Next(r.A, r.B + 1);
-                if (r.Key == "su_mon") GiveSuMon(env.Prog, v); else env.Prog.AddPoint(r.Key, v);
+                if (r.Key == "su_mon") GiveSuMon(env.Prog, v * SuMonRules.EarnRate); else env.Prog.AddPoint(r.Key, v);
                 break;
             }
             case EvOp.MountShard: env.State.MountShards += r.A; break;
@@ -323,9 +323,14 @@ public static class EventNpcRules
         return env.Done();
     }
 
-    /// <summary>Một công thức nâng cấp trang bị Tử Quang (zCC/zCA/zCq).</summary>
+    /// <summary>
+    /// Một công thức đổi trang bị sang bậc kế: zCC/zCA/zCq (Tử Quang), cs8e2 (Chiến Cuồng), bJ32 (Sát Tinh), ywvj (Sát Thần), zXw (hai loại nhẫn).
+    /// Ore/Wood = số Vân Mẫu và Đàn Mộc bậc 10.
+    /// </summary>
     public sealed record GearUpgradeRecipe(string Title, int FromFirst, int FromLast, int FromBase, int ToBase,
-        long Silver, int TuQuang, int TinhThach, (int item, int qty)[] Materials, string NeedGearText, string MoneyText);
+        long Silver, int TuQuang, int TinhThach, (int item, int qty)[] Materials, string NeedGearText, string MoneyText, int OreWood = 0);
+
+    public const string OreTier10 = "Eitn:10", WoodTier10 = "KW7k:10";
 
     public static readonly GearUpgradeRecipe TuQuangViemDe = new("Tử Quang Viêm Đế", 5401, 5431, 5400, 6300, 6L * DF, DF, 25,
         new[] { (169, 1), (179, 1) }, "Cần đặt trang bị Tử Quang Các trong hành trang!", "Yêu cầu 600 vàng và 100000 tích lũy Tử Quang Các!");
@@ -334,8 +339,27 @@ public static class EventNpcRules
     public static readonly GearUpgradeRecipe PhungVu = new("Phụng Vũ", 6301, 6331, 6300, 7800, 12L * DF, 15 * FZ, 40,
         new[] { (169, 1), (409, 1), (308, 2) }, "Cần đặt trang bị Tử Quang Viêm Đế trong hành trang!", "Yêu cầu 1200 vàng và 150000 tích lũy Tử Quang Các!");
 
-    /// <summary>zCC/zCA/zCq: đổi trang bị trong hành trang sang bậc mới, giữ cường hóa và khảm (KC/Cv/CP).</summary>
-    public static RepeatableResult UpgradeGear(RepeatableQuestEnv env, GearUpgradeRecipe r, Func<string, bool> itemExists)
+    public static readonly GearUpgradeRecipe ChienCuong = new("Chiến Cuồng", 6201, 6218, 6200, 7500, 10L * DF, 0, 35,
+        new[] { (169, 1), (311, 1), (312, 2) }, "Cần đặt vũ khí Phá Quân trong hành trang!", "Yêu cầu 1000 vàng!", OreWood: 30);
+    public static readonly GearUpgradeRecipe SatTinh = new("Sát Tinh", 4901, 4918, 4900, 8100, 5L * DF, 0, 10,
+        new[] { (169, 1), (410, 1) }, "Cần đặt vũ khí Sát Thủ trong hành trang!", "Yêu cầu 500 vàng!", OreWood: 5);
+    public static readonly GearUpgradeRecipe SatThan = new("Sát Thần", 8101, 8118, 8100, 8200, 15L * DF, 0, 40,
+        new[] { (169, 1), (411, 1), (312, 3) }, "Cần đặt vũ khí Sát Tinh trong hành trang!", "Yêu cầu 1500 vàng!", OreWood: 30);
+    public static readonly GearUpgradeRecipe VoCuc = new("Vô Cực Giới Chỉ", 7201, 7203, 7200, 8400, 20L * DF, 0, 50,
+        new[] { (169, 1), (414, 1), (316, 1000) }, "Cần đặt Thiên Địa Giới Chỉ trong hành trang!", "Yêu cầu 2000 vàng!");
+    public static readonly GearUpgradeRecipe MinhTinh = new("Minh Tinh Giới Chỉ", 7204, 7206, 7200, 8400, 20L * DF, 0, 50,
+        new[] { (169, 1), (415, 1), (316, 1000) }, "Cần đặt Nhật Nguyệt Giới Chỉ trong hành trang!", "Yêu cầu 2000 vàng!");
+
+    /// <summary>Lựa chọn NPC → công thức.</summary>
+    public static GearUpgradeRecipe? GearUpgradeFor(int option) => option switch
+    {
+        54 => TuQuangViemDe, 80 => LongDang, 122 => PhungVu, 83 => ChienCuong,
+        119 => SatTinh, 120 => SatThan, 125 => VoCuc, 126 => MinhTinh,
+        _ => null,
+    };
+
+    /// <summary>zCC/zCA/zCq…: đổi trang bị trong hành trang sang bậc mới, giữ cường hóa và khảm (KC/Cv/CP).</summary>
+    public static RepeatableResult UpgradeGear(RepeatableQuestEnv env, GearUpgradeRecipe r, Func<string, bool> itemExists, Func<string, int?>? gearCode = null)
     {
         if (env.Inv.Gold * Fh + env.Inv.Silver < r.Silver || env.Prog.TuQuangPoints < r.TuQuang)
         { env.Say(r.MoneyText); return env.Done(false); }
@@ -344,20 +368,27 @@ public static class EventNpcRules
         ItemInstance? gear = null; int code = 0;
         foreach (var it in env.Inv.Bag)
         {
-            if (!it.ItemId.StartsWith("map_equip_", StringComparison.Ordinal) ||
-                !int.TryParse(it.ItemId.AsSpan("map_equip_".Length), out int c) || c < r.FromFirst || c > r.FromLast) continue;
+            if ((gearCode ?? ContentDatabase.MapEquipCode)(it.ItemId) is not int c || c < r.FromFirst || c > r.FromLast) continue;
             gear = it; code = c; break;
         }
         if (gear == null) { env.Say(r.NeedGearText); return env.Done(false); }
         string target = $"map_equip_{r.ToBase + code - r.FromBase}";
         if (!itemExists(target)) { env.Say($"Thiếu dữ liệu trang bị {target}."); return env.Done(false); }
+        var stock = env.Prog.CraftResources;
+        if (stock.GetValueOrDefault(OreTier10) < r.OreWood || stock.GetValueOrDefault(WoodTier10) < r.OreWood)
+        { env.Say($"Cần {r.OreWood} Vân Mẫu và {r.OreWood} Đàn Mộc!"); return env.Done(false); }
         if (r.Materials.Any(m => env.CountItem(m.item) < m.qty)) { env.Say("Không đủ nguyên liệu chế tạo!"); return env.Done(false); }
+        if (r.OreWood > 0)
+        {
+            stock[OreTier10] -= r.OreWood;
+            stock[WoodTier10] -= r.OreWood;
+        }
         foreach (var (item, qty) in r.Materials) env.TakeItem(item, qty);
         env.SpendBac(r.Silver);
         env.Prog.TuQuangPoints -= r.TuQuang;
         env.Inv.RemoveItem(EquipmentEnhanceLogic.StoneTinhThachId, r.TinhThach);
         gear.ItemId = target;
-        env.Say(r.Title == "Long Đằng" ? "Bạn đã nâng cấp trang bị Long Đằng!" : $"Bạn đã nâng cáp trang bị {r.Title}!");
+        env.Say($"Bạn đã nâng cấp trang bị {r.Title}!");
         return env.Done();
     }
 

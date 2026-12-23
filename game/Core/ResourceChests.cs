@@ -11,6 +11,7 @@ public static class ResourceChests
         ("Núi Thiếu Lâm",-9504,-25856), ("Đại Thảo Nguyên",2784,-28032),
         ("Lương Sơn Bạc",25888,-17024)
     };
+    public static IEnumerable<string> RegionNames => Regions.Select(r => r.Name);
     private static readonly string[] Skills = {"Eitn","KW7k","Hz6S","D2NK","KjFc"};
     internal static readonly int[] Thresholds = {0,10,20,40,80,160,320,640,1280,2080};
     private static readonly string[] Supplies = {"Gỗ Quân Dụng","Lúa Mạch Quân Dụng","Thảo Dược Quân Dụng"};

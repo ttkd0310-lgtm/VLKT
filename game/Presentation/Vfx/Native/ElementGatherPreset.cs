@@ -43,8 +43,8 @@ public sealed class ElementGatherPreset : NativePreset
     public override void Tick(float t)
     {
         _solids?.Clear(); _boards?.Clear(); _sparks.Clear();
-        _solids?.Material.SetShaderParameter("clock", t);
-        _boards?.Material.SetShaderParameter("clock", t + Seed % 31);
+        _solids?.Material.SetShaderParameter(Interned.Name("clock"), t);
+        _boards?.Material.SetShaderParameter(Interned.Name("clock"), t + Seed % 31);
         float wind = Sat(t / WindUp), gain = Smooth(t / 0.25f);
         for (int i = 0; i < _count; i++) Item(i, t, wind, gain);
         int n = Budget.Count(Sparks);

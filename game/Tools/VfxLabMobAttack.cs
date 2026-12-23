@@ -30,7 +30,7 @@ public partial class VfxLab
         var heroAnim = new ActorAnimator(heroRoot);
         var director = new SkillVfxDirector();
         AddChild(director);
-        director.Setup(_content.Skills, raw, (_, _) => 0, id => id == mob?.Id ? mobRoot : id == hero?.Id ? heroRoot : null, () => "hero", _cam);
+        director.Setup(_content.Skills, raw, (_, _) => 0, id => id == mob?.Id ? mobRoot : id == hero?.Id ? heroRoot : null, () => "hero");
 
         for (int i = 0; i < 80; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); // nạp shader như lúc vào trận
         foreach (var id in units.Split(','))

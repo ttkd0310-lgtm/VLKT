@@ -45,7 +45,7 @@ public partial class MobAttackVfx : Node3D
     };
 
     private readonly List<Flight> _flights = new();
-    private readonly List<(MdxEffect Fx, Node3D Victim, float Height)> _hits = new();
+    private readonly List<(MdxEffect Fx, Node3D Victim, Vector3 Offset)> _hits = new();
     private readonly Dictionary<string, float> _heights = new();
     private Func<string, Node3D?> _findActor = _ => null;
     private Func<float, float, float> _ground = (_, _) => 0;
@@ -91,6 +91,7 @@ public partial class MobAttackVfx : Node3D
         if (_hits.Count >= MaxHits || !Near(ground)) return;
         var def = MobAttackCatalog.For(hit.UnitId);
         var kind = MaterialOf(def) is { } m ? Enum.Parse<MobHit>(m.ToString()) : def?.Claws == true ? MobHit.Claw : MobHit.Blade;
+        if (PlaySignature(hit, def?.UnitId ?? hit.UnitId, ground)) return;
         var preset = new MobHitPreset(kind);
         var fx = MdxEffect.Custom(preset.Root, 0, preset.Life, preset.Tick, preset);
         var victim = _findActor(hit.VictimId);
@@ -99,8 +100,80 @@ public partial class MobAttackVfx : Node3D
         fx.GlobalPosition = (victim?.GlobalPosition ?? ground) + Vector3.Up * chest;
         fx.Scale = Vector3.One * (hit.Crit ? CritScale : HitScale);
         if (_findActor(hit.MobId) is { } mob) preset.SetSource(mob.GlobalPosition + Vector3.Up * chest);
-        if (victim != null) _hits.Add((fx, victim, chest));
+        if (victim != null) _hits.Add((fx, victim, Vector3.Up * chest));
         Impacts++;
+    }
+
+    /// <summary>Đòn tay của nhân vật hoặc đồng hành: vết trúng theo vũ khí, nằm đúng trên người trúng.</summary>
+    public void HeroHit(HeroHitDto hit)
+    {
+        var ground = new Vector3((float)hit.X, _ground((float)hit.X, (float)hit.Z), (float)hit.Z);
+        if (_hits.Count >= MaxHits || !Near(ground)) return;
+        var preset = HeroHitPreset.For(hit.Strike);
+        var fx = MdxEffect.Custom(preset.Root, 0, preset.Life, preset.Tick, preset);
+        var victim = _findActor(hit.VictimId);
+        float chest = victim == null ? 1.15f : ChestOf(victim, hit.VictimId);
+        AddChild(fx);
+        var hero = _findActor(hit.AttackerId);
+        var offset = Vector3.Up * chest + (victim != null && hero != null ? TowardSurface(victim, hero.GlobalPosition) : Vector3.Zero);
+        fx.GlobalPosition = (victim?.GlobalPosition ?? ground) + offset;
+        fx.Scale = Vector3.One * (hit.Crit ? CritScale : HitScale);
+        if (hero != null) preset.SetSource(hero.GlobalPosition + Vector3.Up * chest);
+        if (victim != null) _hits.Add((fx, victim, offset));
+        HeroImpacts++;
+    }
+
+    /// <summary>
+    /// Từ trục thân ra gần mặt ngoài phía người đánh (thú bốn chân dài hơn người nhiều), để vết trúng không chìm trong model;
+    /// không ra quá chỗ người đánh đang đứng.
+    /// </summary>
+    private static Vector3 TowardSurface(Node3D victim, Vector3 attacker)
+    {
+        const float BodyShare = 0.75f, UprightDepth = 0.45f, ArmLength = 0.9f;
+        var flat = (attacker - victim.GlobalPosition) with { Y = 0 };
+        float away = flat.Length();
+        if (away < 0.01f) return Vector3.Zero;
+        var dir = flat / away;
+        float half = 0;
+        foreach (var node in victim.FindChildren("*", "MeshInstance3D", true, false))
+        {
+            if (node is not MeshInstance3D { Mesh: not null, Visible: true, Skin: not null } mesh) continue;
+            var size = (mesh.GlobalTransform * mesh.GetAabb()).Size;
+            half = Math.Max(half, 0.5f * (MathF.Abs(dir.X) * size.X + MathF.Abs(dir.Z) * size.Z));
+        }
+        return dir * Math.Clamp(half * BodyShare - UprightDepth, 0, Math.Max(0, away - ArmLength));
+    }
+
+    /// <summary>Số vết đòn tay của nhân vật đã vẽ (phục vụ smoke test).</summary>
+    public int HeroImpacts { get; private set; }
+
+    /// <summary>Tầm hình quanh người trúng của đòn boss, đòn chí mạng to hơn (mét).</summary>
+    private const float SignatureReach = 1.7f, SignatureCritReach = 2.2f;
+    private readonly Dictionary<string, int> _turns = new(StringComparer.Ordinal);
+
+    /// <summary>Hình đòn riêng theo loại quái, khoá "&lt;mã đơn vị&gt;:attack" trong mục events của overrides.json.</summary>
+    public Func<string, VfxOverrideEntry?> SignatureOf { get; set; } = _ => null;
+
+    /// <summary>Đòn riêng của boss: cùng hình với Cương Thi luyện từ nó, nhưng gom quanh đúng một người trúng.</summary>
+    private bool PlaySignature(MobHitDto hit, string unit, Vector3 ground)
+    {
+        if (SignatureOf(unit + ":attack") is not { } art || NativeVfxPresets.Effect(art, 0) is not { } fx) return false;
+        if (fx.Preset is not PetStrikePreset strike) { fx.QueueFree(); return false; }
+        var victim = _findActor(hit.VictimId);
+        var mob = _findActor(hit.MobId);
+        var feet = victim?.GlobalPosition ?? ground;
+        var from = mob?.GlobalPosition ?? feet + Vector3.Left;
+        var facing = (feet - from) with { Y = 0 };
+        if (_turns.Count > 128) _turns.Clear();
+        int turn = _turns[hit.MobId] = _turns.GetValueOrDefault(hit.MobId) + 1;
+        strike.FocusOn(hit.Crit ? SignatureCritReach : SignatureReach);
+        strike.Blow = new PetBlow(from, mob == null ? 3f : HeightOf(mob, hit.UnitId), facing.LengthSquared() > 1e-4f ? facing.Normalized() : Vector3.Right, turn, 0,
+            new[] { new PetVictim(feet, victim == null ? 1.15f : ChestOf(victim, hit.VictimId)) });
+        AddChild(fx);
+        fx.GlobalPosition = feet;
+        if (victim != null) _hits.Add((fx, victim, Vector3.Zero));
+        Impacts++;
+        return true;
     }
 
     /// <summary>
@@ -109,11 +182,12 @@ public partial class MobAttackVfx : Node3D
     /// </summary>
     private void WarmUp()
     {
-        int bolts = Enum.GetValues<MobBolt>().Length, kinds = bolts + Enum.GetValues<MobHit>().Length;
+        int bolts = Enum.GetValues<MobBolt>().Length, hits = Enum.GetValues<MobHit>().Length, kinds = bolts + hits + Enum.GetValues<HeroStrike>().Length;
         if (_warmFrame >= kinds * WarmFramesPerKind || GetViewport()?.GetCamera3D() is not { } cam) return;
         int kind = _warmFrame / WarmFramesPerKind;
         if (_warmFrame++ % WarmFramesPerKind != 0) return;
-        GuPreset preset = kind < bolts ? new MobBoltPreset((MobBolt)kind) { Travelled = 1 } : new MobHitPreset((MobHit)(kind - bolts));
+        NativePreset preset = kind < bolts ? new MobBoltPreset((MobBolt)kind) { Travelled = 1 }
+            : kind < bolts + hits ? new MobHitPreset((MobHit)(kind - bolts)) : HeroHitPreset.For((HeroStrike)(kind - bolts - hits));
         var fx = MdxEffect.Custom(preset.Root, 0, 0.1f, preset.Tick, preset);
         AddChild(fx);
         fx.GlobalPosition = cam.GlobalPosition - cam.GlobalBasis.Z * 3;
@@ -128,9 +202,9 @@ public partial class MobAttackVfx : Node3D
         delta = Math.Min(delta, MaxStep);
         for (int i = _hits.Count - 1; i >= 0; i--)
         {
-            var (fx, victim, height) = _hits[i];
+            var (fx, victim, offset) = _hits[i];
             if (!IsInstanceValid(fx) || fx.IsQueuedForDeletion()) { _hits.RemoveAt(i); continue; }
-            if (IsInstanceValid(victim) && victim.IsInsideTree()) fx.GlobalPosition = victim.GlobalPosition + Vector3.Up * height;
+            if (IsInstanceValid(victim) && victim.IsInsideTree()) fx.GlobalPosition = victim.GlobalPosition + offset;
         }
         for (int i = _flights.Count - 1; i >= 0; i--)
             if (!Advance(_flights[i], (float)delta)) { if (IsInstanceValid(_flights[i].Fx)) _flights[i].Fx.QueueFree(); _flights.RemoveAt(i); }

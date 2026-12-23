@@ -29,7 +29,7 @@ public sealed class StoryQuestGuide
         void Add(string id, double jx, double jy, string? name)
         {
             if (!_pos.TryGetValue(id, out var l)) _pos[id] = l = new();
-            l.Add(new Vector2((float)(jx / 64.0), (float)(-jy / 64.0)));
+            l.Add(SeamlessWorldSwitch.Map((float)(jx / 64.0), (float)(-jy / 64.0)));
             if (!string.IsNullOrWhiteSpace(name)) _names.TryAdd(id, name!);
         }
         if (spawns != null)

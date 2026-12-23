@@ -237,8 +237,8 @@ public class RepeatableQuestTests
 
         Assert.True(SuMonRules.Talk(env).Ok);
         Assert.False(st.SuMonActive);
-        Assert.Equal(1, st.SuMonPoints);
-        Assert.Equal(100, env.Prog.SuMonPoints);        // 90+10*tier1
+        Assert.Equal(2, st.SuMonPoints);
+        Assert.Equal(200, env.Prog.SuMonPoints);        // (90+10*tier1) × 2
         Assert.Equal(50, env.Prog.DanhVong);            // 45+5*1
         Assert.Equal(4, env.Prog.HoatBat);
     }
@@ -262,7 +262,7 @@ public class RepeatableQuestTests
             st.SuMonRemaining = 0;
             Assert.True(SuMonRules.Talk(env).Ok);
         }
-        Assert.Equal((40, 40), (st.SuMonPoints, st.SuMonAccepted));
+        Assert.Equal((80, 40), (st.SuMonPoints, st.SuMonAccepted));
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public class RepeatableQuestTests
     {
         var env = Env(seed: 99);
         var st = env.State;
-        st.SuMonPoints = 4;                            // hoàn thành → 5
+        st.SuMonPoints = 8;                            // nhiệm vụ thứ 5 → 10
         st.SuMonMob = 3; st.SuMonRemaining = 0; st.SuMonTier = 1; st.SuMonAccepted = 1;
         Assert.True(SuMonRules.Talk(env).Ok);
         Assert.True(env.CountItem(201) >= 1);
@@ -283,7 +283,7 @@ public class RepeatableQuestTests
         var st = env.State;
         st.SuMonBoss = "n082"; st.SuMonRemaining = 0; st.SuMonTier = 2; st.SuMonAccepted = 1;
         Assert.True(SuMonRules.Talk(env).Ok);
-        Assert.Equal((90 + 20) * 2, env.Prog.SuMonPoints);
+        Assert.Equal((90 + 20) * 2 * 2, env.Prog.SuMonPoints);
         Assert.Equal((45 + 10) * 2, env.Prog.DanhVong);
     }
 
@@ -299,9 +299,9 @@ public class RepeatableQuestTests
             st.SuMonMob = 3; st.SuMonRemaining = 0; st.SuMonTier = 1; st.SuMonAccepted = 1;
             SuMonRules.Talk(env);
             int left = env.CountItem(200);
-            if (left == 2) { Assert.Equal(200, env.Prog.SuMonPoints); return; }
+            if (left == 2) { Assert.Equal(400, env.Prog.SuMonPoints); return; }
             Assert.Equal(3, left);
-            Assert.Equal(100, env.Prog.SuMonPoints);
+            Assert.Equal(200, env.Prog.SuMonPoints);
         }
         Assert.Fail("không gặp nhánh Lệnh Thư trong 200 seed");
     }
@@ -325,10 +325,10 @@ public class RepeatableQuestTests
         Assert.Equal(1, env.CountItem(201));                            // tiêu hao đúng 1
         Assert.True(SuMonRules.CompleteInMatThat(env).Ok);
         Assert.False(st.SuMonActive);
-        Assert.Equal(1, st.SuMonPoints);
+        Assert.Equal(2, st.SuMonPoints);
         // công thức gốc (độ ưu tiên toán tử): 90 + 10*tier*ov*sfv ; 45 + 5*tier*sfv
-        int ov = env.Prog.SuMonPoints == 90 + 30 ? 1 : 2;
-        Assert.Equal(90 + 30 * ov, env.Prog.SuMonPoints);
+        int ov = env.Prog.SuMonPoints == (90 + 30) * 2 ? 1 : 2;
+        Assert.Equal((90 + 30 * ov) * 2, env.Prog.SuMonPoints);
         Assert.Equal(45 + 15, env.Prog.DanhVong);
         Assert.Equal(5, env.Prog.HoatBat);
         Assert.False(SuMonRules.CompleteInMatThat(env).Ok);             // chỉ một lần
@@ -555,7 +555,7 @@ public class RepeatableQuestTests
         env.State.SuMonTier=2;
         env.State.SuMonInMatThat=true;
         Assert.True(SuMonRules.CompleteInMatThat(env).Ok);
-        Assert.Equal(234,env.Prog.SuMonPoints);
+        Assert.Equal(468,env.Prog.SuMonPoints);
         Assert.Equal(116,env.Prog.DanhVong);
         Assert.Equal(1,env.CountItem(151));
     }

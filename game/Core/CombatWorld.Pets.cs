@@ -16,7 +16,7 @@ public sealed partial class CombatWorld
     /// <summary>Thi Phù (zpD loại 3): tạo thi thể của bản thân tại chỗ.</summary>
     public Corpse AddCorpse(CombatEntity owner, CuongThiType t, double x, double z)
     {
-        var c = new Corpse { Id = NewSpawnId("corpse"), OwnerId = owner.Id, UnitId = t.UnitId, Name = t.Name, X = x, Z = z, Remaining = CuongThiRules.CorpseSeconds };
+        var c = new Corpse { Id = NewSpawnId("corpse"), OwnerId = owner.Id, UnitId = t.UnitId, Name = t.Name, X = x, Z = z, FacingDeg = owner.FacingDeg, Remaining = CuongThiRules.CorpseSeconds };
         Corpses.Add(c);
         return c;
     }
@@ -42,17 +42,17 @@ public sealed partial class CombatWorld
         Notify(caster, $"Trị Tà Linh hiện tại: {CuongThiRules.TaLinh(caster)}");
         var corpse = Corpses.Where(c => c.OwnerId == caster.Id && double.Hypot(c.X - res.TargetX, c.Z - res.TargetZ) <= def.Radius)
             .OrderBy(c => double.Hypot(c.X - res.TargetX, c.Z - res.TargetZ)).FirstOrDefault();
-        if (corpse == null || CuongThiData.ByUnit(corpse.UnitId) is not { } type) return;
-        if (PetOf(caster, def.PetKind) != null) { Notify(caster, "Cương thi đang được triệu hồi!"); return; }
-        if (CuongThiRules.TaLinh(caster) < type.TaLinhRequired) return;
+        if (corpse == null || CuongThiData.ByUnit(corpse.UnitId) is not { } type) { Fizzle(caster, res); return; }
+        if (PetOf(caster, def.PetKind) != null) { Notify(caster, "Cương thi đang được triệu hồi!"); Fizzle(caster, res); return; }
+        if (CuongThiRules.TaLinh(caster) < type.TaLinhRequired) { Fizzle(caster, res); return; }
         var pet = CuongThiRules.Build(type, caster, lv, NewSpawnId("pet"), def);
-        pet.X = corpse.X; pet.Z = corpse.Z;
+        pet.X = corpse.X; pet.Z = corpse.Z; pet.FacingDeg = corpse.FacingDeg;
         Corpses.Remove(corpse);
         Register(pet);
         CuongThiRules.ApplyOwnerPetMods(pet, caster);
         pet.CurrentHp = pet.GetEffectiveStats().MaxHp;
         Summons.Add(pet);
-        var rec = new SummonRecord(pet.Id, caster.Id, "", pet.UnitTypeId, pet.X, pet.Z, 0);
+        var rec = new SummonRecord(pet.Id, caster.Id, res.SkillId, pet.UnitTypeId, pet.X, pet.Z, 0);
         res.Summons.Add(rec);
         OnSummon?.Invoke(rec, "created");
         OnPetCreated?.Invoke(pet);

@@ -28,6 +28,8 @@ public partial class CoopNetworkManager
         public double Timer, WaitFor; public int ShotsTaken;
         public SkillCastResult? Current;
         public int Strikes, Hits;
+        /// <summary>Số lần gọi được thú hoặc phong ấn được xác.</summary>
+        public int PetOutcomes;
         public double Damage;
         public int Total, Passed;
         public HashSet<string> ExpectedCastIds = new();
@@ -83,14 +85,12 @@ public partial class CoopNetworkManager
                     return true;
                 }
                 var dgId = parts[1].ToLowerInvariant();
-                var dgDiff = DungeonDifficulty.Normal;
                 int dgStageIdx = 0;
                 for (int i = 2; i < parts.Length; i++)
                 {
-                    if (parts[i].Equals("hell", StringComparison.OrdinalIgnoreCase)) dgDiff = DungeonDifficulty.Hell;
-                    else if (int.TryParse(parts[i], out int stgNum) && stgNum > 0) dgStageIdx = stgNum - 1;
+                    if (int.TryParse(parts[i], out int stgNum) && stgNum > 0) dgStageIdx = stgNum - 1;
                 }
-                TestSay(peerId, ActionStartDungeon(peerId, dgId, dgDiff, startStageIndex: dgStageIdx));
+                TestSay(peerId, ActionStartDungeon(peerId, dgId, startStageIndex: dgStageIdx));
                 return true;
             case "/dgclear":
                 if (!s.IsDebugTestMode) { TestSay(peerId, "Cần chế độ test (Test Nhanh) trước."); return true; }
@@ -269,18 +269,22 @@ public partial class CoopNetworkManager
             void OnStrike(StrikeRecord k) { if (k.SkillId == skill.Id) { run.Strikes++; run.Hits += k.Hits.Count; run.Damage += k.Hits.Sum(h => h.Damage);
                 foreach (var h in k.Hits.Where(h => h.Damage == 0))
                     GD.Print($"[CAST_ZERO] skill={k.SkillId} cast={k.CastId} wave={k.Wave} victim={h.VictimId} dodged={h.IsDodged}"); } }
+            void OnSummoned(SummonRecord r, string phase) { if (r.SkillId == skill.Id && IsPetOutcome(phase)) run.PetOutcomes++; }
+            run.PetOutcomes = 0;
+            PrepareTestPet(s.Entity, skill, target.X, target.Z);
             Combat.OnStrike += OnStrike;
+            Combat.OnSummon += OnSummoned;
             run.Total++;
             if (!Combat.TryCast(s.Entity, skill, target, target.X, target.Z, out var res, out var err) || res == null)
             {
                 run.Failures.Add($"{skill.Id} {skill.Name}: không thi triển được ({err})");
-                Combat.OnStrike -= OnStrike; return;
+                Combat.OnStrike -= OnStrike; Combat.OnSummon -= OnSummoned; return;
             }
             run.Current = res; run.Casting = true; run.Timer = 0; run.ShotsTaken = 0;
             double lastWave = skill.Effects.Select(e => e.Delay + Math.Max(0, e.Waves - 1) * e.WaveInterval
                 + e.Duration + e.ScatterImpactDelay).DefaultIfEmpty(0).Max();
             run.WaitFor = Math.Max(3.0, (skill.Cast?.HoldSeconds ?? 0) + lastWave + 1.5);
-            _castAllUnsub = () => Combat.OnStrike -= OnStrike;
+            _castAllUnsub = () => { Combat.OnStrike -= OnStrike; Combat.OnSummon -= OnSummoned; };
             return;
         }
         var cur = run.Queue[run.SkillIdx];
@@ -289,7 +293,7 @@ public partial class CoopNetworkManager
         else if (run.Casting && run.ShotsTaken == 1 && run.Timer >= 1.1) { OnTestShot?.Invoke(cur.SectId, cur.Id + "_b"); run.ShotsTaken = 2; }
         if (run.Timer < run.WaitFor) return;
         bool pureControlHit = run.Hits > 0 && cur.Effects.Any(e => e.StatScale == 0 && e.FlatBase == 0 && e.HitBuffs.Count > 0);
-        bool dealt = run.Damage > 0 || pureControlHit || run.Current!.Buffs.Count > 0 || run.Current.Heals.Count > 0 || run.Current.Dashed || run.Current.Summons.Count > 0 || run.Current.Traps.Count > 0;
+        bool dealt = run.Damage > 0 || run.PetOutcomes > 0 || pureControlHit || run.Current!.Buffs.Count > 0 || run.Current.Heals.Count > 0 || run.Current.Dashed || run.Current.Summons.Count > 0 || run.Current.Traps.Count > 0;
         if (dealt) run.Passed++; else run.Failures.Add($"{cur.Id} {cur.Name}: không có hiệu lực (strikes={run.Strikes})");
         TestLogLine($"{(dealt ? "OK  " : "FAIL")} {cur.Id} {cur.Name}: strikes={run.Strikes} hits={run.Hits} dmg={run.Damage:F0}");
         _castAllUnsub?.Invoke(); _castAllUnsub = null;

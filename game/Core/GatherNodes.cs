@@ -42,7 +42,7 @@ public static class GatherNodes
     {
         public Skill Skill => Skills[SkillIndex];
         /// <summary>Tâm vùng theo toạ độ Godot (x = X/64, z = −Y/64).</summary>
-        public (double X, double Z) Center => ((MinX + MaxX) / 128, -(MinY + MaxY) / 128);
+        public (double X, double Z) Center => WorldLayout.Map((MinX + MaxX) / 128, -(MinY + MaxY) / 128);
     }
 
     public sealed record Node(string Id, Region Region, double X, double Z);
@@ -89,6 +89,7 @@ public static class GatherNodes
                     double fy = attempt == 0 ? (i == 0 ? 0.35 : 0.65) : 0.1 + 0.8 * rng.NextDouble();
                     x = (r.MinX + (r.MaxX - r.MinX) * fx) / 64;
                     z = -(r.MinY + (r.MaxY - r.MinY) * fy) / 64;
+                    (x, z) = WorldLayout.Map(x, z);
                     if (walkable == null || walkable(x, z)) break;
                 }
                 yield return new Node($"gather_{r.Skill.Key}_{r.Tier}_{i}", r, x, z);
@@ -115,13 +116,13 @@ public static class GatherNodes
         return bonusPct > 0 && rng.NextDouble() * 100 < bonusPct ? qty + 1 : qty;
     }
 
-    /// <summary>sB6bc: cộng nguyên liệu và độ thành thục, lên cấp khi đạt me[cấp].</summary>
-    public static bool Gather(ProgressionState p, Region region, Random rng, string materialName, out string message)
+    /// <summary>sB6bc: cộng nguyên liệu và độ thành thục, lên cấp khi đạt me[cấp]. <paramref name="extra"/>: phần thêm của nội dung "Mở rộng".</summary>
+    public static bool Gather(ProgressionState p, Region region, Random rng, string materialName, out string message, int extra = 0)
     {
         if (!CanGather(p, region, out message)) return false;
         string skill = region.Skill.Key;
         string key = $"{skill}:{region.Tier}";
-        int qty = RollQuantity(rng, KyTranCacRules.GatherBonus(p));
+        int qty = RollQuantity(rng, KyTranCacRules.GatherBonus(p)) + extra;
         int count = p.CraftResources.GetValueOrDefault(key);
         if (count > int.MaxValue - qty)
         {

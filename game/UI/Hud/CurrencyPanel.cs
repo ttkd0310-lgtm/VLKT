@@ -23,7 +23,7 @@ public partial class CurrencyPanel : HBoxContainer
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 12);
 
-        // 7 phím tắt nhanh trên đỉnh (chuẩn vị trí bản gốc: TAB, H, U, N, M, J, P)
+        // 7 phím tắt nhanh trên đỉnh (chuẩn vị trí bản gốc: TAB, H, U, N, M, J, P), thêm WIKI
         var quickBox = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         quickBox.AddThemeConstantOverride("separation", 4);
         AddQuick(quickBox, "activity", "TAB", "Thời Gian Hoạt Động (TAB)");
@@ -33,6 +33,7 @@ public partial class CurrencyPanel : HBoxContainer
         AddQuick(quickBox, "map", "M", "Bản Đồ & Phụ Bản (M)");
         AddQuick(quickBox, "quests", "J", "Nhiệm Vụ (J)");
         AddQuick(quickBox, "settings", "P", "Cài Đặt (P)");
+        AddQuick(quickBox, "wiki", "WIKI", "Wiki tra cứu (F5)");
         AddChild(quickBox);
 
         // Banner Lực Chiến đỏ son ở tâm

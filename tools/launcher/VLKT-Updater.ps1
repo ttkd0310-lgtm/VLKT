@@ -183,6 +183,7 @@ try {
 
 # Determine which packs need updating
 $packsToDownload = @()
+$dataReinstall = $false
 foreach ($pack in $manifest.packs) {
     $packId = [string]$pack.id
     $localHash = if ($state.packs.ContainsKey($packId)) { $state.packs[$packId] } else { "" }
@@ -191,8 +192,11 @@ foreach ($pack in $manifest.packs) {
         $checkFull = Join-Path $InstallRoot ($pack.checkFile -replace '/', '\')
         if (-not (Test-Path -LiteralPath $checkFull)) { $checkOk = $false }
     }
-    if (($localHash -ne [string]$pack.sha256) -or (-not $checkOk)) {
+    # Data packs overlay each other in order, so newer ones must follow any older one reinstalled
+    $isData = $packId -notin @("engine", "patch")
+    if (($localHash -ne [string]$pack.sha256) -or (-not $checkOk) -or ($dataReinstall -and $packId -like "data-*")) {
         $packsToDownload += $pack
+        if ($isData) { $dataReinstall = $true }
     }
 }
 

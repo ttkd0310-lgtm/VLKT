@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Godot;
 using VLKT.Core;
+using VLKT.World;
 
 namespace VLKT.Presentation;
 
@@ -16,6 +17,10 @@ internal sealed class StreetCrowd
         public required float Height;
         public required float Speed;
         public required bool Patrol;
+        /// <summary>Chỉ có mặt trong khoảng giờ này (qua nửa đêm được); null thì theo lịch thường.</summary>
+        public (float From,float To)? Shift;
+        /// <summary>Quầy hàng dựng cạnh người bán rong, dọn đi cùng người.</summary>
+        public Node3D? Stall;
         public Node3D? Body;
         public AnimationPlayer? Player;
         public string? Stand, Walk, Gesture;
@@ -79,11 +84,45 @@ internal sealed class StreetCrowd
         Add("4",1.65f,1.48f,(330,-72),(320,-75),(325,-68));
         Add("3",1.97f,1.25f,(179,391),(185,391),(183,403));
         Add("31",1.97f,1.6f,(-332,71),(-327,69),(-324,75));
+        if (WorldLayout.Active!=null) AddTownSchedule();
+    }
+
+    private static readonly (float From,float To) StallHours=(6,19), NightWatch=(19.5f,5);
+
+    /// <summary>Lịch của nội dung "Mở rộng" (tự thiết kế): ban ngày có người bán rong, ban đêm thêm lính tuần.
+    /// Chỉ là hình ảnh, NPC nhiệm vụ và cửa hàng của map gốc vẫn đứng suốt ngày đêm.</summary>
+    private void AddTownSchedule()
+    {
+        Vendor("36",(-325,333)); Vendor("3",(-296,331)); Vendor("4",(-340,350)); // Biện Kinh
+        Vendor("36",(-73,322)); Vendor("3",(181,420)); Vendor("4",(248,240));
+        Vendor("36",(14,220)); Vendor("3",(305,374)); Vendor("4",(402,463));
+        Watch("39",(-322,334),(-300,331),(-318,345),(-335,345));
+        Watch("69",(-316,320),(-290,329),(-277,344),(-318,336));
+        Watch("31",(-335,355),(-335,339),(-344,356));
+        Watch("39",(-74,327),(-67,320),(-78,323)); Watch("69",(183,417),(190,425),(175,425));
+        Watch("31",(244,245),(250,240),(248,232)); Watch("39",(302,379),(310,375),(299,371)); Watch("69",(12,215),(12,224),(15,219));
+    }
+
+    private void Vendor(string model,(float x,float z) at) => Add(model,1.8f,1.2f,at).Shift=StallHours;
+    private void Watch(string model,params (float x,float z)[] path) => Add(model,2.15f,1.9f,path).Shift=NightWatch;
+
+    private void BuildStall(Resident r)
+    {
+        var stall=VfxSidecarLoader.LoadModelWithVfx(Path.Combine(_game.World.RawDataDir,"models","war3mapImported","new217_quayhang1.glb"));
+        if (stall==null) return;
+        var at=r.Body!.Position+new Vector3(0,0,1.9f);
+        stall.Position=Ground(Xz(at));
+        stall.Scale=Vector3.One*.62f;
+        _root.AddChild(stall);
+        r.Stall=stall;
+        r.Turn=-Mathf.Pi/2; // quay mặt ra quầy (+Z)
+        foreach (var node in stall.FindChildren("*","GeometryInstance3D",true,false))
+            if (node is GeometryInstance3D mesh) r.Meshes.Add(mesh);
     }
 
     private Resident Add(string model,float height,float speed,params (float x,float z)[] path)
     {
-        var stops=Array.ConvertAll(path,p=>new Vector2(p.x,p.z));
+        var stops=Array.ConvertAll(path,p=>SeamlessWorldSwitch.Map(p.x,p.z));
         _people.Add(new Resident { Model=model, Height=height, Speed=speed, Stops=stops,
             Dusk=20.7f+(_people.Count%7)*.21f, Patrol=model is "39" or "69" or "31", Wait=_rng.RandfRange(.13f,2.6f) });
         return _people[^1];
@@ -140,6 +179,8 @@ internal sealed class StreetCrowd
         r.Body.Rotation=new Vector3(0,r.Turn,0);
     }
 
+    private static bool OnDuty((float From,float To) s,float hour) => s.From<s.To ? hour>=s.From && hour<s.To : hour>=s.From || hour<s.To;
+
     private void Route(Resident r,PathingMap map,Vector2 from)
     {
         r.Stop=r.Returning ? 0 : (r.Stop+1)%r.Stops.Length;
@@ -165,8 +206,8 @@ internal sealed class StreetCrowd
         {
             var p=r.Body==null ? r.Stops[0] : Xz(r.Body.Position);
             bool nearby=streets && p.DistanceSquaredTo(Xz(focus))<55*55;
-            bool late=!r.Patrol && (hour<5.4f || hour>r.Dusk);
-            if (nearby && !late && !r.Ready && createBudget>0) { Create(r,map); createBudget--; }
+            bool late=r.Shift is { } shift ? !OnDuty(shift,hour) : !r.Patrol && (hour<5.4f || hour>r.Dusk);
+            if (nearby && !late && !r.Ready && createBudget>0) { Create(r,map); if (r.Shift==StallHours && r.Body!=null) BuildStall(r); createBudget--; }
             if (r.Body==null || r.Player==null) continue;
             if (r.Returning!=late)
             {
@@ -187,13 +228,14 @@ internal sealed class StreetCrowd
             if (r.Body.Visible!=show)
             {
                 r.Body.Visible=show;
+                if (r.Stall!=null) r.Stall.Visible=show;
                 r.Body.ProcessMode=show ? Node.ProcessModeEnum.Inherit : Node.ProcessModeEnum.Disabled;
             }
             if (!show) continue;
             VisibleCount++;
             p=Xz(r.Body.Position);
             r.Wait-=dt;
-            if (!r.Home && r.Wait<=0 && r.Waypoints.Count==0) Route(r,map,p);
+            if (!r.Home && r.Stops.Length>1 && r.Wait<=0 && r.Waypoints.Count==0) Route(r,map,p);
             float speed=r.Speed*(1+rain*.41f);
             bool moving=false;
             if (!r.Home && r.Waypoints.TryPeek(out Vector2 target))
@@ -245,7 +287,7 @@ internal sealed class StreetCrowd
                     }
                 }
             }
-            if (!moving && !r.Patrol && r.Waypoints.Count==0)
+            if (!moving && !r.Patrol && r.Stall==null && r.Waypoints.Count==0)
             {
                 foreach (var other in _people)
                 {

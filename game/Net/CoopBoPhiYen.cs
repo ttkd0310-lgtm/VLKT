@@ -27,7 +27,7 @@ public partial class CoopNetworkManager
         MobCatalog.TryGetValue(BoPhiYenRules.UnitId, out var cat);
         int baseCs = cat?.ChuyenSinh ?? 0;
         var (hp, armor, dmg) = CaoThuMonPhaiEvent.TierDelta(baseCs, cs);
-        var st = boss.BaseStats.WithJassMobStats(cat?.RawLevel ?? boss.Level, Math.Max(cs, baseCs), true, scaled: true, baseChuyenSinh: baseCs);
+        var st = boss.BaseStats.WithJassMobStats(cat?.RawLevel ?? boss.Level, Math.Max(cs, baseCs), true, scaled: true, baseChuyenSinh: baseCs, bossBase: cat?.JassCombatStats);
         st.MaxHp += hp;
         st.NgoaiPhong += armor;
         st.NoiPhong += armor;
@@ -37,7 +37,7 @@ public partial class CoopNetworkManager
         boss.RespawnSeconds = double.MaxValue;
         boss.DropTableId = "";
         boss.Invulnerable = true;
-        boss.ActionLockTimer = BoPhiYenRules.FrozenSeconds;
+        boss.Paused = true;
         Mobs[boss.Id] = (boss, BuildMobAi(BoPhiYenRules.UnitId), "world", 0.0);
         s.Inventory.RemoveItem(def.Id, 1);
         _bpyMobId = boss.Id;
@@ -54,7 +54,7 @@ public partial class CoopNetworkManager
         if (!Mobs.TryGetValue(_bpyMobId, out var m)) { _bpyMobId = null; return; }
         double before = _bpyAge;
         _bpyAge += delta;
-        if (before < BoPhiYenRules.FrozenSeconds && _bpyAge >= BoPhiYenRules.FrozenSeconds) m.entity.Invulnerable = false;
+        if (before < BoPhiYenRules.FrozenSeconds && _bpyAge >= BoPhiYenRules.FrozenSeconds) m.entity.Invulnerable = m.entity.Paused = false;
         if (_bpyAge >= BoPhiYenRules.LifetimeSeconds && m.entity.IsAlive)
         {
             Mobs.Remove(_bpyMobId);
@@ -72,7 +72,7 @@ public partial class CoopNetworkManager
         string who = summoner?.Entity.Name ?? killer.Entity.Name;
         BroadcastChatAll("[Hệ thống]", $"Đội ngũ của {who} tại Dã Trư Lâm đánh bại Bộ Phi Yên chuyển sinh {_bpyTier} nhận được phần thưởng cao quý!");
         var rw = BoPhiYenRules.Reward(_bpyTier, _rng);
-        ApplyWorldBossReward(summoner ?? killer, mob, rw);
+        ApplyWorldBossReward(summoner ?? killer, mob, rw, () => BoPhiYenRules.Reward(_bpyTier, _rng));
         if (summoner != null)
         {
             var (tt, hn) = BoPhiYenRules.SummonerReward(_bpyTier);

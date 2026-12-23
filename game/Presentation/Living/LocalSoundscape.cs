@@ -16,8 +16,9 @@ internal sealed class LocalSoundscape
     private float _nextWater, _song=1.2f, _bell=2, _metal=4;
     private Vector3 _lastWaterCheck=Vector3.Inf;
     private float _shore;
-    private static readonly Vector2[] Markets = { new(-312,329),new(-336,359),new(101,-73),new(180,400),new(327,-73),new(245,228) };
-    private static readonly Vector2[] Temples = { new(-71,323),new(-327,69),new(13,212),new(203,-151),new(246,238) };
+    private readonly Vector2[] _markets = Placed(new(-312,329),new(-336,359),new(101,-73),new(180,400),new(327,-73),new(245,228));
+    private readonly Vector2[] _temples = Placed(new(-71,323),new(-327,69),new(13,212),new(203,-151),new(246,238));
+    private static Vector2[] Placed(params Vector2[] raw) => System.Array.ConvertAll(raw,p=>SeamlessWorldSwitch.Map(p.X,p.Y));
 
     internal LocalSoundscape(Node3D owner,WorldManager world)
     {
@@ -126,7 +127,7 @@ internal sealed class LocalSoundscape
         float h=g.TimeOfDayHours;
         float day=Mathf.SmoothStep(5f,7,h)*(1-Mathf.SmoothStep(17.5f,19.5f,h));
         var xz=new Vector2(center.X,center.Z);
-        float town=1-Mathf.SmoothStep(12,46,Nearest(xz,Markets,out var market));
+        float town=1-Mathf.SmoothStep(12,46,Nearest(xz,_markets,out var market));
         float wet=g.RainIntensity;
         Bed("wind",open ? .18f+.16f*g.SnowIntensity+.08f*wet : 0,dt);
         Bed("market",open ? town*(.035f+.38f*day)*(1-.7f*wet) : 0,dt);
@@ -140,7 +141,7 @@ internal sealed class LocalSoundscape
             _song=_random.RandfRange(4.2f,10.5f);
             Play("song"+_random.RandiRange(0,2),center+new Vector3(_random.RandfRange(-14,14),4,-5),-8);
         }
-        if (_bell<=0 && Nearest(xz,Temples,out var temple)<39f)
+        if (_bell<=0 && Nearest(xz,_temples,out var temple)<39f)
         {
             Play("bell",new Vector3(temple.X,4,temple.Y-6),-6);
             _bell=_random.RandfRange(31,54);

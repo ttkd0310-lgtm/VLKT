@@ -97,6 +97,74 @@ public class SnapshotInterpolationTests
     }
 }
 
+public class SnapshotPlayoutTests
+{
+    private const double Interval = 0.05, Frame = 1.0 / 144;
+
+    /// <summary>Chạy một mạng giả: gói i rời host lúc i*0.05, tới sau <paramref name="latency"/>(i). Trả khoảng hết mẫu dài nhất và bước vẽ nhỏ/lớn nhất.</summary>
+    private static (double starved, double minStep, double maxStep, double delay) Run(Func<int, double> latency, double seconds, double measureFrom)
+    {
+        var p = new SnapshotPlayout();
+        var arrivals = new List<(double at, double host)>();
+        // Gói muộn chặn các gói sau nó (hàng đợi của VPN / máy chủ khựng), như đường truyền thật.
+        for (int i = 0; i * Interval < seconds; i++)
+            arrivals.Add((Math.Max(i * Interval + latency(i), i == 0 ? 0 : arrivals[^1].at), i * Interval));
+        int next = 0;
+        double newest = 0, last = double.NaN, starved = -9, minStep = 9, maxStep = 0;
+        for (double t = 0; t < seconds; t += Frame)
+        {
+            for (; next < arrivals.Count && arrivals[next].at <= t; next++)
+            {
+                if (arrivals[next].host < newest) continue;
+                newest = arrivals[next].host;
+                p.Observe(newest, t, Interval);
+            }
+            if (!p.IsInitialized) continue;
+            double r = p.Advance(t);
+            if (t > measureFrom)
+            {
+                starved = Math.Max(starved, r - newest);
+                minStep = Math.Min(minStep, r - last);
+                maxStep = Math.Max(maxStep, r - last);
+            }
+            last = r;
+        }
+        return (starved, minStep, maxStep, p.DelaySeconds);
+    }
+
+    [Fact]
+    public void SteadyNetworkKeepsTheTwoIntervalDelay()
+    {
+        var r = Run(_ => 0.03, 10, 2);
+        Assert.True(r.starved < 0);
+        Assert.InRange(r.delay, 0.1, 0.115);
+    }
+
+    [Fact]
+    public void JitteryNetworkAddsDelayInsteadOfRunningOutOfSamples()
+    {
+        // Cứ 8 gói lại có một gói muộn thêm 140 ms: đệm cố định 100 ms sẽ hết mẫu, đệm tự chỉnh thì không.
+        var r = Run(i => i % 8 == 0 ? 0.17 : 0.03, 20, 5);
+        Assert.True(r.starved <= 0.001, $"hết mẫu {r.starved * 1000:F0} ms");
+        Assert.InRange(r.delay, 0.15, SnapshotPlayout.MaxDelaySeconds);
+    }
+
+    [Fact]
+    public void RenderTimeAlwaysMovesForwardSmoothly()
+    {
+        var r = Run(i => i is > 100 and < 160 && i % 7 == 0 ? 0.2 : 0.03, 20, 1);
+        Assert.InRange(r.minStep, Frame * 0.89, Frame);
+        Assert.InRange(r.maxStep, Frame, Frame * 1.11);
+    }
+
+    [Fact]
+    public void DelayReturnsToNormalWhenTheNetworkSettles()
+    {
+        var r = Run(i => i < 60 && i % 5 == 0 ? 0.18 : 0.03, 20, 15);
+        Assert.InRange(r.delay, 0.1, 0.115);
+    }
+}
+
 public class SaveWriteQueueTests
 {
     [Fact]

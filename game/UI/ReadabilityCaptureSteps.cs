@@ -19,6 +19,13 @@ public static class ReadabilityCaptureSteps
             b.entity.ChuyenSinh = chuyenSinh;
             b.entity.CurrentHp = b.entity.GetEffectiveStats().MaxHp * 0.7;
         }
+        // Mỗi bù nhìn một hệ để soi icon ngũ hành trước tên
+        void Elements()
+        {
+            foreach (var (id, m) in main.Net.Mobs)
+                if (id.StartsWith("dummy_") && int.TryParse(id["dummy_".Length..], out int i))
+                    m.entity.BaseStats.Element = (VLKT.Core.ElementType)((i + 1) % 8);
+        }
         void Hurt(string id)
         {
             if (main.Net.Mobs.TryGetValue(id, out var m)) m.entity.CurrentHp = m.entity.GetEffectiveStats().MaxHp * 0.6;
@@ -27,7 +34,7 @@ public static class ReadabilityCaptureSteps
         steps.Add(("", () => main.StartHostGame("capture", "HiepKhach", "thieu_lam", "tuc_gia"), 7));
         // Chuột của cửa sổ chụp có thể nằm sát mép màn: tắt kéo mép để camera không trôi khỏi nhân vật
         steps.Add(("", () => { main.Wc3Cam.EnableEdgeScroll = false; main.Net.SendChatOrCommand("/dummies"); }, 1.0));
-        steps.Add(("", () => { Boss(0); Hurt("dummy_0"); Hurt("dummy_1"); main.SelectActor("M_dummy_3"); main.Wc3Cam.SnapToTarget(); }, 1.2));
+        steps.Add(("", () => { Elements(); Boss(0); Hurt("dummy_0"); Hurt("dummy_1"); main.SelectActor("M_dummy_3"); main.Wc3Cam.SnapToTarget(); }, 1.2));
         steps.Add(("", () => ReportModelHeights(main), 0.1));
         float def = main.Wc3Cam.Distance;
         steps.Add(("", () => main.Wc3Cam.SetZoom(main.Wc3Cam.MinDistance), 0.4));

@@ -100,6 +100,15 @@ public sealed class ActorAnimator
         }
     }
 
+    /// <summary>Nằm sẵn ở khung cuối của hoạt hoạ ngã (xác đặt ra từ Thi Phù, xác đã nằm từ trước khi mình tới).</summary>
+    public void LieDown()
+    {
+        _isDead = true;
+        if (_ap == null || string.IsNullOrEmpty(_deathClip)) return;
+        _ap.Play(_deathClip, customBlend: 0);
+        _ap.Seek(_ap.GetAnimation(_deathClip).Length, update: true);
+    }
+
     /// <summary>
     /// Nhận số thứ tự động tác của host mà không phát lại động tác (động tác đã được diễn trước trên máy khách).
     /// <paramref name="stopAction"/>: host từ chối chiêu đã đoán, dừng động tác đang diễn để về đứng/đi.

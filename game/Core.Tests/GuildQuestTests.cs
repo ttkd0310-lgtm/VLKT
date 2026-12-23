@@ -40,8 +40,8 @@ public class GuildQuestTests
         string mob = RepeatableQuestData.SuMonMobs[st.GuildMobSel];
         for (int i = 0; i < 100; i++) GuildQuestRules.OnKill(st, mob);
         Assert.Null(GuildQuestRules.OnKill(st, mob));
-        string dg = st.GuildDungeon == 1 ? "tang_kiem" : "tu_quang_cac";
-        Assert.NotNull(GuildQuestRules.OnDungeon(st, GuildQuestRules.DungeonIndex(dg, 6)));
+        var (dg, last) = st.GuildDungeon == 1 ? ("tang_kiem", 7) : ("tu_quang_cac", 6);
+        Assert.NotNull(GuildQuestRules.OnDungeon(st, GuildQuestRules.DungeonIndex(dg, last)));
 
         long bac0 = env.Inv.Gold * 1000 + env.Inv.Silver;
         GuildQuestRules.Talk(env);

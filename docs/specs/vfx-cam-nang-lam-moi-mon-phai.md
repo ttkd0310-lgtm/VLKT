@@ -52,6 +52,12 @@ Cú pháp `overrides.json` và danh sách preset nằm ở `vfx-custom/README.md
 | Trận/vùng nhiều đợt | kế thừa `FormationPreset` | trận kỳ |
 | Côn trùng, tơ, kén, bọt độc, sương thấp | kế thừa `GuPreset` (`Insects`, `Silk`, `Cocoons`, `Bubbles`, `Mist`) | Ngũ Độc Cổ Sư |
 | Buff, debuff bám trên người | kế thừa `BodyPreset` + mục `buffs` trong `overrides.json` | Ngũ Độc Cổ Sư |
+| Xác, khói đen, lửa hồn, bùa, nứt đất rỉ máu | `CorpseKit`, `CorpseShaders` | Ngũ Độc Tà Hiệp |
+| Đòn đánh của thú triệu hồi | kế thừa `PetStrikePreset` + mục `events` (`<mã thú>:attack`) | 19 Cương Thi, Oán Hồn, Quỷ Vương |
+| Buff trên thú triệu hồi | mục `buffs` với `wearer: "pet"` | Tà Hiệp D, S, F |
+| Đòn thường của boss dùng hình đòn thú | thêm `<mã boss>:attack` vào `events`; hình tự gom quanh người trúng (`Focused`) | 18 boss phong ấn được |
+| Vệt chém, vuốt, luồng dịch bám quỹ đạo vũ khí | `SlashTrail` + `SlashLook` (bản rộng luôn xoay về máy quay) | Kiếm Vương, Hoàng Hổ Vương, Quỷ Vương |
+| Dáng xác sống, xác mục dần | `UndeadLook`, `UndeadLookPreset` | Cương Thi |
 
 Preset đặt tên theo hình ảnh, không theo tên chiêu; `overrides.json` quyết định chiêu nào dùng preset nào.
 
@@ -85,12 +91,16 @@ Cách dùng: chuyển công thức hình và nhịp sang shader Godot, không ch
 - **Quả cầu loé to một khung:** tạo ở trạng thái ẩn, chỉ hiện sau `Tick` đầu.
 - **Chất liệu bị nhìn nhầm:** nứt đất quá sáng thành dung nham, tia nước quá đặc thành băng. Giảm sáng, chỉ rực theo nhịp.
 - **Hiệu ứng tàn bị bẹp:** thu cả bề rộng cùng chiều cao.
+- **Đòn trông nhỏ so với con thú:** thú và boss phong ấn hiện đúng cỡ của map, không kẹp trần (`ActorVisualSize.PetHeight`, `SealBossHeight`), có con cao trên 6 m. Phóng nét đòn theo `Bulk`; bề rộng vùng vẫn lấy theo `Radius`.
+- **Chạy từ mã nguồn thì không có tiếng:** cố ý, vì `AudioManager` tự tắt tiếng khi chạy bằng bản Godot editor. Ctrl+S để bật cho lần chạy đó. Bản đóng gói vẫn có tiếng.
 - **Hình bám trên người bị chìm hoặc lơ lửng:** khung bao lưới cao hơn người thật (3,0 m so với 2,3 m). `BodyPreset.Fit` đo theo xương đầu, sau khi hoạt hoạ đứng đã chạy. Quái gù (`Stooped`) thì đặt vật lên trên lưng, không đặt sau lưng.
 - **Sợi quấn thành khung thẳng:** chia cung thành đoạn ngắn (`BodyPreset.Wrap`), cho mỗi vòng nghiêng khác nhau.
 - **Côn trùng thành đốm neon:** vỏ gần đen, viền sáng rất nhẹ, màu độc chỉ ở khớp và giọt.
 - **Vẽ vật thật thay vì hiệu ứng:** ở Nga My, dây tơ mảnh và cây đàn nước lớn bị chê xấu, không liên quan. Vẽ thứ chiêu gây ra (sóng âm, kiếm khí, gió, sương), không vẽ nhạc cụ hay sợi dây.
 - **Mọi chiêu ra cùng một kiểu cung khí:** kiếm khí chỉ hợp vài chiêu. Chọn cách riêng cho từng chiêu (vòm âm, bầy cánh, bão hoa, gợn nước) rồi đặt ảnh cả phái cạnh nhau để so.
 - **Thu bán kính thì mọi thứ thấp theo:** chỉnh lại chiều cao riêng, không phóng cả preset.
+- **Đòn có hình riêng vẫn bị loá trắng:** khống chế đi kèm đòn bật thêm vòng và tia dùng chung. Gọi `BuffFeedback.HoldBursts` khi đòn đã có hình, vẫn giữ hào quang và tên trạng thái.
+- **Chiêu tác động lên thú mà không thấy gì:** hình phải nằm trên thú, không phải dưới chân người tung.
 
 ## 7. Kiểm tra trước khi báo xong
 
@@ -106,6 +116,8 @@ tools/vfx-lab-sheet.ps1 -Hero minh_giao:tran_binh -Sheet thu1 -Shots 'q1|Q|2.84'
 - Trong game: Godot với `castall-smoke sects=<phái>`. Số `hits` phải bằng số đợt nhân số hình nộm trong vùng.
 - FPS: phòng thử với `bench=<các phím> quality=High` rồi `Low`, chạy riêng, không chạy cùng việc khác. Mốc tham chiếu trên RTX 3060, 5 trận cùng lúc: 338 FPS mức Cao, 519 FPS mức Thấp. Ngũ Độc E + Z và 10 nạn nhân mang 6 debuff: 254 và 278.
 - Mức Thấp không có đèn động (`MaxLights` 0) và chỉ còn 35 % hạt: hình vẫn phải đọc được. Vật làm ranh giới cần số lượng tối thiểu.
+- Chiêu cần thú hoặc xác: `castall-smoke` tự dựng sẵn. Phòng thử có `pets=<mã thú>`, `corpse=<mã>`, `cast=<phím>`, `attack=<giây>`; thêm `measure quality=High` để đo FPS.
+- Hai máy: chạy một Godot với `castall-smoke sects=<phái> startat=24`, 7 giây sau chạy cái thứ hai với `join-smoke watch secs=75`; máy khách in từng hình đã thấy và người mang nó.
 - Đổi luật trong Core thì phải có test số chính xác và chạy toàn bộ test Core.
 - Phòng thử không có host: nó giả nạn nhân nên không chứng minh được sát thương. Phải thử thêm trong game.
 
@@ -118,11 +130,11 @@ Gợi ý theo mức dùng lại được khối sẵn có; người dùng quyế
 | 1 | Minh Giáo Thánh Chiến, Cái Bang, Dương Gia | Lửa, kiếm khí | Chưởng lực và hình rồng (Cái Bang), đường thương (Dương Gia) |
 | 2 | Võ Đang, Thiếu Lâm | Ngũ hành, kiếm, đất nứt, vàng kim | Kiếm khí Thái Cực; côn, chưởng, chuông |
 | 3 | Nga My, Thúy Yên | Nước, giọt, kiếm khí | Băng tuyết, hoa |
-| 4 | Ngũ Độc nhánh cương thi, Đường Môn | Khói, dây leo, độc và cổ trùng của Cổ Sư | Cương thi, ám khí bay |
+| 4 | Đường Môn (Ngũ Độc nhánh cương thi đã xong) | Khói, độc, dây leo | Ám khí bay |
 
 Đợt 1 nên bắt đầu từ Minh Giáo Thánh Chiến: cùng hệ Hỏa đã được duyệt, rủi ro thấp nhất.
 
 ## 9. Việc còn ngỏ
 
-- Chưa thử co-op, địa hình dốc thật và máy yếu hơn RTX 3060.
+- Mới thử co-op với Ngũ Độc Tà Hiệp trên cùng một máy; các phái khác chưa thử. Chưa thử địa hình dốc thật và máy yếu hơn RTX 3060.
 - Côn Lôn làm trước khi chốt nguyên tắc "hình bằng vùng sát thương". Các bước gốc của Côn Lôn đều scale 1 nên không dính lỗi phóng to, nhưng chưa đo từng chiêu. Bạo Lôi Phù (D) đã đối chiếu: `lineWidth` 5,625 m là bề rộng luồng, quả cầu trúng trong bán kính 2,81 m, sóng nova vẽ 3 m, nên không lệch.

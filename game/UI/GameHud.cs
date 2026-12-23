@@ -42,6 +42,7 @@ public partial class GameHud : CanvasLayer
         };
         _main.Net.OnChatMessage += (who, msg) => NewHud.Chat.Add(ChatChannel.Player, $"[b][color=#9fe8e0]{who}:[/color][/b] {msg}");
         _main.Net.OnUiActionResult += OnActionResult;
+        _main.Net.OnChoiceDialog += dialog => { if (_main.Ui.Windows.Open("choice") is ChoiceWindow w) w.SetDialog(dialog); };
         _main.Net.OnDungeonResult += (name, ok, sec, stages, gold, ck, reason) =>
         {
             if (_main.Ui.Windows.Open("dungeon_result") is DungeonResultWindow w) w.SetResult(name, ok, sec, stages, gold, ck, reason);
@@ -74,6 +75,7 @@ public partial class GameHud : CanvasLayer
         w.Register("activity", () => new ActivityTimerWindow(_main));
         w.Register("guild", () => new GuildWindow(_main));
         w.Register("quests", () => new QuestLogWindow(_main));
+        w.Register("choice", () => new ChoiceWindow(_main));
         w.Register("map", () => new MapWindow(_main));
         w.Register("kinhmach", () => new KinhMachWindow(_main));
         w.Register("progression", () => new ProgressionWindow(_main));
@@ -84,6 +86,7 @@ public partial class GameHud : CanvasLayer
         w.Register("keybinds", () => new KeybindsWindow());
         w.Register("settings", () => new SettingsWindow(_main));
         w.Register("autoplay", () => new AutoPlayWindow(_main));
+        w.Register("wiki", () => new WikiWindow(_main));
         w.Register("test_sect", () => new DebugSectWindow(_main));
     }
 
@@ -112,11 +115,13 @@ public partial class GameHud : CanvasLayer
         if (_main.Ui.Windows.Open("npc") is NpcDialogWindow w) w.SetNpc(npcId, displayNameOverride, rawUnitId);
     }
 
-    private void UsePotion(string itemId)
+    private void UsePotion(bool hp)
     {
         _main.AutoPlay?.NotifyManualInput();
-        var inst = _currentSession?.Inventory.Bag.FirstOrDefault(i => i.ItemId == itemId);
-        if (inst != null) _main.Net.DoUiAction("use", inst.InstanceId);
+        if (_currentSession is not { } s) return;
+        var rule = PotionSlotRules.Pick(s.Entity, s.Inventory, _main.Content.Items, hp, NewHud.Actions.Layout.PotionId(hp));
+        if (rule != null) _main.Net.DoUiAction("use", s.Inventory.Bag.First(i => i.ItemId == rule.Id && i.Quantity > 0).InstanceId);
+        else if (PotionSlotRules.Owned(s.Inventory, _main.Content.Items, hp).Count > 0) ToastService.Show("Chưa đủ cấp để dùng loại bình đang có.", ToastKind.Warn);
         else ToastService.Show("Hết thuốc! Mua thêm ở Chủ Tiệm Dược Phẩm tại Biện Kinh.", ToastKind.Warn);
     }
 
@@ -131,13 +136,19 @@ public partial class GameHud : CanvasLayer
             GetViewport().SetInputAsHandled();
             return;
         }
+        if (id == "ngu_kiem" && WorldLayout.Active != null)
+        {
+            _main.Net.DoUiAction("ngu_kiem");
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (id == "ride")
         {
             _main.Net.DoUiAction("ngoai_hinh", "ride");
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (id is "character" or "inventory" or "skills" or "mattich" or "lifeskill" or "activity" or "guild" or "quests" or "kinhmach" or "progression" or "lichduyet" or "map" or "settings" or "test_sect" or "autoplay")
+        if (id is "character" or "inventory" or "skills" or "mattich" or "lifeskill" or "activity" or "guild" or "quests" or "kinhmach" or "progression" or "lichduyet" or "map" or "settings" or "test_sect" or "autoplay" or "wiki")
         {
             _main.Ui.Windows.Toggle(id);
             GetViewport().SetInputAsHandled();
@@ -152,7 +163,8 @@ public partial class GameHud : CanvasLayer
         _lichDuyetLevel = -1;   // nhân vật khác: lấy mốc lại, không báo lên cấp
         _rideHinted = false;
         NewHud?.OnEnteredGame(session);
-        PushLog("[color=#9fe8a0]Chào mừng tới Biện Kinh! Chuột phải: di chuyển hoặc tấn công. Click NPC để nói chuyện. Q W E R D F Z X C T: dùng chiêu. Gõ /help để xem lệnh.[/color]");
+        PushLog("[color=#9fe8a0]Chào mừng tới Biện Kinh! Chuột phải: di chuyển hoặc tấn công. Click NPC để nói chuyện. Q W E R D F Z X C T: dùng chiêu. Gõ /help để xem lệnh.[/color]" +
+                (Keybinds.Label("wiki") is { Length: > 0 } wikiKey ? $" [color=#ffd166]Bấm {wikiKey} để mở Wiki tra cứu.[/color]" : ""));
     }
 
     public void RefreshStats(PlayerSession session, bool forceWindows = false)

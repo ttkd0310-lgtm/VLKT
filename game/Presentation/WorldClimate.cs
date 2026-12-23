@@ -32,7 +32,7 @@ internal sealed class WorldClimate
     }
 
     private static float Near(Vector2 p, float x, float z, float r) =>
-        1f - Mathf.SmoothStep(r*.62f,r,p.DistanceTo(new Vector2(x,z)));
+        1f - Mathf.SmoothStep(r*.62f,r,p.DistanceTo(SeamlessWorldSwitch.Map(x,z)));
 
     public void Update(TerrainData? terrain, Vector3 focus, float dt)
     {

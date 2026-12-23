@@ -24,6 +24,7 @@ public partial class SettingsWindow : GameWindow
         var a = _main.Audio.Settings;
 
         col.AddChild(ScreenKit.Text("Âm thanh", VlktTheme.FontHeader, UiColors.Accent, true));
+        col.AddChild(MuteCheck());
         col.AddChild(Slider("Tổng", a.MasterVolume, v => _main.Audio.SetMasterVolume(v)));
         col.AddChild(Slider("Nhạc nền", a.MusicVolume, v => _main.Audio.SetMusicVolume(v)));
         col.AddChild(Slider("Hiệu ứng", a.SfxVolume, v => _main.Audio.SetSfxVolume(v)));
@@ -73,6 +74,17 @@ public partial class SettingsWindow : GameWindow
     {
         var c = new CheckBox { Text = text, ButtonPressed = value };
         c.Toggled += v => { set(v); Commit(); };
+        return c;
+    }
+
+    private Control MuteCheck()
+    {
+        var audio = _main.Audio;
+        var c = new CheckBox { Text = "Tắt tiếng (Ctrl+S)", ButtonPressed = audio.IsMuted };
+        c.Toggled += audio.SetMuted;
+        // Ctrl+S có thể đổi trạng thái khi bảng đã dựng xong.
+        audio.MutedChanged += c.SetPressedNoSignal;
+        c.TreeExiting += () => audio.MutedChanged -= c.SetPressedNoSignal;
         return c;
     }
 

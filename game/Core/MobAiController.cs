@@ -69,6 +69,9 @@ public sealed class MobAiController
     /// <summary>Về tới nhà thì hồi đầy máu (quái thường); thú triệu hồi của người chơi không hồi.</summary>
     public bool HealOnReturnHome { get; set; } = true;
 
+    /// <summary>Quái được lệnh "tấn công di chuyển" tới chỗ đứng (attack point): gặp kẻ địch dọc đường thì đánh, không bỏ qua như quái về nhà.</summary>
+    public bool AttackMovesHome { get; set; }
+
     /// <summary>Mục tiêu bị chỉ định (vd. Dẫn Hồn Tà Chú): đuổi đánh bất kể tầm phát hiện và không bị kéo về nhà.</summary>
     public CombatEntity? ForcedTarget { get; set; }
     private bool HasForcedTarget => ForcedTarget is { IsAlive: true };
@@ -129,6 +132,7 @@ public sealed class MobAiController
     {
         if (!mob.IsAlive) { Missiles.Clear(); return; } // kẻ bắn chết thì đạn đang bay không gây sát thương (VjQ)
         if (mob.IsStaticDummy) return;
+        if (mob.Paused) { Swing.Cancel(); return; }
         if (Missiles.Any)
             foreach (var struck in Missiles.Advance(mob, BasicAttack?.MissileSpeed ?? 0, dt, t => Contains(players, t)))
                 LandBasicAttack(mob, struck, rng, onHit, onEffects);
@@ -159,14 +163,14 @@ public sealed class MobAiController
 
         bool canMove = mob.Buffs.CanMove;
         double distHome = double.Hypot(mob.X - mob.HomeX, mob.Z - mob.HomeZ);
-        if (!mob.IsBoss && !HasForcedTarget && distHome > LeashRange && !Swing.IsWindingUp && State != MobAiState.ReturnHome)
+        if (!mob.IsBoss && !HasForcedTarget && !AttackMovesHome && distHome > LeashRange && !Swing.IsWindingUp && State != MobAiState.ReturnHome)
         {
             State = MobAiState.ReturnHome;
             _target = null;
             ResetStuck();
         }
 
-        if (HasForcedTarget && State == MobAiState.ReturnHome) State = MobAiState.Idle;
+        if (State == MobAiState.ReturnHome && (HasForcedTarget || AttackMovesHome && PickTarget(mob, players, aggro) != null)) State = MobAiState.Idle;
         if (State == MobAiState.ReturnHome)
         {
             Swing.Cancel();

@@ -59,7 +59,7 @@ public partial class MdxEffect : Node3D
         return null;
     }
 
-    private sealed class Surface { public ShaderMaterial Mat = null!; public MdxLayerDef Layer = null!; public MdxGeosetDef? Geo; public float LastAlpha = -1; }
+    private sealed class Surface { public ShaderMaterial Mat = null!; public MdxLayerDef Layer = null!; public MdxGeosetDef? Geo; public float LastAlpha = -1; public Color? LastTint; }
     private readonly List<Surface> _surfaces = new();
 
     /// <summary>Gán vật liệu riêng cho từng mặt lưới của hiệu ứng này (mỗi lớp của vật liệu MDX là một lớp trộn) để hoạt hoạ độ mờ không ảnh hưởng bản khác.</summary>
@@ -114,8 +114,8 @@ public partial class MdxEffect : Node3D
                     tint = new Color(c[0], c[1], c[2]);
                 }
             }
-            if (Mathf.Abs(a - f.LastAlpha) > 1e-3f) { f.Mat.SetShaderParameter("alpha_mul", a); f.LastAlpha = a; }
-            f.Mat.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
+            if (Mathf.Abs(a - f.LastAlpha) > 1e-3f) { f.Mat.SetShaderParameter(VLKT.Presentation.Interned.Name("alpha_mul"), a); f.LastAlpha = a; }
+            if (tint != f.LastTint) { f.Mat.SetShaderParameter(VLKT.Presentation.Interned.Name("tint"), new Vector3(tint.R, tint.G, tint.B)); f.LastTint = tint; }
         }
     }
 

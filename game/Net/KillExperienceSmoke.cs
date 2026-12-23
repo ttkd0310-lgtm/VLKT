@@ -51,15 +51,15 @@ public partial class CoopNetworkManager
         Kill("rương", "n066", 0, 80, false, new long[] { 0, 0, 0, 0 });
 
         killer.Entity.Level = 100; killer.Progression.ChuyenSinh = killer.Entity.ChuyenSinh = 0; killer.IsDebugTestMode = true;
-        GD.Print("[ExpSmoke] " + ActionStartDungeon(1, "tang_kiem", DungeonDifficulty.Hell));
+        GD.Print("[ExpSmoke] " + ActionStartDungeon(1, "tang_kiem"));
         var dungeonMob = Mobs.Values.Select(m => m.entity).FirstOrDefault(m => m.Id.StartsWith("dg_mob_"));
         if (dungeonMob == null || ActiveDungeon == null) { GD.Print("[ExpSmoke] FAIL không vào được phụ bản"); return false; }
         killer.Entity.Level = 99; killer.Entity.Exp = 0;
-        // Người chơi CS thấp trong phụ bản Địa Ngục: quái lên theo CS phụ bản nhưng trần 50% cấp vẫn giữ.
-        long wantHell = KillExperience.For(new(dungeonMob.Level, dungeonMob.ChuyenSinh, IsHell: true), 99, 0, killer.Entity.GetEffectiveStats().ExpBonusPct);
+        // Người chơi CS thấp trong phụ bản: quái lên theo CS phụ bản nhưng trần 50% cấp vẫn giữ.
+        long wantDungeon = KillExperience.For(new(dungeonMob.Level, dungeonMob.ChuyenSinh), 99, 0, killer.Entity.GetEffectiveStats().ExpBonusPct);
         dungeonMob.CurrentHp = 0;
         HandleMobKilled(killer, dungeonMob);
-        Check($"quái Địa Ngục cấp {dungeonMob.Level} CS{dungeonMob.ChuyenSinh}", killer.Entity.Exp, wantHell);
+        Check($"quái phụ bản cấp {dungeonMob.Level} CS{dungeonMob.ChuyenSinh}", killer.Entity.Exp, wantDungeon);
 
         foreach (var s in new[] { near, far, dead }) Sessions.Remove(s.PeerId);
         return ok;

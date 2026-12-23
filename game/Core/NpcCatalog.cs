@@ -55,6 +55,8 @@ public sealed class NpcShopSlotDef
     public int MountFg { get; set; }
     public string DuplicateFragmentId { get; set; } = "";
     public int OutputQuantity { get; set; } = 1;
+    /// <summary>Loại điểm nhận được khi đổi điểm (point_exchange); số lượng là OutputQuantity.</summary>
+    public string PointOutput { get; set; } = "";
     public string OutputItemId { get; set; } = "";
     public int PriceGold { get; set; }
     public int PriceSilver { get; set; }
@@ -146,6 +148,23 @@ public static class NpcShopLogic
             16 => 417, 17 => 418, 18 => 479, 19 => 480, _ => 0
         };
         return db.Sandbox?.Links.FirstOrDefault(x => x.ItemId == bookId);
+    }
+
+    /// <summary>Đổi loại điểm này lấy loại điểm khác, không qua túi đồ.</summary>
+    private static bool ExchangePoints(NpcShopSlotDef slot, ProgressionState prog, int qty, out string message)
+    {
+        long cost = (long)slot.PointCost * qty, gain = (long)slot.OutputQuantity * qty;
+        if (qty <= 0 || qty > Inventory.MaxPurchaseBatch || cost <= 0 || gain <= 0)
+        { message = "Số lượng không hợp lệ."; return false; }
+        int have = prog.GetPoint(slot.PointType);
+        if (have < cost)
+        { message = $"Không đủ {PointDisplayName(slot.PointType)} (cần {cost:N0}, hiện có {have:N0})."; return false; }
+        if (prog.GetPoint(slot.PointOutput) > int.MaxValue - gain)
+        { message = "Không thể cộng thêm điểm."; return false; }
+        prog.AddPoint(slot.PointType, -(int)cost);
+        prog.AddPoint(slot.PointOutput, (int)gain);
+        message = $"Nhận {gain:N0} {PointDisplayName(slot.PointOutput)}.";
+        return true;
     }
 
     private static bool ExchangeHiepNghia(NpcShopSlotDef slot, CombatEntity entity, Inventory inv,
@@ -310,6 +329,8 @@ public static class NpcShopLogic
             message = "Bạn đã nâng cấp Yếu Quyết Cao Cấp!";
             return true;
         }
+        if (slot.ActionKind == "point_exchange")
+            return ExchangePoints(slot, prog, qty, out message);
         if (slot.ActionKind == "guild_shop")
             return GuildShop.Buy(slot,inv,prog,content,qty,DateTimeOffset.UtcNow,out message);
         if (slot.ActionKind == "hiep_nghia_exchange")

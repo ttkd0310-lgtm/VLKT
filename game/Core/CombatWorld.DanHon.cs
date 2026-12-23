@@ -29,10 +29,14 @@ public sealed partial class CombatWorld
     {
         if (_danHonMarks.Remove(owner.Id, out var oldId) && FindEntity(oldId) is { } old
             && !_danHonMarks.ContainsValue(oldId))
+        {
             old.Buffs.Remove(DanHonMarkBuffId);
+            RaiseBuff(new BuffRecord(old.Id, DanHonMarkBuffId, 0, false));
+        }
         if (target == null || !target.IsAlive || target.Team == owner.Team) return;
         _danHonMarks[owner.Id] = target.Id;
         target.Buffs.Apply(DanHonMarkDef, owner.Id);
+        RaiseBuff(new BuffRecord(target.Id, DanHonMarkBuffId, DanHonMarkDef.Duration, true));
     }
 
     /// <summary>zF3(lu, lk).</summary>

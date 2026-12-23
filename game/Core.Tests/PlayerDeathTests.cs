@@ -101,7 +101,7 @@ public class PlayerDeathTests
     public void Party_Wipe_Fails_Dungeon()
     {
         var def = new DungeonDefinition { Id = "x", Name = "X", TimeLimitSeconds = 600, Stages = { new DungeonStageDef { Name = "Ải 1" } } };
-        var dg = new DungeonInstance(def, DungeonDifficulty.Normal);
+        var dg = new DungeonInstance(def);
         var a = new DeathState { IsDead = true }; var b = new DeathState();
         Assert.False(DeathRules.AllDead(new[] { a, b }));
         b.IsDead = true;
@@ -153,16 +153,16 @@ public class PlayerDeathTests
     {
         var def = new DungeonDefinition
         {
-            Id = "high_dg", Name = "Phụ Bản Cấp Cao", ReqLevel = 99, ReqChuyenSinh = 5, HellReqChuyenSinh = 10,
+            Id = "high_dg", Name = "Phụ Bản Cấp Cao", ReqLevel = 99, ReqChuyenSinh = 5,
             Stages = { new DungeonStageDef { Name = "Ải 1" } }
         };
         var lowHero = Hero();
         lowHero.Level = 1;
         lowHero.ChuyenSinh = 0;
 
-        var hell = new DungeonInstance(def, DungeonDifficulty.Hell);
-        Assert.False(hell.CanEnter(lowHero, out _));
-        Assert.True(hell.CanEnter(lowHero, out var okReason, bypassRequirements: true));
+        var run = new DungeonInstance(def);
+        Assert.False(run.CanEnter(lowHero, out _));
+        Assert.True(run.CanEnter(lowHero, out var okReason, bypassRequirements: true));
         Assert.Equal("OK", okReason);
     }
 
@@ -179,7 +179,7 @@ public class PlayerDeathTests
                 new DungeonStageDef { Name = "Ải 3" }
             }
         };
-        var inst = new DungeonInstance(def, DungeonDifficulty.Normal);
+        var inst = new DungeonInstance(def);
         Assert.Equal(0, inst.CurrentStageIndex);
         Assert.True(inst.JumpToStage(2));
         Assert.Equal(2, inst.CurrentStageIndex);

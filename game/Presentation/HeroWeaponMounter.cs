@@ -51,13 +51,17 @@ public static class HeroWeaponMounter
     {
         var nodes = new List<Node3D>();
         if (Lookup(heroGlbRel, rawDataDir) is not { } set) return nodes;
-        foreach (var part in (Tier(set, tier) ?? set.Default)?.Parts ?? new())
+        foreach (var part in WeaponParts(heroGlbRel, rawDataDir, tier))
             if (Attach(parent, heroModel, part, rawDataDir, PartKind.Look) is { } node) nodes.Add(node);
         if (glow)
             foreach (var part in set.Glow?.Parts ?? new())
                 if (Attach(parent, heroModel, part, rawDataDir, PartKind.Effect) is { } node) nodes.Add(node);
         return nodes;
     }
+
+    /// <summary>Các model làm nên vũ khí ở dáng <paramref name="tier"/>, chưa kể hiệu ứng phát sáng.</summary>
+    public static IReadOnlyList<WeaponPart> WeaponParts(string heroGlbRel, string rawDataDir, int tier) =>
+        Lookup(heroGlbRel, rawDataDir) is { } set && (Tier(set, tier) ?? set.Default) is { } art ? art.Parts : Array.Empty<WeaponPart>();
 
     /// <summary>Phái của model này có dáng vũ khí <paramref name="tier"/> không (Võ Tông chỉ có dáng 2).</summary>
     public static bool HasTier(string heroGlbRel, int tier, string rawDataDir) =>

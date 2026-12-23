@@ -2960,6 +2960,7 @@
       },
       {
         "itemId": "dg_1e5_huyet_sat_lenh_vu_khi",
+        "onStageClear": true,
         "baseChance": 1.0,
         "guaranteed": true,
         "exactChance": true,

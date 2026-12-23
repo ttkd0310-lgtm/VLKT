@@ -46,13 +46,14 @@ public partial class CoopNetworkManager
         DeathRules.MarkDead(s.Entity, s.Death);
         BroadcastChatAll("[Hệ thống]", $"{s.Entity.Name} đã trọng thương bởi {s.Death.KillerName}.");
         SendDeathState(s);
-        if (ActiveDungeon != null && !ActiveDungeon.IsCompleted && !ActiveDungeon.IsFailed)
+        // Chỉ Cửu Tầng Yêu Tháp thua khi cả đội trọng thương (vsz5): đồng hồ rút còn 30 giây rồi kết thúc.
+        if (ActiveDungeon is { IsCompleted: false, IsFailed: false, Def.FailsOnWipe: true })
         {
             var inDungeon = Sessions.Values.Where(p => p.ZoneId == ActiveDungeonZoneId).ToList();
             if (inDungeon.Count > 0 && DeathRules.AllDead(inDungeon.Select(p => p.Death)))
             {
-                ActiveDungeon.FailByWipe();
-                FailDungeon("Cả tổ đội đều trọng thương");
+                if (ActiveDungeon.CutTimeTo(TowerProgress.WipeSeconds))
+                    BroadcastChatAll("[Phụ Bản]", $"{ActiveDungeon.Def.Name}: tất cả người chơi đều trọng thương, khiêu chiến thất bại, phụ bản đóng sau {TowerProgress.WipeSeconds:0} giây!");
             }
         }
     }
@@ -143,8 +144,8 @@ public partial class CoopNetworkManager
         if (ActiveDungeon == null) return;
         string failName = ActiveDungeon.Def.Name;
         string failZone = ActiveDungeonZoneId;
-        int used = (int)(ActiveDungeon.Def.TimeLimitSeconds - ActiveDungeon.RemainingSeconds);
-        ClearDungeonMobs();
+        int used = (int)ActiveDungeon.ElapsedSeconds;
+        ClearDungeonRun();
         BroadcastChatAll("[Phụ Bản]", $"{failName}: {reason}. Tổ đội thất bại và trở về Biện Kinh.");
         BroadcastDungeonResult(failName, false, Math.Max(0, used), ActiveDungeon.CurrentStageIndex, 0, 0, reason);
         foreach (var ps in Sessions.Values.Where(p => p.ZoneId == failZone).ToList())

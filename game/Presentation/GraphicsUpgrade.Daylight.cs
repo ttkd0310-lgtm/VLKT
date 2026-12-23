@@ -4,9 +4,11 @@ using VLKT.World;
 
 namespace VLKT.Presentation;
 
-/// <summary>Giờ cục bộ cho cảnh ngoài trời. Không thay đổi giờ nhiệm vụ, lưu game hay máy chủ.</summary>
+/// <summary>Giờ cục bộ cho cảnh ngoài trời. Có <see cref="SharedHours"/> thì theo giờ chung của phòng.</summary>
 public partial class GraphicsUpgrade
 {
+    /// <summary>Tổng số giờ chung do host giữ (nội dung "Mở rộng"); null = máy này tự chạy.</summary>
+    public System.Func<double?> SharedHours = () => null;
     private Wc3Camera? _view;
     private WorldManager? _land;
     private CityLanterns? _lamps;
@@ -56,7 +58,7 @@ public partial class GraphicsUpgrade
         _climate.Update(_land.Terrain,focus,dt);
         float cold = _climate.Cold;
         float dry = _climate.Aridity;
-        float shower = Window(h, 19.65f, 20.05f, 21.65f, 22.25f)
+        float shower = SharedHours() is { } shared ? (float)WorldClock.Shower(shared) : Window(h, 19.65f, 20.05f, 21.65f, 22.25f)
             + 0.58f * Window(h, 12.7f, 13.15f, 13.65f, 14.1f);
         float automatic = Weather == WeatherMode.Clear ? mix : 0f;
         RainIntensity = automatic * shower * (1f - cold) * (1f - .59f*dry);
@@ -160,8 +162,8 @@ public partial class GraphicsUpgrade
         float budget = field.Multimesh.InstanceCount * (UI.UiSettings.AppliedQuality switch { GraphicsQuality.Low => .33f, GraphicsQuality.Medium => .62f, _ => 1f });
         float width = Mathf.Clamp(_view!.Distance*1.65f, 34f, 88f);
         field.Multimesh.VisibleInstanceCount = (int)(budget * (.24f + .76f * strength));
-        material!.SetShaderParameter("strength", strength);
-        material.SetShaderParameter("width_m", width);
-        material.SetShaderParameter("seconds", _elapsed);
+        material!.SetShaderParameter(Interned.Name("strength"), strength);
+        material.SetShaderParameter(Interned.Name("width_m"), width);
+        material.SetShaderParameter(Interned.Name("seconds"), _elapsed);
     }
 }

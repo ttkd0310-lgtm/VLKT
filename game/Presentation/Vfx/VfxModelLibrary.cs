@@ -4,7 +4,7 @@ using Godot;
 
 namespace VLKT.Presentation.Vfx;
 
-/// <summary>Nạp model VFX gốc của map (data/raw/vfx/*.glb) một lần rồi nhân bản; thiếu file thì trả null để dùng hiệu ứng thay thế.</summary>
+/// <summary>Nạp model VFX gốc của map (data/raw/vfx/*.glb) một lần rồi nhân bản; thiếu file thì trả null, không vẽ gì thay thế, và ghi tên vào nhật ký.</summary>
 public sealed class VfxModelLibrary
 {
     private readonly string _vfxDir;
@@ -12,6 +12,13 @@ public sealed class VfxModelLibrary
     public int LoadedCount { get; private set; }
     public int MissingCount { get; private set; }
     public HashSet<string> MissingNames { get; } = new();
+
+    /// <summary>Ghi một lần mỗi tên: model không có trong gói, hoặc chiêu chưa có hình.</summary>
+    public void ReportMissing(string name)
+    {
+        MissingCount++;
+        if (MissingNames.Add(name)) GD.PushWarning($"[VFX] thiếu hình: {name}");
+    }
 
     private readonly string _modelsDir;
 
@@ -56,7 +63,7 @@ public sealed class VfxModelLibrary
         }
         string file = FileFor(modelName);
         var fx = Mdx.MdxEffect.Create(file, holdSeconds);
-        if (fx != null) LoadedCount++; else { MissingCount++; MissingNames.Add(modelName); }
+        if (fx != null) LoadedCount++; else ReportMissing(modelName);
         return fx;
     }
 
@@ -102,7 +109,7 @@ public sealed class VfxModelLibrary
             string file = FileFor(modelName);
             tmpl = VfxSidecarLoader.LoadModelWithVfx(file, isVfxEffect: true, vfxTint: tint);
             _templates[key] = tmpl;
-            if (tmpl != null) LoadedCount++; else { MissingCount++; MissingNames.Add(modelName); }
+            if (tmpl != null) LoadedCount++; else ReportMissing(modelName);
         }
         return tmpl?.Duplicate() as Node3D;
     }

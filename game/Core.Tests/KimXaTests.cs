@@ -58,4 +58,19 @@ public class KimXaTests
         var saved=System.Text.Json.JsonSerializer.Serialize(state);
         Assert.Equal(state.KimXa,System.Text.Json.JsonSerializer.Deserialize<ProgressionState>(saved)!.KimXa);
     }
+
+    [Fact]
+    public void EveryPieceHasASlotAnItemAndItsOwnStats()
+    {
+        var parts=new KimXaPiece[] {new(3,1,2),new(3,1,0),new(3,1,0)};
+        var all=KimXaRule.Modifiers(parts,0).ToList();
+        var slots=new[] {EquipSlot.KimXaCloak,EquipSlot.KimXaBadge,EquipSlot.KimXaBoots};
+        for (int part=0;part<3;part++)
+        {
+            Assert.Equal(part,KimXaRule.PartOf(slots[part]));
+            Assert.Equal(all[part],Assert.Single(KimXaRule.PieceModifiers(parts,part)));
+            for (int tier=1;tier<=9;tier++) Assert.Equal(slots[part],Db.Items[KimXaRule.ItemId(part,tier)].Slot);
+        }
+        Assert.Equal(-1,KimXaRule.PartOf(EquipSlot.Ring1));
+    }
 }

@@ -15,6 +15,11 @@ namespace VLKT.Net;
 public partial class CoopNetworkManager
 {
     public const double LiveSelfInterval = 0.1, DirtyCheckInterval = 0.5;
+    /// <summary>Bản đủ dự phòng của nhân vật gửi cho máy khách (UiRoot), kể cả khi chữ ký không đổi.</summary>
+    public const double FullStateRefreshSeconds = 10;
+    /// <summary>Số lượt trạng thái sống giữa hai lần kèm trạng thái phụ bản (đồng hồ, số quái còn lại).</summary>
+    private const int DungeonEveryLiveTicks = 3;
+    private int _liveSelfTicks;
     private double _liveSelfAccum, _dirtyAccum, _hoangKimAccum, _chienTichAccum;
     private readonly Dictionary<long, double> _playSeconds = new();
     private List<ChienTichRow> _chienTich = new();
@@ -47,11 +52,17 @@ public partial class CoopNetworkManager
         if (_liveSelfAccum >= LiveSelfInterval)
         {
             _liveSelfAccum = 0;
+            string dungeonJson = ActiveDungeon != null && _liveSelfTicks++ % DungeonEveryLiveTicks == 0
+                ? JsonSerializer.Serialize(BuildDungeonDto(ActiveDungeon)) : "";
             foreach (var (peer, s) in Sessions)
                 if (peer != 1)
                 {
                     var live = LiveSelfSync.Build(s.Entity, (_hostBuffIcons ??= new BuffIcons(Content)).For);
-                    if (s.OpeningChest != null) { live.WorkLabel = s.ChestLabel; live.WorkTotal = s.ChestTotal; live.WorkRemaining = s.ChestSeconds; }
+                    live.Auto = BuildLiveAuto(s);
+                    if (WorkOf(s) is { } work) (live.WorkLabel, live.WorkTotal, live.WorkRemaining) = work;
+                    live.Event = RoadEventFor(s) is { } road ? new[] { road.X, road.Z } : null;
+                    live.Mark = MarkOf(s) is { } mark ? new[] { mark.X, mark.Z } : null;
+                    live.DungeonJson = dungeonJson;
                     RpcId(peer, MethodName.RpcLiveSelf, JsonSerializer.Serialize(live));
                 }
         }
@@ -59,7 +70,7 @@ public partial class CoopNetworkManager
         if (_hoangKimAccum >= 1.0 && WorldBossSchedule is { } sched)
         {
             _hoangKimAccum = 0;
-            Rpc(MethodName.RpcHoangKim, JsonSerializer.Serialize(sched.Remaining()));
+            Rpc(MethodName.RpcHoangKim, JsonSerializer.Serialize(ActivityTimersForClients(sched)));
         }
         if (_dirtyAccum >= DirtyCheckInterval)
         {
@@ -142,13 +153,30 @@ public partial class CoopNetworkManager
     /// <summary>Trạng thái sống mới nhất host gửi (client), null trên host.</summary>
     public LiveSelfDto? LastLiveSelf => _lastLiveSelf;
 
+    private static (string Label, double Total, double Remaining)? WorkOf(PlayerSession s)
+        => s.OpeningChest != null ? (s.ChestLabel, s.ChestTotal, s.ChestSeconds)
+            : s.Run is { } run ? ("Chạy tới cột sáng", run.Seconds, run.Remaining)
+            : s.Tribulation is { } trial ? ("Thiên kiếp", Tribulation.Seconds, Tribulation.Seconds - trial.Elapsed)
+            : s.Meditating != null ? ($"Tọa thiền · đã được {s.MeditateGain:N0} chân khí", SpiritVeinRules.TickSeconds, s.MeditateSeconds) : null;
+
+    private static (double X, double Z)? MarkOf(PlayerSession s) => s.Run is { } run ? (run.GoalX, run.GoalZ) : null;
+
+    /// <summary>Sự kiện dọc đường gần người chơi cục bộ.</summary>
+    public (double X, double Z)? LocalRoadEvent => IsHost
+        ? Sessions.GetValueOrDefault(1) is { } s ? RoadEventFor(s) : null
+        : _lastLiveSelf?.Event is { Length: 2 } e ? (e[0], e[1]) : null;
+
+    /// <summary>Nơi người chơi cục bộ cần tới trong việc đang làm.</summary>
+    public (double X, double Z)? LocalMark => IsHost
+        ? Sessions.GetValueOrDefault(1) is { } s ? MarkOf(s) : null
+        : _lastLiveSelf?.Mark is { Length: 2 } m ? (m[0], m[1]) : null;
+
     /// <summary>Việc có thanh tiến độ mà người chơi cục bộ đang làm (thu thập, mở rương); null nếu không làm gì.</summary>
     public (string Label, double Total, double Remaining)? LocalWork
     {
         get
         {
-            if (IsHost)
-                return Sessions.GetValueOrDefault(1) is { OpeningChest: not null } s ? (s.ChestLabel, s.ChestTotal, s.ChestSeconds) : null;
+            if (IsHost) return Sessions.GetValueOrDefault(1) is { } s ? WorkOf(s) : null;
             return _lastLiveSelf is { WorkLabel.Length: > 0 } l ? (l.WorkLabel, l.WorkTotal, l.WorkRemaining) : null;
         }
     }
@@ -161,6 +189,8 @@ public partial class CoopNetworkManager
         {
             _lastLiveSelf = JsonSerializer.Deserialize<LiveSelfDto>(json);
             if (_lastLiveSelf != null && _mirrorSession != null) LiveSelfSync.Apply(_mirrorSession.Entity, _lastLiveSelf);
+            if (_lastLiveSelf is { DungeonJson.Length: > 0 } withDungeon)
+                _mirrorDungeon = JsonSerializer.Deserialize<DungeonStateDto>(withDungeon.DungeonJson);
         }
         catch (Exception ex)
         {

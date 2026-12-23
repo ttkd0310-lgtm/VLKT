@@ -57,8 +57,8 @@ public abstract class GuPreset : NativePreset
 
     public sealed override void Tick(float t)
     {
-        foreach (var s in _solids) { s.Clear(); s.Material.SetShaderParameter("clock", t + Seed % 53); }
-        foreach (var b in _boards) { b.Clear(); b.Material.SetShaderParameter("clock", t + Seed % 53); }
+        foreach (var s in _solids) { s.Clear(); s.Material.SetShaderParameter(Interned.Name("clock"), t + Seed % 53); }
+        foreach (var b in _boards) { b.Clear(); b.Material.SetShaderParameter(Interned.Name("clock"), t + Seed % 53); }
         foreach (var k in _sparks) k.Clear();
         Draw(t);
         foreach (var s in _solids) s.Flush();
@@ -90,7 +90,7 @@ public abstract class GuPreset : NativePreset
     {
         var s = AddShaded(capacity, GuMeshes.Strand, GuShaders.Strand, name, 1);
         s.Material.SetShaderParameter("tint", tint);
-        s.Material.SetShaderParameter("pulse", pulse);
+        s.Material.SetShaderParameter(Interned.Name("pulse"), pulse);
         return Keep(s);
     }
 

@@ -8,7 +8,7 @@ Mã: `game/Core/KillExperience.cs` (luật), `game/Net/CoopKillExperience.cs` (c
 
 1. Bậc: CS0 là cấp (1–100). CS1+ là `100 + (CS − 1) × 30 + min(90, cấp) / 3`, phép ngược của `z85`. Dùng cấp và CS của thực thể lúc chạy.
 2. Gốc: `800 + 12 × bậc + 0,6 × bậc²`. Hai số hạng đầu là của map gốc.
-3. Nhân hệ số loại: quái ×1, Tinh Anh ×10, boss ×25; phụ bản Địa Ngục thêm ×1,5.
+3. Nhân hệ số loại: quái ×1, Tinh Anh ×10, boss ×25.
 4. Nhân hệ số CS người chơi của map gốc: 1 / 0,6 / 0,5 / 0,4 / 0,3 / 0,2 / 0,1 (CS6+).
 5. Trần khi dưới cấp 100: giá trị lớn hơn giữa quái ngang bậc người chơi và 50% kinh nghiệm lên cấp kế.
 6. Nhân `(1 + ExpBonusPct)`, tính sau trần. Quái Thái Hư cộng thêm `1.000 × hệ số CS`.

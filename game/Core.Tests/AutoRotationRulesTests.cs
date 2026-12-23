@@ -297,4 +297,44 @@ public class AutoRotationRulesTests
         cfg.SetSkillDisabled("sk_hit", true);
         Assert.Equal(CastGateResult.Disabled, AutoCastGate.Check(hit, MakeSnap(new[] { hit }, selected: mob), cfg, mob, true, out _, out _));
     }
+
+    [Fact]
+    public void Afk_WaitsForOwnChannel_InsteadOfBasicAttackingThroughIt()
+    {
+        var hit = MakeSingle("sk_hit", range: 6);
+        var mob = Mob("m1", 2, 0);
+        var cd = new Dictionary<string, double> { ["sk_hit"] = 2 };
+        var cfg = new AutoPlayConfig { Tier = AutoPlayTier.Afk };
+        var state = new AutoPlayState();
+
+        // Đang niệm: không ra lệnh đánh thường (lệnh đánh sẽ cắt ngang chiêu đang niệm).
+        var waiting = AutoPlayBrain.Decide(MakeSnap(new[] { hit }, selected: mob, enemies: new[] { mob }, cooldowns: cd, channeling: true), cfg, null, state);
+        Assert.Equal(AutoIntentKind.None, waiting.Kind);
+
+        // Niệm xong: đánh thường lại như cũ.
+        var after = AutoPlayBrain.Decide(MakeSnap(new[] { hit }, selected: mob, enemies: new[] { mob }, cooldowns: cd, now: 11.5), cfg, null, state);
+        Assert.Equal(AutoIntentKind.AttackTarget, after.Kind);
+
+        // Kênh kéo quá lâu (không có hạn): thôi chờ.
+        var s2 = new AutoPlayState();
+        AutoPlayBrain.Decide(MakeSnap(new[] { hit }, selected: mob, enemies: new[] { mob }, cooldowns: cd, channeling: true, now: 10), cfg, null, s2);
+        var stuck = AutoPlayBrain.Decide(MakeSnap(new[] { hit }, selected: mob, enemies: new[] { mob }, cooldowns: cd, channeling: true, now: 10 + AutoPlayBrain.MaxChannelWaitSeconds + 1), cfg, null, s2);
+        Assert.Equal(AutoIntentKind.AttackTarget, stuck.Kind);
+    }
+
+    [Fact]
+    public void ExclusiveBuffs_DoNotKnockEachOtherOff()
+    {
+        // Hương Cổ / Yêu Cổ: mỗi chiêu gỡ buff của chiêu kia.
+        var a = MakeFreeBuff("sk_a", "b_a", cd: 3, dur: 180);
+        var b = MakeFreeBuff("sk_b", "b_b", cd: 3, dur: 180);
+        a.Effects[0].RemoveTargetBuffIds.Add("b_b");
+        b.Effects[0].RemoveTargetBuffIds.Add("b_a");
+        var cfg = new AutoPlayConfig { Tier = AutoPlayTier.Combat };
+        var mob = Mob("m1", 2, 0);
+
+        var withA = new[] { new AutoBuffSnapshot("b_a", 170, false) };
+        var intent = AutoPlayBrain.Decide(MakeSnap(new[] { a, b }, selected: mob, buffs: withA), cfg, null, new AutoPlayState());
+        Assert.NotEqual("sk_b", intent.SkillId);
+    }
 }

@@ -73,9 +73,10 @@ public class HiepKhachHanhTests
         Assert.Equal(19, HiepKhachHanhRules.TaskForKill("n0FD"));
         Assert.Equal(28, HiepKhachHanhRules.TaskForKill("n0FB"));
         Assert.Equal(29, HiepKhachHanhRules.TaskForKill("n0BS"));
-        Assert.Equal(1, HiepKhachHanhRules.TaskForStage("tang_kiem", 6));
+        Assert.Equal(1, HiepKhachHanhRules.TaskForStage("tang_kiem", 7));
         Assert.Equal(39, HiepKhachHanhRules.TaskForStage("thai_hu", 10));
-        Assert.Null(HiepKhachHanhRules.TaskForStage("tang_kiem", 5));
+        Assert.Equal(7, HiepKhachHanhRules.TaskForStage("nhat_pham_duong", 5));
+        Assert.Null(HiepKhachHanhRules.TaskForStage("tang_kiem", 6));
         var st = new HiepKhachHanhState();
         Assert.True(HiepKhachHanhRules.YeuThapCounts(st, 1));
         Assert.False(HiepKhachHanhRules.YeuThapCounts(st, 2));

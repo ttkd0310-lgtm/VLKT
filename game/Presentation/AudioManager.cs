@@ -7,17 +7,6 @@ using VLKT.Core;
 
 namespace VLKT.Presentation;
 
-public sealed class AudioSettingsData
-{
-    public float MasterVolume { get; set; } = 0.85f;
-    public float MusicVolume { get; set; } = 0.45f;
-    public float SfxVolume { get; set; } = 0.85f;
-    public float UiVolume { get; set; } = 0.85f;
-    // Mặc định tắt tiếng để test không bị ồn; bật lại bằng Ctrl+S (được lưu vào file cấu hình).
-    public bool Muted { get; set; } = true;
-    public bool MusicMuted { get; set; }
-}
-
 /// <summary>
 /// Hệ thống âm thanh đầy đủ bám sát VLKT gốc (VLKT v2.396.w3x + VLKT23_Data_Pack + WC3 CASC):
 /// - Nhạc nền BGM (VLKTMusic.mp3) phát lặp vô hạn giống PlayMusic("VLKT_Data\\VLKTMusic.mp3")
@@ -80,6 +69,8 @@ public partial class AudioManager : Node
     private bool _bgmStarted;
 
     public AudioSettingsData Settings { get; private set; } = new();
+    /// <summary>Báo trạng thái tắt tiếng vừa đổi, để bảng Cài đặt khớp với phím tắt Ctrl+S.</summary>
+    public event Action<bool>? MutedChanged;
     public int CachedStreamCount => _cache.Count;
 
     public override void _Ready()
@@ -135,7 +126,7 @@ public partial class AudioManager : Node
             }
             else if (key.Keycode == Key.S)
             {
-                SetMuted(!Settings.Muted);
+                SetMuted(!IsMuted);
                 GetViewport().SetInputAsHandled();
             }
         }
@@ -404,11 +395,23 @@ public partial class AudioManager : Node
         SaveSettings();
     }
 
+    /// <summary>
+    /// Chạy từ mã nguồn (Godot editor, run-vlkt.bat, các lệnh thử) thì vào game im lặng. Bản đóng gói luôn theo cài đặt của người chơi.
+    /// Bật lại bằng Ctrl+S hoặc ô "Tắt tiếng", chỉ cho lần chạy đó và không ghi vào file cài đặt.
+    /// </summary>
+    private static readonly bool FromSource = OS.HasFeature("editor");
+    private bool _sourceMuted = FromSource;
+
+    /// <summary>Tiếng đang tắt hay không, gồm cả lúc tự tắt khi chạy thử từ mã nguồn.</summary>
+    public bool IsMuted => FromSource ? _sourceMuted : Settings.Muted;
+
     public void SetMuted(bool muted)
     {
-        Settings.Muted = muted;
+        if (FromSource) _sourceMuted = muted;
+        else Settings.Muted = muted;
         ApplyBusVolumes();
-        SaveSettings();
+        if (!FromSource) SaveSettings();
+        MutedChanged?.Invoke(muted);
     }
 
     public void ToggleMusicMute()
@@ -488,10 +491,10 @@ public partial class AudioManager : Node
 
     private void ApplyBusVolumes()
     {
-        ApplyBus(BusMaster, Settings.MasterVolume, Settings.Muted);
-        ApplyBus(BusMusic, Settings.MusicVolume, Settings.Muted || Settings.MusicMuted);
-        ApplyBus(BusSfx, Settings.SfxVolume, Settings.Muted);
-        ApplyBus(BusUi, Settings.UiVolume, Settings.Muted);
+        ApplyBus(BusMaster, Settings.MasterVolume, IsMuted);
+        ApplyBus(BusMusic, Settings.MusicVolume, IsMuted || Settings.MusicMuted);
+        ApplyBus(BusSfx, Settings.SfxVolume, IsMuted);
+        ApplyBus(BusUi, Settings.UiVolume, IsMuted);
     }
 
     private static void ApplyBus(string busName, float linear, bool muted)
@@ -515,8 +518,7 @@ public partial class AudioManager : Node
             string path = ProjectSettings.GlobalizePath(SettingsUserPath);
             if (File.Exists(path))
             {
-                var loaded = JsonSerializer.Deserialize<AudioSettingsData>(File.ReadAllText(path));
-                if (loaded != null) Settings = loaded;
+                Settings = AudioSettingsData.Parse(File.ReadAllText(path));
             }
         }
         catch { /* dùng mặc định */ }
@@ -527,7 +529,7 @@ public partial class AudioManager : Node
         try
         {
             string path = ProjectSettings.GlobalizePath(SettingsUserPath);
-            File.WriteAllText(path, JsonSerializer.Serialize(Settings, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(path, Settings.ToJson());
         }
         catch { /* bỏ qua trong headless/readonly */ }
     }

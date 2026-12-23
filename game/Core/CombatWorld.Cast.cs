@@ -406,6 +406,21 @@ public sealed partial class CombatWorld
         }
     }
 
+    /// <summary>Nơi đáp khi người chơi dùng Khinh Công ở điểm đạp, nhắm về (x, z); null = nhảy như thường.</summary>
+    public Func<CombatEntity, double, double, (double X, double Z)?>? LeapLanding;
+
+    private void LeapAcross(CombatEntity caster, double x, double z, SkillCastResult res)
+    {
+        double dx = x - res.OriginX, dz = z - res.OriginZ, meters = double.Hypot(dx, dz);
+        double seconds = Math.Max(.06, meters / ExplorationRules.LeapSpeed);
+        res.Dashed = true; res.DashEndX = x; res.DashEndZ = z;
+        res.DashSeconds = seconds;
+        res.DashJumpHeight = ExplorationRules.LeapPeak(meters);
+        caster.FaceTowards(x, z);
+        caster.EvadeTimer = Math.Max(caster.EvadeTimer, seconds);
+        Fly(caster, x, z, seconds);
+    }
+
     private void DashAndStrike(CombatEntity caster, SkillDefinition skill, SkillEffectDef eff, int idx, int lv,
         CombatEntity? target, SkillCastResult res, List<PendingStrike> immediate)
     {
@@ -421,6 +436,14 @@ public sealed partial class CombatWorld
             return;
         }
         double step = Math.Min(eff.DashDistance, Math.Max(0, double.Hypot(res.TargetX - res.OriginX, res.TargetZ - res.OriginZ)));
+        bool khinhCong = caster.IsPlayer && eff.DashJumpHeight > 0 && !eff.DashDamages;
+        // Không nhắm đâu cả (đích ngay chân) thì lấy hướng mặt.
+        double aim = step < 1e-6 ? 1 : 0;
+        if (khinhCong && LeapLanding?.Invoke(caster, res.TargetX + res.DirX * aim, res.TargetZ + res.DirZ * aim) is { } landing)
+        {
+            LeapAcross(caster, landing.X, landing.Z, res);
+            return;
+        }
         if (eff.DashStep > 0) step = Math.Max(1, Math.Floor(step / eff.DashStep)) * eff.DashStep;
         else if (step < 1e-6) step = eff.DashDistance; // không có điểm đích: lướt theo hướng mặt
         double ex = res.OriginX + res.DirX * step, ez = res.OriginZ + res.DirZ * step;
@@ -436,7 +459,7 @@ public sealed partial class CombatWorld
         res.DashSeconds = dashDur;
         res.DashJumpHeight = eff.DashJumpHeight;
         // Né (không có trong map gốc): cú nhảy Khinh Công của người chơi (nhảy vồng, không gây sát thương) bất tử suốt thời gian bay.
-        if (caster.IsPlayer && eff.DashJumpHeight > 0 && !eff.DashDamages) caster.EvadeTimer = Math.Max(caster.EvadeTimer, dashDur);
+        if (khinhCong) caster.EvadeTimer = Math.Max(caster.EvadeTimer, dashDur);
         double dmgMult = 1.0;
         if (!eff.ProcPerWave) foreach (var proc in RollProcs(caster, eff, lv))
         {

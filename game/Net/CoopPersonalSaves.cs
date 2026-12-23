@@ -19,6 +19,7 @@ public partial class CoopNetworkManager
 
     public override void _Process(double delta)
     {
+        TickClientClock(delta);
         if (!_writeFailed || Time.GetTicksMsec() < _nextRetry) return;
         _nextRetry = Time.GetTicksMsec() + 5000;
         _writeFailed = false;

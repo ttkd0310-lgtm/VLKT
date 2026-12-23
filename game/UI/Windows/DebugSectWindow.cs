@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Godot;
 using VLKT.Core;
@@ -133,8 +134,7 @@ public partial class DebugSectWindow : GameWindow
             row.AddThemeConstantOverride("separation", 6);
             var info = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             info.AddChild(ScreenKit.Text($"{d.Name}  [{d.Id}]", VlktTheme.FontBody, UiColors.Accent, false));
-            int normalStages = d.Stages.Count(st => !st.HellOnly);
-            info.AddChild(ScreenKit.Text($"Gốc: {UiTextFormatter.LevelReq(d.ReqLevel, d.ReqChuyenSinh)} · Địa Ngục: CS {d.HellReqChuyenSinh} · {normalStages}/{d.Stages.Count} ải", VlktTheme.FontSmall, UiColors.TextDim, false));
+            info.AddChild(ScreenKit.Text($"Gốc: {UiTextFormatter.LevelReq(d.ReqLevel, d.ReqChuyenSinh)} · {d.Stages.Count} ải", VlktTheme.FontSmall, UiColors.TextDim, false));
             row.AddChild(info);
 
             var stagePick = new OptionButton
@@ -147,40 +147,18 @@ public partial class DebugSectWindow : GameWindow
             {
                 var st = d.Stages[i];
                 string bossPart = string.IsNullOrWhiteSpace(st.BossName) ? "" : $" — {st.BossName}";
-                string hellTag = st.HellOnly ? " [Địa Ngục]" : "";
-                stagePick.AddItem($"{i + 1}. {st.Name}{bossPart}{hellTag}", i);
+                string csTag = st.MinChuyenSinh > 0 ? $" [CS{st.MinChuyenSinh}+]" : "";
+                stagePick.AddItem($"{i + 1}. {st.Name}{bossPart}{csTag}", i);
             }
 
             string did = d.Id;
-            var dungeonDef = d;
-            int ResolveStageIdxFor(string diffMode, out string resolvedDiff)
+            var enter = new Button { Text = "Vào", FocusMode = Control.FocusModeEnum.None };
+            enter.Pressed += () =>
             {
-                int sel = stagePick.Selected >= 0 && stagePick.Selected < dungeonDef.Stages.Count ? stagePick.Selected : 0;
-                var picked = dungeonDef.Stages[sel];
-                resolvedDiff = picked.HellOnly ? "hell" : diffMode;
-                if (resolvedDiff == "hell") return sel;
-                int normalIdx = 0;
-                for (int i = 0; i < sel; i++)
-                    if (!dungeonDef.Stages[i].HellOnly) normalIdx++;
-                return normalIdx;
-            }
-
-            var btnN = new Button { Text = "Thường", FocusMode = Control.FocusModeEnum.None };
-            btnN.Pressed += () =>
-            {
-                int idx = ResolveStageIdxFor("normal", out var diffMode);
-                _main.Net.DoUiAction("dungeon", did, diffMode, idx);
+                _main.Net.DoUiAction("dungeon", did, "", Math.Max(0, stagePick.Selected));
                 Manager?.Close(WindowId);
             };
-            var btnH = new Button { Text = "Địa Ngục", FocusMode = Control.FocusModeEnum.None };
-            btnH.Pressed += () =>
-            {
-                int idx = ResolveStageIdxFor("hell", out var diffMode);
-                _main.Net.DoUiAction("dungeon", did, diffMode, idx);
-                Manager?.Close(WindowId);
-            };
-            row.AddChild(btnN);
-            row.AddChild(btnH);
+            row.AddChild(enter);
             cv.AddChild(row);
 
             if (d.Stages.Count > 1)

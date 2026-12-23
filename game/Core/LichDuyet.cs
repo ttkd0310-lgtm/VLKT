@@ -34,7 +34,7 @@ public static class LichDuyetRules
             new("Nhiệm vụ hoàng kim", $"Mỗi chuỗi hoàn thành +50 điểm (đã xong {StoryQuestRules.HoangKimDone(p)})", Pts(StoryQuestRules.HoangKimDone(p), 50, 400), 400, "quests"),
             new("Phụ bản", $"Mỗi lượt vượt phụ bản +2 điểm (đã vượt {p.DungeonClears})", Pts(p.DungeonClears, 2, 400), 400, "map"),
             new("Hoạt bát tích lũy", $"Mỗi 100 hoạt bát +1 điểm (tích lũy {UiTextFormatter.Number(hoatBat)})", Pts(hoatBat / 100, 1, 400), 400, "hoatbat"),
-            new("Nhiệm vụ sư môn", $"Mỗi nhiệm vụ +1 điểm (đã làm {p.Repeatable.SuMonPoints})", Pts(p.Repeatable.SuMonPoints, 1, 300), 300, "quests"),
+            new("Nhiệm vụ sư môn", $"Mỗi nhiệm vụ +{SuMonRules.EarnRate} điểm (tích lũy {p.Repeatable.SuMonPoints})", Pts(p.Repeatable.SuMonPoints, 1, 300), 300, "quests"),
             new("Mốc Dã Tẩu", $"Mỗi mốc đã nhận thưởng +25 điểm (đã nhận {p.Repeatable.DaTauMilestone})", Pts(p.Repeatable.DaTauMilestone, 25, 300), 300, "quests"),
         };
     }

@@ -103,6 +103,7 @@ public static class AutoRotationRules
             double remaining = forPet ? self.PetBuffRemaining(buffId) : self.BuffRemaining(buffId);
             double refreshThreshold = Math.Max(0, sk.CastTime) + 1.0;
             if (remaining >= refreshThreshold) continue;
+            if (!forPet && RemovesActiveSelfBuff(buffEff, self, buffId)) continue;
 
             if (AutoCastGate.Check(sk, snap, config, null, checkRange: false, out var wk, out var wm) == CastGateResult.Ready)
             {
@@ -127,6 +128,7 @@ public static class AutoRotationRules
                 bool forPet = !string.IsNullOrEmpty(buffEff?.ApplyToPet);
                 bool hasBuff = !string.IsNullOrEmpty(buffId) && (forPet ? self.PetHasBuff(buffId) : self.HasBuff(buffId));
                 if (hasBuff) continue;
+                if (!forPet && RemovesActiveSelfBuff(buffEff, self, buffId)) continue;
 
                 if (AutoCastGate.Check(sk, snap, config, target, checkRange: false, out var wk, out var wm) == CastGateResult.Ready)
                     return AutoIntent.CastSkill(sk.Id, self.Id, self.X, self.Z, $"Buff trong trận {sk.Name}");
@@ -135,6 +137,18 @@ public static class AutoRotationRules
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Buff loại trừ nhau (vd. Hương Cổ gỡ Yêu Cổ và ngược lại): đang có buff kia thì không tung,
+    /// nếu không Auto bật qua bật lại hai buff mãi, mỗi lần tốn nội lực và cổ.
+    /// </summary>
+    private static bool RemovesActiveSelfBuff(SkillEffectDef? eff, AutoSelfState self, string ownBuffId)
+    {
+        if (eff?.RemoveTargetBuffIds is not { Count: > 0 } removes) return false;
+        foreach (var id in removes)
+            if (id != ownBuffId && self.HasBuff(id)) return true;
+        return false;
     }
 
     public static AutoIntent? DecideReserveSkills(

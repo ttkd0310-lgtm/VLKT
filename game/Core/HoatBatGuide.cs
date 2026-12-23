@@ -14,7 +14,7 @@ public static class HoatBatGuide
     /// <summary>Tổng điểm khi vượt hết các ải của một phụ bản ở cấp chuyển sinh này.</summary>
     public static int DungeonTotal(DungeonDefinition def, int chuyenSinh)
     {
-        var run = new DungeonInstance(def, DungeonDifficulty.Normal, Math.Max(chuyenSinh, def.ReqChuyenSinh));
+        var run = new DungeonInstance(def, Math.Max(chuyenSinh, def.ReqChuyenSinh));
         int total = 0;
         for (int i = run.ActiveStages.Count; i > 0; i--)
         {

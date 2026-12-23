@@ -10,7 +10,8 @@ saves/
 !data/
 data/*
 !data/raw/
-!data/raw/**
+data/raw/*
+!data/raw/icons/
 data/raw/icons/*
 !data/raw/icons/currency/
 !data/raw/icons/currency/*.png

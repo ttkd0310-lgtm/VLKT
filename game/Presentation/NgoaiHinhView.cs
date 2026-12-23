@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Godot;
 using VLKT.Core;
 
@@ -47,6 +48,23 @@ public sealed class NgoaiHinhView
             if (_mount != null) AddPart(_mount, _mount, part, PartKind.Effect);
             else AddPart(_modelRoot, _hero, part, PartKind.Effect);
         PlaceHero();
+    }
+
+    /// <summary>
+    /// True khi mọi món có hình khối của bộ này (vũ khí, ngoại trang, thú cưỡi) mặc vào được ngay; món còn thiếu thì luồng nền đang nạp.
+    /// Hiệu ứng nhẹ hơn và có bộ nạp riêng nên không tính.
+    /// </summary>
+    public bool Ready(NgoaiHinhLook look)
+    {
+        var catalog = NgoaiHinhCatalog.Get(_rawDir);
+        var models = HeroWeaponMounter.WeaponParts(_heroGlb, _rawDir, look.Weapon)
+            .Concat(look.Outfits.SelectMany(id => catalog.OutfitFor(_b2, id)))
+            .Select(part => part.Model).ToList();
+        if (catalog.Mounts.TryGetValue(look.Mount, out var mount)) models.Add(mount.Model);
+        bool ready = true;
+        foreach (string model in models)
+            ready &= VfxSidecarLoader.TemplateReady(Path.Combine(_rawDir, "models", model), mdxEmitters: true);
+        return ready;
     }
 
     /// <summary>Gọi mỗi khung: thú chạy hay đứng theo người; người trọng thương thì thú biến mất.</summary>

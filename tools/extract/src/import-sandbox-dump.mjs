@@ -6,6 +6,8 @@ import {buildRings} from './shop-rings.mjs';
 import {bindShopResources} from './shop-resources.mjs';
 import {applyActivityCycleTexts} from './activity-cycle-texts.mjs';
 import {removeVipTexts} from './remove-vip-texts.mjs';
+import {applySuMonExchange,applyYeuQuyetCosts} from './yeu-quyet-costs.mjs';
+import {mobElement} from './mob-elements.mjs';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -28,7 +30,7 @@ function index(rows,key){
   return result;
 }
 // Breakable props: chests, gates, altars, towers, devices. They are not creatures and grant no experience.
-const OBJECT_UNITS=new Set(['n05Z','n060','n066','n06R','n07A','n07B','n07C','n07D','n07E','n07F','n07G','n07J','n07K','n090','n096','n0C3','n0DK']);
+const OBJECT_UNITS=new Set(['n05Z','n060','n066','n06R','n07A','n07B','n07C','n07D','n07E','n07F','n07G','n07J','n07K','n090','n096','n0C3','n0DK','n0DL']);
 function build(){
   const validation=JSON.parse(execFileSync(process.execPath,['tools/script-analysis/validate-rpg-dumps.mjs'],{encoding:'utf8'}));
   assert.deepEqual(validation.fail,[]);
@@ -40,13 +42,21 @@ function build(){
   const units=index(raw('mob-catalog-decoded').units,'unitId');
   const drops=index(game('drops'),'id');
   assert.equal(units.size,358);
+  // Cổ Đỉnh (Nhất Phẩm Đường) không có trong bản dump runtime; cùng model với Lư Hương Tàng Kiếm.
+  units.set('n0DL',{...units.get('n05Z'),unitId:'n0DL',name:'Cổ Đỉnh',dropTableId:'drop_npd_mob'});
   for(const id of OBJECT_UNITS)assert(units.has(id),id);
   const types=read('data/raw/unit-types.json');
   for(const u of units.values()){
     const abilities=types[u.unitId]?.abilities??[];
     u.noKillReward=abilities.includes('ED4N');
     u.thaiHuExperience=abilities.includes('Puf5');
+    Object.assign(u,mobElement(u.unitId,abilities));
     u.isObject=OBJECT_UNITS.has(u.unitId);
+    // Dump ghi giáp 20, cấp 60 cho mọi vật thể; số thật nằm ở UnitBalance.
+    if(u.isObject){
+      const {hp,armor,level}=types[u.unitId];
+      Object.assign(u,{maxHp:hp,ngoaiPhong:armor,noiPhong:armor,rawLevel:level,level});
+    }
     // A creature without a map level would silently become level 1.
     assert(u.isObject || u.isStaticDummy || Number.isInteger(u.rawLevel),`No level: ${u.unitId}`);
     assert(/^[a-zA-Z0-9]{4}$/.test(u.unitId) && u.name && u.maxHp>0,u.unitId);
@@ -466,6 +476,8 @@ function build(){
   assert.equal(recovery.filter(Boolean).length,19);
   applyActivityCycleTexts(npc);
   removeVipTexts(npc);
+  applyYeuQuyetCosts(npc);
+  applySuMonExchange(npc);
   const packageText=JSON.stringify({version:8,recovery,materialNames,craftedGear,gearPools:crafting.pools,legacyGear,tierGear,assassinWeapons,thaiHu,rings,potions,stealItems,additions,units:Object.fromEntries(units),npc,links,quests,
     grants:rewards.grants.map(({source,...grant})=>grant),worldItems:rewards.worldItemCreationSource.sites.map(({source,...site})=>site)})+'\n';
 

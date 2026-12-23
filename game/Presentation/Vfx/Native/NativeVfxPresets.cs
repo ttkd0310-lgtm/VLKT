@@ -9,7 +9,7 @@ namespace VLKT.Presentation.Vfx.Native;
 /// Danh mục hiệu ứng dựng sẵn cho kiểu thay thế <c>"kind": "preset"</c> trong vfx-custom/overrides.json.
 /// Tên preset là chung (không gắn với kỹ năng nào); overrides.json quyết định model gốc nào dùng preset nào.
 /// </summary>
-public static class NativeVfxPresets
+public static partial class NativeVfxPresets
 {
     private const float FormationRadius = 7.8125f;
 
@@ -105,6 +105,16 @@ public static class NativeVfxPresets
         "jade_wound" => new QiBindPreset(new(QiLook.Jade, 0.48f, 0.10f, 3, 0.12f, 0.5f, QiMote.Drop, 6, Pulse: 1f)),
         "raven_cloak" => new QiBindPreset(new(QiLook.Raven, 0.62f, 0.16f, 5, 0.30f, 1.3f, QiMote.Feather, 10, Flare: true)),
         "water_film" => new WaterFilmPreset(),
+        // Hào khí, tàn ảnh, gió hoa và bút pháp của các phái chưa làm trọn bộ.
+        "hero_spirit" => new HeroSpiritPreset(),
+        "phantom_spirit" => new PhantomSpiritPreset(),
+        "blossom_wind" => new BlossomWindPreset(9.375f),
+        "ink_vanish" => new InkVanishPreset(),
+        "ink_shadow" => new InkShadowPreset(),
+        "ink_cleave" => new InkCleavePreset(3.125f),
+        "ink_hit" => new BrushHitPreset(gilded: false),
+        "golden_palm" => HeroHitPreset.Palm(),
+        "dragon_claw" => HeroHitPreset.DragonClaw(),
         _ => CreateGu(name),
     };
 
@@ -151,8 +161,17 @@ public static class NativeVfxPresets
         "centipede_guard" => new CentipedeGuardPreset(),
         "cocoon_shell" => new CocoonShellPreset(),
         "jade_gu" => new JadeGuPreset(),
-        _ => null,
+        _ => CreateCorpse(name),
     };
+
+    /// <summary>Bọc một preset dựng sẵn thành hiệu ứng giữ tới khi Destroy hoặc Cancel.</summary>
+    public static MdxEffect Wrap(NativePreset preset, string name)
+    {
+        preset.Hold = -1;
+        var fx = MdxEffect.Custom(preset.Root, -1, preset.Life, preset.Tick, preset);
+        fx.Name = name;
+        return fx;
+    }
 
     /// <summary>
     /// Bọc preset thành MdxEffect để mọi chỗ gọi dùng như model gốc: hold âm = giữ tới khi Destroy() (gồng, đạn, buff),

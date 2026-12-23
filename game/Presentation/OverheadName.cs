@@ -27,6 +27,9 @@ public partial class OverheadName : Node3D
     /// <summary>Đang được chọn hoặc rê chuột: vẽ đè lên tên khác khi chồng nhau.</summary>
     public bool Highlighted { get; set; }
 
+    /// <summary>Hệ ngũ hành vẽ thành icon trước tên; null = không có icon (Vô hệ, người chơi, đồng hành, NPC).</summary>
+    public VLKT.Core.ElementType? Element { get; set; }
+
     public int FontSize => IsBoss ? BossFontSize : IsElite ? EliteFontSize : NormalFontSize;
 
     public static OverheadName Create(string text, Color color, bool isBoss, Vector3 position, bool isElite = false)

@@ -30,6 +30,11 @@ public partial class CoopNetworkManager
     {
         _portalPendingGoal.Remove(s.PeerId);
         if (Pathing == null || _mapPortals.All.Count == 0) return;
+        if (FerryRide.Dock(WorldLayout.Active, (s.Entity.X, s.Entity.Z), (goalX, goalZ)) != null)
+        {
+            _portalPendingGoal[s.PeerId] = (goalX, goalZ);   // đang đi ra bến, sang bờ bên kia thì đi tiếp
+            return;
+        }
         var (gx, gz) = Pathing.SnapToWalkable(goalX, goalZ, 24);
         if (s.MoveWaypoints.Count > 0)
         {
@@ -71,10 +76,50 @@ public partial class CoopNetworkManager
         var portal = _mapPortals.FindEntered(s.Entity.X, s.Entity.Z, inside);
         if (portal != null)
         {
-            MoveSessionTo(s, s.ZoneId, portal.DstX, portal.DstZ, "");
-            if (_portalPendingGoal.Remove(s.PeerId, out var goal))
-                IssueMoveOrder(s, goal.x, goal.z, forceRecompute: true);
+            if (FerryRide.Board(WorldLayout.Active, portal) is { } ride) BoardFerry(s, ride);
+            else ArriveThroughPortal(s, portal);
         }
         _insidePortal[s.PeerId] = _mapPortals.FindAt(s.Entity.X, s.Entity.Z)?.Id ?? "";
+    }
+
+    private void ArriveThroughPortal(PlayerSession s, MapPortal portal)
+    {
+        MoveSessionTo(s, s.ZoneId, portal.DstX, portal.DstZ, "");
+        if (_portalPendingGoal.Remove(s.PeerId, out var goal))
+            IssueMoveOrder(s, goal.x, goal.z, forceRecompute: true);
+    }
+
+    private void BoardFerry(PlayerSession s, FerryRide ride)
+    {
+        s.Ferry = ride;
+        s.HasMoveOrder = false;
+        s.MoveWaypoints.Clear();
+        s.PendingMove = null;
+        s.AutoAttackTargetMobId = "";
+        s.AttackMoveDest = null;
+        SendSystemMsgToPeer(s.PeerId, "Lên thuyền. Đang qua hồ, xin ngồi yên.");
+    }
+
+    /// <summary>Đang ngồi thuyền thì vị trí do thuyền quyết định, mọi lệnh khác phải chờ tới bến.</summary>
+    private bool TickFerry(PlayerSession s, double delta)
+    {
+        if (s.Ferry is not { } ride) return false;
+        ride.Advance(delta);
+        s.Entity.FaceTowards(ride.X, ride.Z);
+        s.Entity.X = ride.X;
+        s.Entity.Z = ride.Z;
+        if (s.Companion is { } friend)
+        {
+            // Đồng hành ngồi phía sau, trong khoang
+            (friend.X, friend.Z) = ride.Behind(1.6);
+            friend.FaceTowards(ride.X, ride.Z);
+            friend.AnimState = FerryRide.AnimState;
+            s.CompanionWaypoints.Clear();
+        }
+        if (!ride.Done) return true;
+        s.Ferry = null;
+        ArriveThroughPortal(s, ride.Portal);
+        _insidePortal[s.PeerId] = _mapPortals.FindAt(s.Entity.X, s.Entity.Z)?.Id ?? "";
+        return true;
     }
 }

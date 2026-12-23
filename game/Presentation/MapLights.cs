@@ -65,7 +65,7 @@ internal sealed class MapLights
             }
             _nearest.Sort();
         }
-        _halo.SetShaderParameter("lit",level*2.3f);
+        _halo.SetShaderParameter(Interned.Name("lit"),level*2.3f);
         int budget = UI.UiSettings.AppliedQuality == Core.GraphicsQuality.Low ? 4 : _pool.Length;
         int count = Mathf.Min(budget,_nearest.Count);
         for (int i=count; i<_used; i++) _pool[i].Visible = false;

@@ -37,6 +37,7 @@ public partial class UiCapture : Node
         string root = ProjectSettings.GlobalizePath("res://").Replace('\\', '/');
         _outDir = args.Contains("autoplay") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "auto-combo"))
             : args.Contains("room-smoke") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "room-discovery"))
+            : args.Contains("wiki") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "wiki"))
             : args.Contains("hoatbat") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "hoatbat"))
             : args.Contains("lichduyet") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "lichduyet"))
             : args.Contains("ngoaihinh") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "ngoaihinh"))
@@ -56,6 +57,8 @@ public partial class UiCapture : Node
             ? Path.GetFullPath(Path.Combine(root, "..", "plans", "261218-1706-thieu-lam-atmosphere", "captures"))
             : mode == "terrain"
             ? Path.GetFullPath(Path.Combine(root, "..", "plans", "261218-2013-semi-realistic-terrain", "captures"))
+            : mode == "seamless"
+            ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "the-gioi-lien-mach"))
             : mode == "weapons"
             ? Path.GetFullPath(Path.Combine(root, "..", "plans", "261218-2128-hero-weapons", "captures"))
             : mode == "hpbars"
@@ -69,6 +72,8 @@ public partial class UiCapture : Node
             : Path.GetFullPath(Path.Combine(root, "..", "plans", "261217-1550-ui-ux-overhaul", mode));
         Directory.CreateDirectory(_outDir);
         GD.Print($"[UI_CAPTURE] mode={mode} window={size.X}x{size.Y} out={_outDir}");
+        // Ảnh chụp cần đủ cảnh ngay; riêng chuyến đi bộ qua vùng liền mạch thử đúng cách nạp dần của người chơi.
+        _main.World.StreamImmediately = mode != "seamless";
         BuildSteps();
         _ = RunAsync();
     }
@@ -147,6 +152,11 @@ public partial class UiCapture : Node
             }, 1.0));
             return;
         }
+        if (OS.GetCmdlineUserArgs().Contains("wiki"))
+        {
+            BuildWikiSteps();
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Contains("hoatbat"))
         {
             BuildHoatBatSteps();
@@ -222,7 +232,7 @@ public partial class UiCapture : Node
             {
                 _steps.Add(("", () => {
                     var net = _main.Net;
-                    GD.Print("[LootTest] " + net.ActionStartDungeon(1, "sat_thu_duong", Core.DungeonDifficulty.Normal, startStageIndex: 17));
+                    GD.Print("[LootTest] " + net.ActionStartDungeon(1, "sat_thu_duong", startStageIndex: 17));
                     net.HandleLocalChat(1, "/dgclear");
                     if (!net.Mobs.Values.Any(m => m.entity.UnitTypeId == "n090" && m.entity.IsAlive))
                     {
@@ -243,7 +253,7 @@ public partial class UiCapture : Node
             }
             _steps.Add(("", () => {
                 _main.Hud.NewHud?.HideTutorial();
-                GD.Print("[LootTest] " + _main.Net.ActionStartDungeon(1, "tang_kiem", Core.DungeonDifficulty.Normal, startStageIndex: 6));
+                GD.Print("[LootTest] " + _main.Net.ActionStartDungeon(1, "tang_kiem", startStageIndex: 6));
             }, 1.5));
             _steps.Add(("result", () => {
                 _main.Net.HandleLocalChat(1, "/dgclear");
@@ -486,6 +496,11 @@ public partial class UiCapture : Node
         if (_mode == "lighting")
         {
             LightingMaterialsCaptureSteps.Append(_steps, _main);
+            return;
+        }
+        if (_mode == "seamless")
+        {
+            SeamlessWorldCaptureSteps.Append(_steps, _main);
             return;
         }
         if (_mode == "terrain")

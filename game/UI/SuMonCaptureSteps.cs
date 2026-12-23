@@ -88,7 +88,7 @@ public partial class UiCapture
         _steps.Add(("next-offers", () =>
         {
             var r = _main.Net.DoUiAction("shop_slot", "123");
-            Check($"turn in points={St().SuMonPoints} offers={St().SuMonOffers.Count}", r.Ok && St().SuMonPoints == 46 && St().SuMonOffers.Count == 3);
+            Check($"turn in points={St().SuMonPoints} offers={St().SuMonOffers.Count}", r.Ok && St().SuMonPoints == 45 + SuMonRules.EarnRate && St().SuMonOffers.Count == 3);
             OpenPanel();
         }, 1.0));
     }

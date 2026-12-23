@@ -136,25 +136,7 @@ public static class Pathfinder
         cells.Add((sx, sy));
         cells.Reverse();
 
-        // String pulling: drop intermediate waypoints only when the straightened segment keeps the whole
-        // actor body off the walls (cell line-of-sight alone lets the body clip wall corners).
-        var smoothed = new List<(int x, int y)>();
-        int anchor = 0;
-        while (anchor < cells.Count - 1)
-        {
-            int furthest = anchor + 1;
-            for (int probe = cells.Count - 1; probe > anchor + 1; probe--)
-            {
-                if (map.HasLineOfSight(cells[anchor].x, cells[anchor].y, cells[probe].x, cells[probe].y)
-                    && SegmentClear(map, cells[anchor], cells[probe]))
-                {
-                    furthest = probe;
-                    break;
-                }
-            }
-            smoothed.Add(cells[furthest]);
-            anchor = furthest;
-        }
+        var smoothed = Straighten(map, cells);
 
         for (int i = 0; i < smoothed.Count; i++)
         {
@@ -169,6 +151,33 @@ public static class Pathfinder
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// String pulling: drop intermediate waypoints only when the straightened segment keeps the whole
+    /// actor body off the walls (cell line-of-sight alone lets the body clip wall corners).
+    /// <paramref name="longest"/> giới hạn số ô của một đoạn, để đường rất dài không phải thử mọi cặp ô.
+    /// </summary>
+    public static List<(int x, int y)> Straighten(PathingMap map, List<(int x, int y)> cells, int longest = int.MaxValue)
+    {
+        var smoothed = new List<(int x, int y)>();
+        int anchor = 0;
+        while (anchor < cells.Count - 1)
+        {
+            int furthest = anchor + 1;
+            for (int probe = (int)Math.Min(cells.Count - 1, (long)anchor + longest); probe > anchor + 1; probe--)
+            {
+                if (map.HasLineOfSight(cells[anchor].x, cells[anchor].y, cells[probe].x, cells[probe].y)
+                    && SegmentClear(map, cells[anchor], cells[probe]))
+                {
+                    furthest = probe;
+                    break;
+                }
+            }
+            smoothed.Add(cells[furthest]);
+            anchor = furthest;
+        }
+        return smoothed;
     }
 
     private static bool SegmentClear(PathingMap map, (int x, int y) a, (int x, int y) b)

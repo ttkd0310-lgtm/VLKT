@@ -28,4 +28,30 @@ public class LiveSelfSyncTests
         Assert.Equal(host.CurrentHp, mirror.CurrentHp);
         Assert.Equal(2, mirror.NoKhi);
     }
+
+    [Fact]
+    public void PotionCooldownsReachMirrorWithoutHealingIt()
+    {
+        var rule = new PotionRule("p", "Kim Sáng Tán", 1, 0, true, 1500, 0);
+        var bag = new Inventory();
+        var stack = new ItemInstance { ItemId = "p", Quantity = 1 };
+        bag.Bag.Add(stack);
+        var stats = new CombatStats { MaxHp = 100000, MaxMp = 100000 };
+        var host = new CombatEntity { Id = "h", IsPlayer = true, CurrentHp = 1, BaseStats = stats };
+        host.Potions.Use(host, bag, stack, rule);
+        host.Tick(3);
+
+        var mirror = new CombatEntity { Id = "m", IsPlayer = true, BaseStats = stats };
+        LiveSelfSync.Apply(mirror, JsonSerializer.Deserialize<LiveSelfDto>(JsonSerializer.Serialize(LiveSelfSync.Build(host)))!);
+        Assert.Equal(12, mirror.Potions.HpCooldownRemaining, 9);
+        Assert.Equal(0, mirror.Potions.MpCooldownRemaining);
+
+        double hp = mirror.CurrentHp;
+        mirror.Tick(1);
+        Assert.Equal(hp, mirror.CurrentHp);
+
+        host.Tick(12);
+        LiveSelfSync.Apply(mirror, LiveSelfSync.Build(host));
+        Assert.Equal(0, mirror.Potions.HpCooldownRemaining);
+    }
 }

@@ -157,8 +157,8 @@ public static class YeuQuyetRules
         return "";
     }
 
-    /// <summary>zs3a: giá (chỉ số + 1) × FZ bạc và (chỉ số + 1) Yếu Quyết Tàn Quyển; trả về (bạc, số mảnh).</summary>
-    public static (long Bac, int Pieces) UpgradeCost(int index) => ((index + 1L) * RepeatableQuestConst.Fh * 10, index + 1);
+    /// <summary>zs3a: giá (chỉ số + 1) × FZ bạc và (chỉ số + 1) Yếu Quyết Tàn Quyển, giảm một nửa theo yêu cầu người dùng (mảnh làm tròn lên); trả về (bạc, số mảnh).</summary>
+    public static (long Bac, int Pieces) UpgradeCost(int index) => ((index + 1L) * RepeatableQuestConst.Fh * 5, (index + 2) / 2);
 
     /// <summary>zs3a theo đúng thứ tự kiểm tra: đủ bạc, sở hữu Mật Tịch Cao Cấp và yếu quyết chưa nâng, đã tháo khỏi mật tịch, đủ mảnh.</summary>
     public static string Upgrade(ProgressionState p, Func<long, bool> hasBac, Func<long, bool> spendBac, Func<int, int> pieceCount, Func<int, bool> spendPieces, int index)

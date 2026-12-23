@@ -40,8 +40,9 @@ public partial class CoopNetworkManager
 
         _eliteTimer -= delta;
         if (_eliteTimer > 0) return;
-        _eliteTimer = EliteIntervalSeconds;
-        if (_eliteLife.Count >= EliteMaxAlive) return;
+        // Nội dung "Mở rộng": ban đêm Tinh Anh xuất hiện dày hơn.
+        _eliteTimer = WorldHours is { } now ? WorldClock.EliteInterval(now, EliteIntervalSeconds) : EliteIntervalSeconds;
+        if (_eliteLife.Count >= (WorldHours is { } hours ? WorldClock.EliteMax(hours, EliteMaxAlive) : EliteMaxAlive)) return;
 
         var players = Sessions.Values
             .Where(p => !p.Death.IsDead && (ActiveDungeon == null || p.ZoneId != ActiveDungeonZoneId))
@@ -84,26 +85,19 @@ public partial class CoopNetworkManager
     {
         if (!mob.Id.StartsWith("elite_")) return;
         int silver = Math.Max(500, mob.Level * 200);
-        killer.Inventory.Silver += silver;
+        killer.Inventory.AddSilver(silver);
 
         if (!string.IsNullOrEmpty(mob.DropTableId) && Content.DropTables.TryGetValue(mob.DropTableId, out var dt))
         {
+            var recipients = LootRecipients(killer, mob);
             int k = 0;
             for (int i = 0; i < EliteExtraDropRolls; i++)
             {
                 var roll = dt.RollDetailed(killer.Entity.GetEffectiveStats().MayMan, _rng, 1.5, 1.0, killer.Entity.ChuyenSinh);
                 foreach (var (itemId, qty) in roll.Items)
                 {
-                    var itemDef = Content.Items.GetValueOrDefault(itemId);
-                    var l = new GroundLoot
-                    {
-                        ZoneId = killer.ZoneId, ItemId = itemId, Quantity = qty,
-                        DisplayName = itemDef?.Name ?? itemId,
-                        Rarity = itemDef?.Rarity ?? ItemRarity.Green,
-                        X = mob.X + Math.Cos(2.0 + k * 1.1) * 2.0,
-                        Z = mob.Z + Math.Sin(2.0 + k * 1.1) * 2.0
-                    };
-                    GroundLoots[l.LootId] = l;
+                    DropForEach(recipients, killer.ZoneId, itemId, qty,
+                        mob.X + Math.Cos(2.0 + k * 1.1) * 2.0, mob.Z + Math.Sin(2.0 + k * 1.1) * 2.0);
                     k++;
                 }
             }

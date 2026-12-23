@@ -30,6 +30,8 @@ public partial class BuffFeedback : Node3D
 
     private sealed class Track
     {
+        /// <summary>Vừa nhận trong lúc đang theo dõi (không phải đã mang sẵn khi mới thấy người này).</summary>
+        public bool Fresh;
         public BuffLook Look;
         public BuffDefinition Def = null!;
         public double LastRemaining;
@@ -57,6 +59,7 @@ public partial class BuffFeedback : Node3D
     private BuffIcons? _icons;
     private Func<string, Node3D?> _spawnModel = _ => null;
     private Func<string, string, bool> _hasSkillArt = (_, _) => false;
+    private static readonly VfxOverrideEntry NoArt = new() { Kind = "preset", Preset = "none" };
     private Func<string, VfxOverrideEntry?> _artOf = _ => null;
     private double _clock, _acc;
     private int _auraCount, _labelCount;
@@ -98,6 +101,24 @@ public partial class BuffFeedback : Node3D
         }
         MakeEffect(person.Actor, t.Look, burst: true);
     }
+
+    /// <summary>Người này vừa làm việc liên quan tới buff đang mang (thú ra đòn, mục tiêu bị thú đánh): hình riêng của buff bùng một nhịp. buffId rỗng = mọi buff.</summary>
+    public void Pulse(string entityId, string buffId = "")
+    {
+        if (!_people.TryGetValue(entityId, out var person)) return;
+        foreach (var (id, t) in person.Buffs)
+            if ((buffId == "" || id == buffId) && t.Aura is { Preset: BodyPreset body } && IsInstanceValid(t.Aura)) body.Proc(null);
+    }
+
+    /// <summary>Đòn vừa trúng người này đã có hình riêng: khống chế nó gây ra trong chốc lát tới chỉ hiện hào quang và tên, không loé hình chung chồng lên.</summary>
+    public void HoldBursts(string entityId)
+    {
+        if (_quietUntil.Count > 256) _quietUntil.Clear();
+        _quietUntil[entityId] = _clock + QuietSeconds;
+    }
+
+    private const double QuietSeconds = 0.5;
+    private readonly Dictionary<string, double> _quietUntil = new(StringComparer.Ordinal);
 
     public void OnBuffEvent(BuffEventDto b)
     {
@@ -150,10 +171,11 @@ public partial class BuffFeedback : Node3D
             var def = _catalog.Resolve(sb.Def);
             var look = _catalog.LookFor(def, current);
             var art = _artOf(def.Id);
-            if (!look.Visible && art == null || debuffsOnly && !(look.IsDebuff || def.IsDebuff)) continue;
+            if (art is { Wearer: "pet" } && !actor.HasMeta(UndeadLook.HeightMeta)) art = NoArt;
+            if (art == null && (!look.Visible || debuffsOnly && !(look.IsDebuff || def.IsDebuff))) continue;
             if (!person.Buffs.TryGetValue(def.Id, out var tr))
             {
-                person.Buffs[def.Id] = tr = new Track { Look = look, Def = def, Art = art, Charges = sb.Charges, LastRemaining = sb.Remaining, AppliedAt = _clock };
+                person.Buffs[def.Id] = tr = new Track { Look = look, Def = def, Art = art, Charges = sb.Charges, LastRemaining = sb.Remaining, AppliedAt = _clock, Fresh = !person.Baseline };
                 if (!person.Baseline) Burst(person, tr, isLocalHero, showNames);
             }
             else if (tr.Look.Element != look.Element)
@@ -224,17 +246,20 @@ public partial class BuffFeedback : Node3D
     }
 
     /// <summary>Chiều cao người (m): thanh máu trên đầu nằm ngay trên đỉnh model.</summary>
-    private static float HeightOf(Node3D actor)
+    internal static float HeightOf(Node3D actor)
     {
-        if (actor.GetNodeOrNull<Node3D>(OverheadHpBar.NodeName) is { } bar)
+        if (actor.GetNodeOrNull<Node3D>(Interned.Path(OverheadHpBar.NodeName)) is { } bar)
         {
             float h = bar.GlobalPosition.Y - actor.GlobalPosition.Y - 0.25f;
             if (h > 0.6f) return h;
         }
-        return 2.1f;
+        return actor.HasMeta(UndeadLook.HeightMeta) ? (float)actor.GetMeta(UndeadLook.HeightMeta) : 2.1f;
     }
 
-    private static MdxEffect? MakeArt(Node3D actor, Track t, bool isLocalHero)
+    /// <summary>Nơi buff được gửi tới từ đó (tay chủ của thú), để hình bay từ chủ sang thú khi vừa nhận; null = hiện tại chỗ.</summary>
+    public Func<Node3D, Vector3?> SourceOf { get; set; } = _ => null;
+
+    private MdxEffect? MakeArt(Node3D actor, Track t, bool isLocalHero)
     {
         if (NativeVfxPresets.Effect(t.Art!, -1f) is not { } fx) return null;
         if (fx.Preset is BodyPreset body)
@@ -242,7 +267,8 @@ public partial class BuffFeedback : Node3D
             body.Fit(actor);
             body.Remaining = (float)t.LastRemaining;
             body.Charges = t.Charges;
-            body.Lite = !isLocalHero && !t.Def.IsDebuff;
+            body.Lite = !isLocalHero && !t.Def.IsDebuff && !actor.HasMeta(UndeadLook.HeightMeta);
+            if (t.Fresh && SourceOf(actor) is { } hand) body.SetSource(hand);
         }
         actor.AddChild(fx);
         return fx;
@@ -277,7 +303,8 @@ public partial class BuffFeedback : Node3D
     private void Burst(Person p, Track t, bool isLocalHero, bool showNames)
     {
         // Hình riêng tự có đoạn xuất hiện; chỉ loé hình chung khi không dựng hình riêng.
-        if (t.Art == null || !ShowAuras) MakeEffect(p.Actor, t.Look, burst: true);
+        bool quiet = t.Look.IsDebuff && _quietUntil.GetValueOrDefault(p.EntityId) > _clock;
+        if (!quiet && (t.Art == null || !ShowAuras)) MakeEffect(p.Actor, t.Look, burst: true);
         if (showNames || isLocalHero) ShowName(p.Actor, t);
     }
 

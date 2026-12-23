@@ -1,0 +1,63 @@
+{
+  "nguon": "Tự thiết kế, không có trong map gốc.",
+  "lyDo": "Bạc đặt quanh 500 đến 2000, ngang một lần hạ Tinh Anh cấp thấp; danh vọng 20 đến 100, ngang nhiệm vụ cốt truyện. Lựa chọn mất tiền có lãi nhẹ về trung bình, lựa chọn tham có thể mất máu nhưng không bao giờ chết.",
+  "meetings": [
+    { "id": "nguoi_bi_thuong", "name": "Kiếm Khách Bị Thương", "model": "war3mapImported/NPC_68.glb",
+      "text": "Ta bị kẻ thù truy sát, máu chảy không cầm được. Huynh đài… có thể giúp ta một tay không?",
+      "choices": [
+        { "label": "Truyền chân khí cứu người (mất 30% máu)", "outcomes": [
+          { "weight": 3, "text": "Người ấy hồi lại, dúi cho bạn túi bạc rồi nói sẽ nhớ ơn này.", "silver": 1500, "danhVong": 60, "loseHpPct": 30 },
+          { "weight": 1, "text": "Người ấy tỉnh lại, ôm quyền tạ ơn: “Ngày sau trên giang hồ sẽ có người nhắc tên ngươi.”", "danhVong": 100, "loseHpPct": 30 } ] },
+        { "label": "Cho thuốc trị thương (500 bạc)", "cost": 500, "outcomes": [
+          { "weight": 1, "text": "Vết thương khép miệng. Người ấy tặng lại ít nguyên liệu mang theo người.", "materials": 3, "danhVong": 40 } ] },
+        { "label": "Lục túi rồi bỏ đi", "outcomes": [
+          { "weight": 1, "text": "Trong túi có ít bạc vụn. Sau lưng bạn vang lên một tiếng thở dài.", "silver": 600 },
+          { "weight": 1, "text": "Người ấy bật dậy chém một nhát. Hóa ra còn sức!", "loseHpPct": 40 } ] } ] },
+    { "id": "thuong_nhan", "name": "Thương Nhân Gãy Trục Xe", "model": "war3mapImported/NPC_51.glb",
+      "text": "Trời ơi, trục xe gãy giữa đường, hàng này mà trễ là tôi sạt nghiệp. Vị thiếu hiệp nào thương tình…",
+      "choices": [
+        { "label": "Bỏ 800 bạc mua đỡ một rương hàng", "cost": 800, "outcomes": [
+          { "weight": 2, "text": "Mở rương ra toàn nguyên liệu tốt.", "materials": 5 },
+          { "weight": 1, "text": "Dưới đáy rương có một bọc bạc giấu kỹ.", "silver": 2000 },
+          { "weight": 1, "text": "Nửa rương là rơm. Bạn nhìn lại thì thương nhân đã đi mất.", "materials": 1 } ] },
+        { "label": "Xắn tay sửa trục xe giúp", "outcomes": [
+          { "weight": 1, "text": "Xe chạy lại được. Thương nhân trả công và khen tay nghề của bạn.", "silver": 700, "danhVong": 30 } ] } ] },
+    { "id": "lao_gia_co", "name": "Lão Già Đánh Cờ", "model": "war3mapImported/NPC_41.glb",
+      "text": "Ngồi xuống làm một ván không? Thắng thì ta trả tiền rượu, thua thì ngươi trả.",
+      "choices": [
+        { "label": "Đánh nhanh, đánh mạnh (cược 500 bạc)", "cost": 500, "outcomes": [
+          { "weight": 1, "text": "Bạn chiếu bí sau mười nước. Lão già cười khà, trả tiền.", "silver": 1500, "danhVong": 20 },
+          { "weight": 1, "text": "Lão già thí một xe rồi chiếu bí. Coi như học phí." } ] },
+        { "label": "Đánh chắc từng nước (cược 500 bạc)", "cost": 500, "outcomes": [
+          { "weight": 3, "text": "Ván cờ hòa. Lão già trả lại tiền, thêm một câu khen.", "silver": 500, "danhVong": 40 },
+          { "weight": 1, "text": "Bạn thắng sít sao một quân tốt.", "silver": 1200, "danhVong": 40 } ] },
+        { "label": "Chỉ ngồi xem", "outcomes": [
+          { "weight": 1, "text": "Gió mát, trà ấm. Bạn thấy người khoan khoái hẳn.", "heal": true } ] } ] },
+    { "id": "dua_tre", "name": "Đứa Trẻ Lạc Đường", "model": "war3mapImported/NPC_44.glb",
+      "text": "Con lạc mẹ từ sáng tới giờ. Chú ơi, con đói quá.",
+      "choices": [
+        { "label": "Mua bánh và nhờ người đưa về (300 bạc)", "cost": 300, "outcomes": [
+          { "weight": 3, "text": "Đứa trẻ cười toe, chạy theo người đánh xe về làng.", "danhVong": 60 },
+          { "weight": 1, "text": "Nhà đứa trẻ giàu có, sai người đuổi theo tạ ơn.", "silver": 2000, "danhVong": 60 } ] },
+        { "label": "Chỉ đường rồi đi tiếp", "outcomes": [
+          { "weight": 1, "text": "Đứa trẻ gật đầu, lon ton đi về phía cổng thành.", "danhVong": 20 } ] } ] },
+    { "id": "dao_si", "name": "Đạo Sĩ Vân Du", "model": "war3mapImported/NPC_65.glb",
+      "text": "Bần đạo thấy ấn đường thí chủ hơi tối. Có muốn uống thử một viên đan không?",
+      "choices": [
+        { "label": "Uống viên đan đỏ", "outcomes": [
+          { "weight": 2, "text": "Khí nóng chạy khắp người, mệt mỏi tan hết.", "heal": true, "danhVong": 20 },
+          { "weight": 1, "text": "Đau bụng quá! Đạo sĩ gãi đầu: “Chắc bần đạo lấy nhầm lọ.”", "loseHpPct": 50, "silver": 1000 } ] },
+        { "label": "Xin một quẻ (400 bạc)", "cost": 400, "outcomes": [
+          { "weight": 1, "text": "Quẻ thượng cát. Đi vài bước bạn nhặt được túi bạc ai đánh rơi.", "silver": 1200 },
+          { "weight": 1, "text": "Quẻ trung bình. Đạo sĩ dặn bạn cẩn thận đường đêm.", "danhVong": 30 } ] },
+        { "label": "Từ chối", "outcomes": [ { "weight": 1, "text": "Đạo sĩ phất trần, thong thả đi tiếp." } ] } ] },
+    { "id": "nguoi_ban_ruong", "name": "Người Bán Rương Kín", "model": "war3mapImported/NPC_36.glb",
+      "text": "Rương này tôi nhặt dưới sông, khóa chặt lắm, không biết bên trong có gì. Một ngàn bạc, mua thì mở ngay tại đây.",
+      "choices": [
+        { "label": "Mua (1000 bạc)", "cost": 1000, "outcomes": [
+          { "weight": 1, "text": "Bên trong đầy bạc!", "silver": 3000 },
+          { "weight": 2, "text": "Nguyên liệu được gói cẩn thận.", "materials": 6 },
+          { "weight": 1, "text": "Chỉ có bùn và một con cua đang giận dữ.", "loseHpPct": 5 } ] },
+        { "label": "Không mua", "outcomes": [ { "weight": 1, "text": "Người bán nhún vai, vác rương đi chào khách khác." } ] } ] }
+  ]
+}

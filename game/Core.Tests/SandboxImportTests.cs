@@ -77,7 +77,7 @@ public class SandboxImportTests
     public void ActivityUsesMapCheckpointsAndSkipsWaveOnlyStages(string id,int cs,int stages,
         int checkpoint,int regular,int bonus,int lastPaid)
     {
-        var run=new DungeonInstance(Db.Dungeons[id],DungeonDifficulty.Hell,cs);
+        var run=new DungeonInstance(Db.Dungeons[id],cs);
         Assert.Equal(stages,run.ActiveStages.Count);
         for(int stage=1;stage<=stages;stage++)
         {
@@ -94,7 +94,7 @@ public class SandboxImportTests
     [InlineData(12,8,21)]
     public void AssassinStagesPayActivityOnceWithUncappedFinalBonus(int cs,int regular,int bonus)
     {
-        var run = new DungeonInstance(Db.Dungeons["sat_thu_duong"], DungeonDifficulty.Normal, cs);
+        var run = new DungeonInstance(Db.Dungeons["sat_thu_duong"], cs);
         var state = new ProgressionState();
         Assert.Equal(18, run.ActiveStages.Count);
         for(int i=1;i<=18;i++)

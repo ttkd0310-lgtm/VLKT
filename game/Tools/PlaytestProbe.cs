@@ -95,6 +95,7 @@ public partial class PlaytestProbe : Node
             ("role", role), ("peers", peers),
             ("quality", VLKT.UI.UiSettings.AppliedQuality.ToString()),
             ("gc0", GC.CollectionCount(0)), ("gc2", GC.CollectionCount(2)),
+            ("gcPauseTotalMs", Math.Round(GC.GetTotalPauseDuration().TotalMilliseconds)),
             ("managedMb", Math.Round(GC.GetTotalMemory(false) / 1048576.0)),
             ("staticMb", Math.Round(Performance.GetMonitor(Performance.Monitor.MemoryStatic) / 1048576.0)),
             ("videoMb", Math.Round(Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576.0)),

@@ -1,5 +1,8 @@
 extends Node3D
 # A shallow-draft sampan alongside the flooded approach to Ngũ Độc.
+# Set before adding to the tree.
+var berth=Vector3(330.6,-3.4,144.1)
+var heading=-.25
 var hull=Node3D.new()
 var lamp=Node3D.new()
 var light=OmniLight3D.new()
@@ -28,8 +31,8 @@ func finish(hex):
 
 func _ready():
     visible=false
-    position=Vector3(330.6,-3.4,144.1)
-    rotation.y=-.25
+    position=berth
+    rotation.y=heading
     add_child(hull)
     var oak=finish("542e22")
     var bamboo=finish("ad7042")

@@ -37,6 +37,8 @@ public sealed class StoryQuestCatalog
 {
     public Dictionary<int, StoryChainDef> Chains { get; } = new();
     public Dictionary<string, StorySpawnDef> Spawns { get; } = new();
+    /// <summary>Boss chỉ do nhiệm vụ triệu hồi (JASS iZqd, vqx0o...: sống Seconds giây), không được đặt sẵn trên bản đồ.</summary>
+    public bool IsQuestSummoned(string unitId) => Spawns.Values.Any(s => s.Unit == unitId);
     public JsonElement Talk { get; private set; }
     public JsonElement CreepKill { get; private set; }
     public JsonElement BossKill { get; private set; }

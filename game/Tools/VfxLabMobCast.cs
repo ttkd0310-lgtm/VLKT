@@ -59,7 +59,7 @@ public partial class VfxLab
         var director = new SkillVfxDirector();
         AddChild(director);
         director.Setup(_content.Skills, raw, (_, _) => 0, id => id == boss.Id ? _caster : _targetActor,
-            () => target.Id, _cam);
+            () => target.Id);
         var labels = new FloatingTextPool();
         AddChild(labels);
         director.DirectHpLoss += (pos, pct) =>

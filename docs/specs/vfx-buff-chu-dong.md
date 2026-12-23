@@ -386,18 +386,17 @@ Ký hiệu: **Tung** = pha 1–2. **Trên người** = pha 3. **Kích hoạt** =
 - Gộp: cổ linh trên vai.
 
 **Âm Tà Hấp Hồn Khí** · `ngu_doc_08` · hút linh khí từ cương thi thành máu mỗi giây
-- Trên người: sợi hồn xanh lục mờ chảy từ cương thi về ngực người tung; mỗi giây một nhịp sáng chạy dọc sợi.
+- Mỗi giây một luồng hồn xanh nhạt rời Cương Thi, bay về ngực người tung.
 
 **Thôi Thi Tà Khí** · `ngu_doc_09` · tăng công cương thi 300 s
-- Tung: sợi khí điều khiển xanh tím phóng từ tay tới cương thi.
-- Trên cương thi: hai mắt sáng xanh lục, khí tà mỏng quanh tay.
+- Trên cương thi: lửa hồn xanh nhạt cháy ở tay và mắt.
 
 **Tà Độc Công** · `ngu_doc_11` · cương thi mang khói độc gây độc sát xung quanh
-- Trên cương thi: làn khói độc xanh tím quanh thân lan sát đất, bong bóng độc nổi lên.
+- Trên cương thi: khói độc thưa bò sát đất, đi theo thú; mỗi nhịp trúng, khói liếm vào từng người bị độc.
 
 **Thi Liệt Ma Công** · `ngu_doc_12` · cương thi tăng mạnh sát thương, phòng, tốc độ 30 s
-- Tung: tà khí tím đỏ bùng từ tay tới cương thi.
-- Trên cương thi: khí tím bùng quanh thân, mắt đỏ, vệt khí kéo dài khi chạy.
+- Tung: khí huyết từ hai tay người tung bay tới cương thi.
+- Trên cương thi: huyết khí đỏ sẫm bốc sau lưng.
 
 ## 3. Dữ liệu trình diễn cần thêm
 - Số tầng / số lần còn lại của buff (Thất Bảo Thần Chiếu, Yêu Cổ) và tỉ lệ máu (Túy Điệp): `SeenBuff` hiện chỉ có `Def` và `Remaining`.

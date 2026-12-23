@@ -21,7 +21,7 @@ public static class GuildQuestRules
     /// <summary>Vvi(lk, Fg): cùng chỗ thưởng ải trong JASS (zX5/zCc/zXr/zKJ/zC8).</summary>
     public static int DungeonIndex(string dungeonId, int stage) => (dungeonId, stage) switch
     {
-        ("tang_kiem", 6) => 1,
+        ("tang_kiem", 7) => 1,   // Cửu Tuyệt Kiếm Ma
         ("tu_quang_cac", 6) => 2,
         ("sat_thu_duong", 18) => 3,
         ("thien_mon_tran", 5) => 4,

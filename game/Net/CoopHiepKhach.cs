@@ -28,6 +28,8 @@ public partial class CoopNetworkManager
         StoryDungeonCleared(member, dungeonId, stage);
         if (dungeonId == "cuu_tang_yeu_thap")
         {
+            NpcServiceRewards.RecordYeuThapFloor(member.Progression, stage);
+            SendSystemMsgToPeer(member.PeerId, $"Đã thông quan Yêu Tháp tầng {stage}. Gặp Diệp Tử Thu để nhận thưởng!");
             if (HiepKhachHanhRules.YeuThapCounts(member.Progression.HiepKhach, stage)) HkhRecord(member, 10);
             return;
         }

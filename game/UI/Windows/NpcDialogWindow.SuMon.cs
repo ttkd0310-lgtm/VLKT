@@ -31,7 +31,7 @@ public partial class NpcDialogWindow
         var st = s.Progression.Repeatable;
         var env = _main.Net.BuildRepeatableEnv(s);
         SetContentSize(new Vector2(400, 420));
-        _content.AddChild(SuMonLine($"Đã hoàn thành {st.SuMonPoints:N0} nhiệm vụ · Bậc {SuMonRules.TierFor(st.SuMonPoints)}", UiColors.GoldBright));
+        _content.AddChild(SuMonLine($"Tích lũy nhiệm vụ {st.SuMonPoints:N0} · Bậc {SuMonRules.TierFor(st.SuMonPoints)}", UiColors.GoldBright));
 
         if (st.SuMonActive) BuildSuMonTask(st, env);
         else if (st.SuMonOffers.Count == 0) _content.AddChild(SuMonLine("Đang chờ Chưởng Môn giao nhiệm vụ...", UiColors.TextDim));
@@ -56,7 +56,7 @@ public partial class NpcDialogWindow
         nav.AddThemeConstantOverride("separation", 8);
         nav.AddChild(ScreenKit.Small("← Quay lại", () => { _mode = ViewMode.Menu; _gridTitle = ""; ScheduleRefresh(); }, 105));
         var milestone = ScreenKit.Small(ready > 0 ? $"Nhận thưởng mốc {(st.SuMonMilestone + 1) * 10}"
-            : $"Mốc {(st.SuMonMilestone + 1) * 10}: còn {(st.SuMonMilestone + 1) * 10 - st.SuMonPoints} nhiệm vụ", () => SuMonSlot(SuMonMilestoneSlot), 220);
+            : $"Mốc {(st.SuMonMilestone + 1) * 10}: còn {SuMonRules.QuestsUntil(st, (st.SuMonMilestone + 1) * 10)} nhiệm vụ", () => SuMonSlot(SuMonMilestoneSlot), 220);
         milestone.Disabled = ready <= 0;
         nav.AddChild(milestone);
         _content.AddChild(nav);

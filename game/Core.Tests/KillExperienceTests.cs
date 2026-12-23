@@ -41,10 +41,9 @@ public class KillExperienceTests
         => Assert.Equal(expected, KillExperience.For(new(level, cs, IsBoss: true), playerLevel, cs, 0));
 
     [Fact]
-    public void EliteHellBonusAndThaiHuStack()
+    public void EliteBonusAndThaiHuStack()
     {
         Assert.Equal(29000, KillExperience.For(new(50, 0, IsElite: true), 50, 0, 0));
-        Assert.Equal(43500, KillExperience.For(new(50, 0, IsElite: true, IsHell: true), 50, 0, 0));
         Assert.Equal(3625, KillExperience.For(new(50, 0), 50, 0, 0.25));
         Assert.Equal(3900, KillExperience.For(new(50, 0, IsThaiHu: true), 50, 0, 0));
         // Boss đồng thời mang cờ Tinh Anh chỉ tính hệ số boss.
@@ -76,7 +75,7 @@ public class KillExperienceTests
     {
         var units = Db.Sandbox!.Units;
         Assert.Equal(165, units.Values.Count(u => u.IsBoss && u.GrantsExperience));
-        Assert.Equal(17, units.Values.Count(u => u.IsObject));
+        Assert.Equal(18, units.Values.Count(u => u.IsObject));
         Assert.DoesNotContain(units.Values, u => u.IsObject && u.IsBoss);
         Assert.All(units.Values, u => Assert.Equal(!u.IsObject && !u.IsStaticDummy, u.GrantsExperience));
         Assert.True(units["n0DJ"].GrantsExperience); // Cao Thủ Tây Hạ: map gốc cho 0

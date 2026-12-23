@@ -11,6 +11,8 @@ namespace VLKT.Core.AutoPlay;
 public static class AutoPlayBrain
 {
     public const double ManualGraceSeconds = 0.3;
+    /// <summary>Chờ niệm chiêu tối đa bao lâu trước khi Auto ra lệnh khác (kênh dài nhất đã port ~15 s).</summary>
+    public const double MaxChannelWaitSeconds = 20.0;
 
     public static AutoIntent Decide(
         AutoPlaySnapshot snap,
@@ -46,6 +48,17 @@ public static class AutoPlayBrain
 
         if (config.Tier == AutoPlayTier.Survival)
             return AutoIntent.None();
+
+        // Đang niệm chiêu (Cổ thuật 1,5 s, múa, vận công...): mọi lệnh đánh/đi/chiêu khác đều cắt ngang nó,
+        // chiêu mất trắng mà vẫn tốn nội lực. Chờ niệm xong; thuốc ở bước sinh tồn trên vẫn được dùng.
+        // Giới hạn chờ để một kênh không có hạn (nếu có) không làm Auto đứng im mãi.
+        if (!snap.Self.IsChanneling) state.ChannelSinceSeconds = -1;
+        else
+        {
+            if (state.ChannelSinceSeconds < 0) state.ChannelSinceSeconds = snap.NowSeconds;
+            if (snap.NowSeconds - state.ChannelSinceSeconds < MaxChannelWaitSeconds)
+                return AutoIntent.None("Đang niệm chiêu");
+        }
 
         // Trong 0,3s sau khi người chơi bấm tay: không gửi lệnh chiêu/di chuyển
         if ((snap.NowSeconds - snap.LastManualInputSeconds) < ManualGraceSeconds)

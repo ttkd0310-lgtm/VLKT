@@ -33,7 +33,7 @@ public sealed class EarthFormationPreset : FormationPreset
     protected override void Draw(float t, float env, int wave, float age, float surge)
     {
         _spikes.Clear(); _pebbles.Clear(); _craters.Clear(); _dust.Clear();
-        _dust.Material.SetShaderParameter("clock", t);
+        _dust.Material.SetShaderParameter(Interned.Name("clock"), t);
         DrawGround(_ground, t, env, wave, age, surge);
         if (env > 0.002f)
         {

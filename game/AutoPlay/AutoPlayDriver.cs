@@ -301,6 +301,8 @@ public partial class AutoPlayDriver : Node
         AutoEntityInfo? selected = null;
         string selKey = _main.SelectedEntityId;
         string localKey = _main.LocalPeerKey;
+        // Máy khách: thú, bẫy, quái đang đánh ai, buff/ngũ hành quái chỉ host biết → lấy từ trạng thái sống host gửi.
+        var clientAuto = _main.Net.IsHost ? null : _main.Net.LastLiveSelf?.Auto;
 
         foreach (var kv in _main.ActorInfos.All)
         {
@@ -310,7 +312,7 @@ public partial class AutoPlayDriver : Node
                 string mobId = info.Key.StartsWith("M_") ? info.Key[2..] : info.Key;
                 IReadOnlyList<AutoBuffSnapshot>? buffs = null;
                 string targetOfMob = "";
-                ElementType el = ElementType.VoHe;
+                ElementType el = info.Element;
                 if (_main.Net.IsHost && _main.Net.Combat != null && _main.Net.Combat.FindEntity(mobId) is { } mobEnt)
                 {
                     buffs = mobEnt.Buffs.ActiveBuffs
@@ -319,6 +321,12 @@ public partial class AutoPlayDriver : Node
                     el = mobEnt.GetEffectiveStats().Element;
                     if (_main.Net.Mobs.TryGetValue(mobId, out var mobEntry))
                         targetOfMob = mobEntry.ai.CurrentTargetId;
+                }
+                else if (clientAuto != null && clientAuto.Mobs.TryGetValue(mobId, out var liveMob))
+                {
+                    buffs = ToAutoBuffs(liveMob.Buffs);
+                    el = liveMob.Element;
+                    targetOfMob = liveMob.Target;
                 }
                 bool isElite = info.IsBoss || info.Name.Contains("Tinh Anh", StringComparison.OrdinalIgnoreCase);
                 var ae = new AutoEntityInfo(
@@ -338,6 +346,8 @@ public partial class AutoPlayDriver : Node
                         .Select(b => new AutoBuffSnapshot(b.Def.Id, b.Remaining, b.Def.IsDebuff, b.Def.Control))
                         .ToList();
                 }
+                else if (clientAuto != null && clientAuto.AllyBuffs.TryGetValue(peerEntityId, out var allyLive))
+                    buffs = ToAutoBuffs(allyLive);
                 allies.Add(new AutoEntityInfo(
                     peerEntityId, info.Name, info.Level, info.ChuyenSinh,
                     info.Hp, info.MaxHp, false, false,
@@ -371,6 +381,12 @@ public partial class AutoPlayDriver : Node
                     hostTraps[tr.Skill.Id] = hostTraps.GetValueOrDefault(tr.Skill.Id) + 1;
             trapCounts = hostTraps;
         }
+        else if (clientAuto != null)
+        {
+            foreach (var kind in clientAuto.PetKinds) pets.Add(kind);
+            petBuffs.AddRange(ToAutoBuffs(clientAuto.PetBuffs));
+            trapCounts = new Dictionary<string, int>(clientAuto.TrapCounts);
+        }
         else
         {
             trapCounts = new Dictionary<string, int>(_clientTrapCounts);
@@ -390,6 +406,9 @@ public partial class AutoPlayDriver : Node
             isChannelingOverride: _main.Net.IsHost ? null : (now < _clientChannelEnd),
             comboWindowsOverride: _main.Net.IsHost ? null : new Dictionary<string, (double, double)>(_clientComboWindows));
     }
+
+    private static List<AutoBuffSnapshot> ToAutoBuffs(List<LiveAutoBuffDto> src) =>
+        src.Select(b => new AutoBuffSnapshot(b.Id, b.Remaining, b.IsDebuff, b.Control)).ToList();
 
     private void ExecuteIntent(AutoIntent intent, PlayerSession s, double now)
     {

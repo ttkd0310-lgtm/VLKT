@@ -56,6 +56,8 @@ public sealed class VfxOverrideEntry
     public int? EffectIndex { get; set; }
     /// <summary>Bước hit: chỉ hiện ở đòn chính, bỏ qua các nhịp độc / đòn con sinh ra từ đòn chính.</summary>
     public bool DirectOnly { get; set; }
+    /// <summary>Buff: "pet" = hình chỉ dành cho thú triệu hồi; người khác mang cùng buff (đồng minh trong hào quang) thì không vẽ gì. Trống = mọi người.</summary>
+    public string Wearer { get; set; } = "";
     /// <summary>Bước thêm mới: hiện trong lúc gồng rồi tắt khi gồng xong.</summary>
     public bool DuringChannel { get; set; }
     /// <summary>Model gốc mà khoá bước chiêu đã thay (điền khi áp vào dữ liệu chiêu, không lưu).</summary>
@@ -100,6 +102,12 @@ public sealed class VfxOverrideSet
     /// <summary>Hình riêng của một buff / debuff theo id, thay cho hình chung theo loại (chỉ dùng kind = preset).</summary>
     public Dictionary<string, VfxOverrideEntry> Buffs { get; set; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Hình cho sự kiện không phải bước của chiêu (chỉ dùng kind = preset), khoá "&lt;mã&gt;:&lt;việc&gt;":
+    /// "&lt;mã đơn vị&gt;:attack" / ":expired" (thú ra đòn, thú hết giờ), "&lt;mã chiêu&gt;:created" / ":sealed" / ":fizzle" / ":blast" (gọi thú, phong ấn xác, hụt, nổ thú).
+    /// </summary>
+    public Dictionary<string, VfxOverrideEntry> Events { get; set; } = new(StringComparer.Ordinal);
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -116,6 +124,7 @@ public sealed class VfxOverrideSet
         s.Steps = new Dictionary<string, VfxOverrideEntry>(s.Steps ?? new(), StringComparer.Ordinal);
         s.Adds = new Dictionary<string, VfxOverrideEntry>(s.Adds ?? new(), StringComparer.Ordinal);
         s.Buffs = new Dictionary<string, VfxOverrideEntry>(s.Buffs ?? new(), StringComparer.Ordinal);
+        s.Events = new Dictionary<string, VfxOverrideEntry>(s.Events ?? new(), StringComparer.Ordinal);
         return s;
     }
 
@@ -125,6 +134,7 @@ public sealed class VfxOverrideSet
         steps = Steps.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Value),
         adds = Adds.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Value),
         buffs = Buffs.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Value),
+        events = Events.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Value),
     }, Json);
 
     /// <summary>Đọc &lt;dir&gt;/overrides.json; thiếu file thì trả bộ rỗng.</summary>

@@ -2,7 +2,7 @@ namespace VLKT.Core;
 
 /// <summary>Quái vừa bị hạ, lấy theo thực thể lúc chạy (cấp, CS đã tính cả phụ bản).</summary>
 public readonly record struct KillTarget(int Level, int ChuyenSinh, bool IsBoss = false, bool IsElite = false,
-    bool IsHell = false, bool IsThaiHu = false);
+    bool IsThaiHu = false);
 
 /// <summary>
 /// Kinh nghiệm hạ quái và boss. Cố ý khác map gốc (oHd6): thêm số hạng bậc hai, hệ số boss và bỏ luật
@@ -16,7 +16,8 @@ public static class KillExperience
 
     private const double BaseFlat = 800, BasePerRank = 12;   // map gốc: El*12+$320
     private const double BasePerRankSquared = 0.6;
-    private const double BossMultiplier = 25, EliteMultiplier = 10, HellMultiplier = 1.5;
+    public const double BossMultiplier = 25;
+    private const double EliteMultiplier = 10;
     private const double ThaiHuBonus = 1000;                 // map gốc: Fh
     private const double MaxLevelShare = 0.5;
     private const int MaxLevel = 100, RanksPerChuyenSinh = 30, LevelsPerRank = 3;
@@ -38,7 +39,7 @@ public static class KillExperience
     {
         double factor = RebirthFactor(playerChuyenSinh);
         double kind = target.IsBoss ? BossMultiplier : target.IsElite ? EliteMultiplier : 1.0;
-        double xp = Base(Rank(target.Level, target.ChuyenSinh)) * kind * (target.IsHell ? HellMultiplier : 1.0) * factor;
+        double xp = Base(Rank(target.Level, target.ChuyenSinh)) * kind * factor;
 
         // Trần chặn việc kéo nhân vật yếu đi ké boss; tính trước thưởng để thưởng kinh nghiệm luôn có tác dụng.
         if (playerLevel < MaxLevel)

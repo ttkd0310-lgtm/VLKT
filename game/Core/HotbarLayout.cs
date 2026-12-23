@@ -14,6 +14,12 @@ public sealed class HotbarLayout
 {
     /// <summary>Ô phím → mã kỹ năng ("" = ô trống cố ý).</summary>
     public Dictionary<string, string> Overrides { get; set; } = new();
+    /// <summary>Loại bình đã chọn cho ô 1 và ô 2; rỗng = tự dùng loại mạnh nhất (<see cref="PotionSlotRules"/>).</summary>
+    public string HpPotionId { get; set; } = "";
+    public string MpPotionId { get; set; } = "";
+
+    public string PotionId(bool hp) => hp ? HpPotionId : MpPotionId;
+    public void ChoosePotion(bool hp, string itemId) { if (hp) HpPotionId = itemId; else MpPotionId = itemId; }
 
     /// <summary>Kỹ năng đang nằm ở ô <paramref name="slot"/>, hoặc null nếu trống.</summary>
     public string? Resolve(string slot, IEnumerable<SkillDefinition> branchSkills)

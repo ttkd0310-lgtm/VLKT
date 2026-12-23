@@ -127,7 +127,7 @@ public class HoatBatTests
     [InlineData("tan_lang", 2, new[] { 8, 8, 8 + 16 })]
     public void ActivityDungeonsPayPerStage(string id, int cs, int[] expected)
     {
-        var run = new DungeonInstance(Db.Dungeons[id], DungeonDifficulty.Hell, cs);
+        var run = new DungeonInstance(Db.Dungeons[id], cs);
         Assert.Equal(expected.Length, run.ActiveStages.Count);
         foreach (int amount in expected)
         {
@@ -140,7 +140,7 @@ public class HoatBatTests
     [Fact]
     public void QuangMinhDinhPaysFinalLeaderBonus()
     {
-        var run = new DungeonInstance(Db.Dungeons["quang_minh_dinh"], DungeonDifficulty.Hell, 12);
+        var run = new DungeonInstance(Db.Dungeons["quang_minh_dinh"], 12);
         int n = run.ActiveStages.Count;
         for (int i = 1; i <= n; i++)
         {

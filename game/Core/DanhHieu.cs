@@ -87,7 +87,7 @@ public static class TitleRules
                 21 => "Khuếch đại sát thương gây ra 6%", _ => "Hấp thụ sát thương nhận vào 4%",
             }),
             <= 27 => new(i, n, TitleCond.HoatBatMoc, i - 22, $"Nhận thưởng mốc hoạt bát {HoatBatPerMoc * (i - 22)}", "Phá địch + 3%"),
-            28 => new(i, n, TitleCond.SuMon, 200, "Tích lũy hoàn thành 200 nhiệm vụ sư môn", "Tất cả thuộc tính + 50"),
+            28 => new(i, n, TitleCond.SuMon, 200, "Đạt 200 tích lũy nhiệm vụ sư môn", "Tất cả thuộc tính + 50"),
             29 => new(i, n, TitleCond.DaTauMoc, 12, "Nhận thưởng mốc 800 nhiệm vụ Dã Tẩu", "Hoàn trả 10% ngân lượng khi mua dược phẩm, đạo cụ và di chuyển bằng xa phu"),
             30 => new(i, n, TitleCond.DungeonClears, 100, "Tích lũy tham gia vượt qua 100 phụ bản bất kỳ", "Tỉ lệ né tránh và bạo kích tối đa + 3%"),
             31 => new(i, n, TitleCond.GuildLevel, 10, "Bang hội đạt cấp 10", "Vô cụ + 5%"),

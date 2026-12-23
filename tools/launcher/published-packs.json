@@ -1,0 +1,58 @@
+{
+    "engine":  {
+                   "id":  "engine",
+                   "asset":  "vlkt-engine.zip",
+                   "url":  "https://github.com/ngoctienvt/VLKT/releases/download/v2026.12.21-1/vlkt-engine.zip",
+                   "sha256":  "64836843934d0fdbd8e2963751f7810cadf6535602f06a0b9b5363e1baa8c808",
+                   "sizeBytes":  72850929,
+                   "contentHash":  "ad85719a2bd37dd11ef17ba31fe5ef40fd2b4b5a7de604388910a8734363b6b9",
+                   "checkFile":  "game/VoLamKyTruyen.exe"
+               },
+    "data":  [
+                 {
+                     "id":  "assets",
+                     "asset":  "vlkt-assets.zip",
+                     "url":  "https://github.com/ngoctienvt/VLKT/releases/download/v2026.12.21-3/vlkt-assets.zip",
+                     "sha256":  "3b566e3aa97e6e8559b62e8a1495aa9b0a2563ccb097904abd12ff7555bb6129",
+                     "sizeBytes":  775608955,
+                     "contentHash":  "3b566e3aa97e6e8559b62e8a1495aa9b0a2563ccb097904abd12ff7555bb6129",
+                     "checkFile":  "data/raw/models/truong-vo-ky.glb"
+                 },
+                 {
+                     "id":  "cosmetics",
+                     "asset":  "vlkt-cosmetics.zip",
+                     "url":  "https://github.com/ngoctienvt/VLKT/releases/download/v2026.12.22-3/vlkt-cosmetics.zip",
+                     "sha256":  "383728eed3b9833d733f8a8483079dca83b593a2e9e9d1a046c82cf798fdd296",
+                     "sizeBytes":  237928819,
+                     "contentHash":  "383728eed3b9833d733f8a8483079dca83b593a2e9e9d1a046c82cf798fdd296",
+                     "checkFile":  "data/raw/cosmetics.json"
+                 },
+                 {
+                     "id":  "data-v2026.12.22-4",
+                     "asset":  "vlkt-data.zip",
+                     "url":  "https://github.com/ngoctienvt/VLKT/releases/download/v2026.12.22-4/vlkt-data.zip",
+                     "sha256":  "72f80a85be1b5631a03bcfcdd5a66fdb0eb0ddc1a88b51a79f7d044049feacb3",
+                     "sizeBytes":  107971389,
+                     "contentHash":  "4c6fceacbf905f1eab14e29cc63692e46d43b617cdfa64744fb9dfa53bdf261d",
+                     "checkFile":  "data/raw/ability-art.json"
+                 },
+                 {
+                     "id":  "data-v2026.12.22-5",
+                     "asset":  "vlkt-data.zip",
+                     "url":  "https://github.com/ngoctienvt/VLKT/releases/download/v2026.12.22-5/vlkt-data.zip",
+                     "sha256":  "17db9a1ab554f66751d97e7853595d7bfabb86b1f341675952ef171467e2bbfb",
+                     "sizeBytes":  1607962,
+                     "contentHash":  "c40fbfc6acd9c75216ec134acea91514dab43392bb13ed180c8211a96ad494a5",
+                     "checkFile":  "data/raw/abilities.json"
+                 },
+                 {
+                     "id":  "data-v2026.12.23-1",
+                     "asset":  "vlkt-data.zip",
+                     "url":  "https://github.com/ngoctienvt/VLKT/releases/download/v2026.12.23-1/vlkt-data.zip",
+                     "sha256":  "b629e4eb7bba7066c20916e164c7bc32f3bd88589902f7d466294d5946ba2b3c",
+                     "sizeBytes":  1080714,
+                     "contentHash":  "ce2d61dd3a7330c4138822c2c35b05803506f872e5345e8d0b9a694a160f5e4e",
+                     "checkFile":  "data/raw/models/war3mapImported/NDTH_quyvuongnew.glb"
+                 }
+             ]
+}

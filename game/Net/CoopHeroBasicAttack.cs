@@ -78,7 +78,7 @@ public partial class CoopNetworkManager
             ignoreDodgeRoll: !oneHit && tst.BoQuaNeTranhPct > 0 ? _rng.NextDouble() : 1.0,
             blockRoll: !oneHit && tst.BlockChancePct > 0 ? _rng.NextDouble() : 1.0,
             procDamageRoll: heroStats.ProcDamageBonusPct > 0 ? _rng.NextDouble() : 1.0);
-        double dealt = res.IsDodged ? 0 : (oneHit ? Math.Max(res.FinalDamage, mob.CurrentHp) : res.FinalDamage);
+        double dealt = res.IsDodged || mob.Invulnerable ? 0 : (oneHit ? Math.Max(res.FinalDamage, mob.CurrentHp) : res.FinalDamage);
         if (!res.IsDodged)
         {
             mob.CurrentHp = Math.Max(0, mob.CurrentHp - dealt);
@@ -86,6 +86,7 @@ public partial class CoopNetworkManager
         }
         if (dealt > 0) OnMobDamaged(mob, hero);
         EmitCombatVfx("attack", (float)mob.X, (float)mob.Z, (float)dealt, res.IsCrit || oneHit);
+        if (dealt > 0 && HeroStrikes.For(Content, hero.SectId, hero.Branch) is { } strike) BroadcastHeroHit(hero, mob, strike, res.IsCrit || oneHit);
 
         // Map gốc gọi hàm phóng kỹ năng trong cùng sự kiện sát thương (zqB), nên kỹ năng ra cả khi đòn này kết liễu.
         FireAutoCastSkill(s, mob);
@@ -98,6 +99,9 @@ public partial class CoopNetworkManager
             s.AttackSwing.Cancel();
         }
     }
+
+    private void BroadcastHeroHit(CombatEntity attacker, CombatEntity victim, HeroStrike strike, bool crit) =>
+        BroadcastCombatEvent(CombatNetEvents.HeroHit, CombatNetEvents.Serialize(new HeroHitDto(attacker.Id, victim.Id, strike, victim.X, victim.Z, crit)));
 
     private void FireAutoCastSkill(PlayerSession s, CombatEntity mob)
     {

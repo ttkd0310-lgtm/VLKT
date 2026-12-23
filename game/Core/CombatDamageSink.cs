@@ -27,7 +27,7 @@ public sealed class CombatDamageSink
     /// <summary>Trừ máu; trả về true nếu nạn nhân chết ở lần này. Chủ triệu hồi được tính là người gây.</summary>
     public bool Apply(CombatEntity? source, CombatEntity victim, double amount, string skillId)
     {
-        if (!victim.IsAlive || amount <= 0) return false;
+        if (!victim.IsAlive || victim.Invulnerable || amount <= 0) return false; // SetUnitInvulnerable chặn mọi sát thương
         var credited = ResolveCredit(source);
         if (credited is { OneHitKill: true } && !victim.IsPlayer && !victim.IsStaticDummy)
             amount = Math.Max(amount, victim.CurrentHp);

@@ -142,15 +142,8 @@ public sealed class RepeatableQuestEnv
     /// <summary>VsS: tổng tiền theo bạc, 1 vàng = Fh bạc (E5/Fh = vàng, phần dư = bạc).</summary>
     public void GiveBac(long amount)
     {
-        if (amount <= 0) return;
         // Bản gốc kẹp ở 9.999 vàng vì giới hạn lưu trữ của WC3; ở đây chỉ chặn tràn số.
-        // Cộng riêng phần bạc và phần vàng để không phải quy đổi cả ví ra bạc (dễ tràn long).
-        const long fh = RepeatableQuestConst.Fh;
-        long silver = Inv.Silver + amount % fh;
-        long addGold = amount / fh + silver / fh;
-        if (Inv.Gold > long.MaxValue - addGold) { Inv.Gold = long.MaxValue; Inv.Silver = fh - 1; return; }
-        Inv.Gold += addGold;
-        Inv.Silver = silver % fh;
+        if (amount > 0) Inv.AddSilver(amount);
     }
 
     public bool SpendBac(long amount)
@@ -439,8 +432,8 @@ public static partial class SuMonRules
 
         int sfv = st.SuMonBoss != "" ? 2 : 1;
         if (env.Rng.NextDouble() * 100 <= 10 && env.GiveItem(182)) env.Say("Bạn nhận được 1 Bộ Nấu Bếp!");
-        st.SuMonPoints++;
-        if (env.Rng.NextDouble() * 100 <= 15 * sfv || st.SuMonPoints % 5 == 0)
+        st.SuMonPoints += EarnRate;
+        if (env.Rng.NextDouble() * 100 <= 15 * sfv || st.SuMonPoints / EarnRate % 5 == 0)   // mỗi 5 nhiệm vụ
         {
             if (env.GiveItem(201)) env.Say("Bạn nhận được Lệnh Bài Sư Môn!");
         }
@@ -464,14 +457,14 @@ public static partial class SuMonRules
         // z1f và Mật Thất: R2I trước khi nhân Lệnh Thư và boss.
         double scale = 1 + .01 * env.SuMonBonusPercent();
         return ((long)((6 + 2 * tier) * RepeatableQuestConst.FZ * scale) * sfv,
-            (int)((90 + 10 * tier) * scale) * ov * sfv, (int)((45 + 5 * tier) * scale) * sfv);
+            (int)((90 + 10 * tier) * scale) * ov * sfv * EarnRate, (int)((45 + 5 * tier) * scale) * sfv);
     }
 
     private static void ApplySuMonReward(RepeatableQuestEnv env, int tier, int ov, int sfv, bool chamber)
     {
         int unit = RepeatableQuestConst.FZ;
         var (exp, diem, danhVong) = chamber && env.GuildRank == 0
-            ? (6 * unit + 2 * unit * tier * sfv, 90 + 10 * tier * ov * sfv, 45 + 5 * tier * sfv)
+            ? (6 * unit + 2 * unit * tier * sfv, (90 + 10 * tier * ov * sfv) * EarnRate, 45 + 5 * tier * sfv)
             : BaseReward(env, tier, ov, sfv);
         env.Say($"Hoàn thành nhiệm vụ Sư Môn nhận được phần thưởng {exp} kinh nghiệm, {diem} cống hiến sư môn, {danhVong} danh vọng");
         env.Prog.AddPoint("su_mon", diem);
@@ -540,7 +533,7 @@ public static partial class SuMonRules
         st.SuMonInMatThat = false;
         int sfv = st.SuMonBoss != "" ? 2 : 1;
         int tier = st.SuMonTier;
-        st.SuMonPoints++;
+        st.SuMonPoints += EarnRate;
         int ov = 1;
         if (env.Rng.NextDouble() * 100 <= 20 && env.TakeItem(200))
         {

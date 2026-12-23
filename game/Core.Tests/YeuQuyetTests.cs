@@ -68,12 +68,12 @@ public class YeuQuyetTests
         YeuQuyetRules.Equip(p, 2);
         Assert.Equal("Cần tách yếu quyết ra khỏi mật tịch!", Up());
         YeuQuyetRules.Unequip(p, 2);
-        bac = 29_999;
+        bac = 14_999;
         Assert.Equal("Không đủ ngân lượng!", Up());
-        bac = 30_000;
+        bac = 15_000;
         Assert.Equal("", Up());
         Assert.Equal(0, bac);
-        Assert.Equal(7, pieces);
+        Assert.Equal(8, pieces);
         YeuQuyetRules.Equip(p, 2);
         var m = YeuQuyetRules.Compute(p, 1);
         Assert.True(m.UO(3));

@@ -33,8 +33,8 @@ public sealed class MetalFormationPreset : FormationPreset
     protected override void Draw(float t, float env, int wave, float age, float surge)
     {
         _swords.Clear(); _slashes.Clear(); _dust.Clear(); _sparks.Clear();
-        _dust.Material.SetShaderParameter("clock", t);
-        _slashes.Material.SetShaderParameter("clock", t);
+        _dust.Material.SetShaderParameter(Interned.Name("clock"), t);
+        _slashes.Material.SetShaderParameter(Interned.Name("clock"), t);
         if (env > 0.002f)
         {
             Ring(t, env, surge);

@@ -15,6 +15,11 @@ public sealed class GroundLoot
     /// <summary>Điểm thu thập kỹ năng sống: đứng yên mãi, lấy xong không mất.</summary>
     public string? GatherNodeId { get; init; }
     public bool IsGatherNode => GatherNodeId != null;
+    /// <summary>Điểm khám phá của nội dung "Mở rộng": mỗi người tự tìm thấy một lần.</summary>
+    public DiscoverySpot? Discovery { get; init; }
+    public SpiritVein? Vein { get; init; }
+    /// <summary>Người đứng chờ nói chuyện của một sự kiện dọc đường; 0 = không phải.</summary>
+    public int RoadEventId { get; init; }
     /// <summary>0 = party/world loot; otherwise only this peer may see and pick it.</summary>
     public long OwnerPeerId { get; init; }
     public string LootId { get; set; } = Guid.NewGuid().ToString("N")[..8];
@@ -33,6 +38,21 @@ public sealed class PlayerSession
 {
     internal string? OpeningChest;
     internal TownScroll? ReturnScroll;
+    /// <summary>Chuyến thuyền đang đi.</summary>
+    internal FerryRide? Ferry;
+    /// <summary>Thử thách chạy của cao nhân đang làm, và lúc được gặp lại từng cao nhân (giờ mô phỏng của host).</summary>
+    internal CoopNetworkManager.HermitRun? Run;
+    /// <summary>Linh mạch đang tọa thiền, thiên kiếp đang độ, chuyến ngự kiếm đang bay.</summary>
+    internal SpiritVein? Meditating;
+    internal double MeditateSeconds;
+    internal long MeditateGain;
+    internal Tribulation? Tribulation;
+    internal bool TribulationBulk;
+    internal SwordFlight? Flight;
+    internal readonly Dictionary<string, double> HermitWaits = new();
+    /// <summary>Sự kiện dọc đường: chờ bao lâu nữa mới gặp tiếp, loại vừa gặp, hướng đang đi.</summary>
+    internal double RoadEventWait = RoadEventRules.FirstWait, RoadHeadX, RoadHeadZ, LastRoadX, LastRoadZ;
+    internal RoadEventKind? LastRoadEvent;
     internal double ReturnSeconds;
     /// <summary>Đích chạy tiếp sau khi xuống xe (nút đi nhanh của Sư Môn).</summary>
     internal (double X, double Z)? ReturnRunTo;
@@ -97,6 +117,8 @@ public sealed class PlayerSession
 public partial class CoopNetworkManager : Node
 {
     public const string GameVersion = "0.3.1-vlkt";
+    /// <summary>Host và client phải dùng cùng bố cục map, nếu không vị trí hai bên lệch nhau.</summary>
+    private static string HandshakeVersion => $"{GameVersion}/p{NetProtocol.Version}" + (WorldLayout.Active is { } l ? $"/{l.Id}" : "");
     public const int DefaultPort = 7777;
     public const int MaxPlayers = 4;
 
@@ -150,8 +172,13 @@ public partial class CoopNetworkManager : Node
         Multiplayer.ConnectedToServer += OnConnectedToServer;
         Multiplayer.ConnectionFailed += OnConnectionFailed;
 
+        VLKT.World.SeamlessWorldSwitch.Apply();
+        var (viewX, viewZ) = WorldLayout.Map(ViewFocusPos.X, ViewFocusPos.Y);
+        ViewFocusPos = new Vector2((float)viewX, (float)viewZ);
         LoadMapPortals();
         Pathing = PathingMap.LoadFromRaw(RawDataDir);
+        if (WorldLayout.Active is { } layout && Pathing is { } map)
+            System.Threading.Tasks.Task.Run(() => SeamlessRoads.Prepare(map, layout));
         if (Pathing != null)
         {
             GD.Print($"[VLKT] PathingMap loaded: {Pathing.Width}x{Pathing.Height} ({Pathing.CellMeters:F2}m/cell)");
@@ -169,6 +196,7 @@ public partial class CoopNetworkManager : Node
         Combat = new CombatWorld(Content.Skills, _rng)
         {
             Pathing = Pathing,
+            LeapLanding = (e, x, z) => SessionOfEntity(e.Id) is null ? null : Exploration?.Landing(e.X, e.Z, x, z),
             EntitySource = () => Sessions.Values.Select(p => p.Entity).Concat(Mobs.Values.Select(m => m.entity)).Concat(StressEntities())
         };
         Combat.OnCast += r => BroadcastCombatEvent(CombatNetEvents.Cast, CombatNetEvents.Serialize(CombatNetEvents.ToDto(r)));
@@ -282,7 +310,7 @@ public partial class CoopNetworkManager : Node
             return;
 
         s.MoveWaypoints.Clear();
-        var path = Pathfinder.FindPath(Pathing, s.Entity.X, s.Entity.Z, goalX, goalZ, maxExpandedNodes: 12000);
+        var path = SeamlessRoads.FindPath(Pathing, WorldLayout.Active, s.Entity.X, s.Entity.Z, goalX, goalZ);
         if (path.Count > 0)
         {
             foreach (var pt in path) s.MoveWaypoints.Enqueue(pt);
@@ -431,6 +459,10 @@ public partial class CoopNetworkManager : Node
                     {
                         // Boss Hoàng Kim / boss thế giới một lần do lịch edpy1 tạo (CoopWorldBosses), không đặt sẵn.
                         if (Content.WorldBosses.IsScheduled(sp.UnitId)) continue;
+                        // Boss cốt truyện chỉ hiện khi nói chuyện đúng bước nhiệm vụ (CoopStoryQuests.SpawnStoryBoss).
+                        if (Content.Story?.IsQuestSummoned(sp.UnitId) == true) continue;
+                        // NPC trung lập hiện theo giờ (CoopTimedNpcs), không phải quái.
+                        if (TimedEventNpcs.IsTimedNpc(sp.UnitId)) continue;
                         var ent = BuildMobEntity($"boss_{sp.UnitId}_{bossIdx++}", sp, isPreplacedBoss: true);
                         var ai = BuildMobAi(sp.UnitId);
                         Mobs[ent.Id] = (ent, ai, "world", 0.0);
@@ -518,10 +550,10 @@ public partial class CoopNetworkManager : Node
                 NoiKich = isInternal ? atk : 0,
                 NgoaiPhong = defPhy,
                 NoiPhong = defInt,
-                VoCuPct = cat?.VoCuPct ?? 0,
+                Element = cat?.RollElement(_rng) ?? ElementType.VoHe,
                 BaseAttackCooldown = cat?.AttackCooldown > 0 ? cat.AttackCooldown : 1.35,
                 TocChay = cat?.MoveSpeed ?? (isDummy ? 0 : 240)
-            }.WithJassMobStats(cat?.RawLevel ?? Math.Max(1, sp.Level), cat?.ChuyenSinh ?? 0, isBoss, scaled: false),
+            }.WithJassMobStats(cat?.RawLevel ?? Math.Max(1, sp.Level), cat?.ChuyenSinh ?? 0, isBoss, scaled: false, bossBase: cat?.JassCombatStats),
             CurrentHp = maxHp
         };
     }
@@ -564,6 +596,10 @@ public partial class CoopNetworkManager : Node
         Combat?.Tick(delta);
         TickChestWave(delta);
         EnsureGatherNodes();
+        TickWorldClock(delta);
+        TickExploration(delta);
+        TickCultivation(delta);
+        TickRoadEvents(delta);
         TickCastAll(delta);
         TickStress(delta);
 
@@ -578,13 +614,15 @@ public partial class CoopNetworkManager : Node
             if (s.PendingMove is { } pm && s.RepathCooldown <= 0)
             {
                 s.PendingMove = null;
-                if (!s.Death.IsDead && s.OpeningChest == null && !s.Entity.IsDancing && string.IsNullOrEmpty(s.AutoAttackTargetMobId))
+                if (!s.Death.IsDead && s.OpeningChest == null && s.Ferry == null && s.Flight == null && !s.Entity.IsDancing && string.IsNullOrEmpty(s.AutoAttackTargetMobId))
                     IssueMoveOrder(s, pm.x, pm.z, forceRecompute: false);
             }
             if (TickPlayerDeath(s, delta))
             {
                 s.OpeningChest = null;
                 s.ReturnScroll = null;
+                s.Ferry = null;
+                EndFlight(s);
                 s.Recovery.Advance(delta); // Keep the clock running but discard ticks while dead.
                 continue;
             }
@@ -601,7 +639,8 @@ public partial class CoopNetworkManager : Node
             }
 
             // Đang gồng: đứng yên, không đánh thường, không đi (mọi lệnh mới đã huỷ gồng ở Handle*).
-            bool ordersPaused = TickReturnScroll(s, delta) || TickChest(s,delta) || s.Entity.IsDisplaced || Combat?.IsChanneling(s.Entity) == true || s.Entity.IsDancing;
+            bool aboard = TickFerry(s, delta) || TickFlight(s, delta);
+            bool ordersPaused = aboard || TickReturnScroll(s, delta) || TickChest(s,delta) || s.Entity.IsDisplaced || Combat?.IsChanneling(s.Entity) == true || s.Entity.IsDancing;
             TickPlayerConfuse(s, delta);
             if (!ordersPaused) TickAttackMove(s);
 
@@ -692,12 +731,12 @@ public partial class CoopNetworkManager : Node
 
             if (s.Entity.ActionLockTimer <= 0)
             {
-                s.Entity.AnimState = playerMoved ? "Walk" : "Stand";
+                s.Entity.AnimState = s.Ferry != null ? FerryRide.AnimState : s.Flight != null ? SwordFlight.AnimState : playerMoved ? "Walk" : "Stand";
             }
             if (playerMoved) TickMapPortals(s);
 
             // Companion AI (Đồng Hành)
-            if (s.Companion != null)
+            if (s.Companion != null && !aboard)
             {
                 s.Companion.Tick(delta);
                 double targetCx = s.Entity.X - 2.2;
@@ -761,7 +800,7 @@ public partial class CoopNetworkManager : Node
                     }
                 }
                 // Attack player's target if nearby
-                if (!string.IsNullOrEmpty(s.AutoAttackTargetMobId) && Mobs.TryGetValue(s.AutoAttackTargetMobId, out var cmt) && cmt.entity.IsAlive)
+                if (!string.IsNullOrEmpty(s.AutoAttackTargetMobId) && Mobs.TryGetValue(s.AutoAttackTargetMobId, out var cmt) && cmt.entity is { IsAlive: true, Invulnerable: false })
                 {
                     if (s.Companion.AttackCooldownTimer <= 0 && double.Hypot(cmt.entity.X - s.Companion.X, cmt.entity.Z - s.Companion.Z) < 6.0)
                     {
@@ -771,6 +810,7 @@ public partial class CoopNetworkManager : Node
                         double dmg = Math.Max(15, curStats.NgoaiCong * 0.45);
                         cmt.entity.CurrentHp = Math.Max(0, cmt.entity.CurrentHp - dmg);
                         EmitCombatVfx("companion", (float)cmt.entity.X, (float)cmt.entity.Z, (float)dmg, false);
+                        BroadcastHeroHit(s.Companion, cmt.entity, HeroStrike.Slash, false);
                         if (!cmt.entity.IsAlive) HandleMobKilled(s, cmt.entity);
                     }
                 }
@@ -786,11 +826,13 @@ public partial class CoopNetworkManager : Node
         TickWorldBosses(delta);
 
         // 2. Mobs AI & Respawn (spatially culled for 60 FPS with 1,192+ world mobs)
-        var allPlayers = Sessions.Values.Select(p => p.Entity).ToList();
+        var allPlayers = Sessions.Values.Where(p => p.Flight == null).Select(p => p.Entity).ToList();
         allPlayers.AddRange(PlayerPets().Where(p => !p.Invulnerable));
         double aiRadiusSq = AiActiveRadiusMeters * AiActiveRadiusMeters;
         _activeMobs.Clear();
-        foreach (var mobId in Mobs.Keys.ToList())
+        _mobIds.Clear();
+        _mobIds.AddRange(Mobs.Keys);
+        foreach (var mobId in _mobIds)
         {
             var (mob, ai, zId, respawnTimer) = Mobs[mobId];
             if (!mob.IsAlive)
@@ -842,37 +884,9 @@ public partial class CoopNetworkManager : Node
             if (!nearAnyPlayer && !ai.NeedsTickWithoutPlayers) continue;
 
             mob.Tick(delta);
+            UpdatePartyScaling(mob);
             _activeMobs.Add(mob);
-            if (!mob.IsStaticDummy)
-            {
-                var zonePlayers = zId == "world"
-                    ? allPlayers
-                    : Sessions.Values.Where(p => ZoneSpace.Same(p.ZoneId, zId)).Select(p => p.Entity).Concat(PetsInZone(zId)).ToList();
-                if (zId == ActiveDungeonZoneId && _dgEscortEntity != null && _dgEscortEntity.IsAlive)
-                    zonePlayers.Add(_dgEscortEntity);
-                if (zonePlayers.Count > 0 || ai.NeedsTickWithoutPlayers)
-                {
-                    ai.Update(
-                        mob,
-                        zonePlayers,
-                        delta,
-                        _rng,
-                        onHit: (victim, dmgRes) =>
-                        {
-                            EmitCombatVfx("mob_attack", (float)victim.X, (float)victim.Z, (float)dmgRes.FinalDamage, dmgRes.IsCrit);
-                            if (!dmgRes.IsDodged)
-                                BroadcastCombatEvent(CombatNetEvents.MobHit, CombatNetEvents.Serialize(
-                                    new MobHitDto(mob.Id, mob.UnitTypeId, victim.Id, victim.X, victim.Z, dmgRes.IsCrit)));
-                        },
-                        pathing: Pathing,
-                        onAttacked: (attacker, victim) => Combat?.ReactToBasicAttack(attacker, victim),
-                        tryCast: (m, skill, t) => Combat != null && Combat.TryMobCast(m, skill, t),
-                        attackProc: (m, skill, t) => Combat != null && Combat.TryMobAttackProc(m, skill, t),
-                        onMissile: victim => BroadcastCombatEvent(CombatNetEvents.MobShot, CombatNetEvents.Serialize(
-                            new MobShotDto(mob.Id, mob.UnitTypeId, victim.Id))),
-                        onEffects: (victim, def) => Combat?.ApplyMobAttackEffects(mob, victim, def));
-                }
-            }
+            if (!mob.IsStaticDummy) TickMobAi(mob, ai, zId, allPlayers, delta);
         }
 
         // 2b. Va chạm unit: quái không đứng chồng lên nhau hay lên anh hùng (WC3 collision).
@@ -885,7 +899,7 @@ public partial class CoopNetworkManager : Node
 
         // 3. Đồ Dã Tẩu / bình máu / mana tự vào túi; rồi đếm ngược biến mất
         TickAutoPickup();
-        foreach (var lid in GroundLoots.Keys.ToList())
+        if (GroundLoots.Count > 0) foreach (var lid in GroundLoots.Keys.ToList())
         {
             GroundLoots[lid].DespawnTimer -= delta;
             if (GroundLoots[lid].DespawnTimer <= 0) GroundLoots.Remove(lid);
@@ -899,11 +913,19 @@ public partial class CoopNetworkManager : Node
             {
                 FailDungeon("Đã hết thời gian");
             }
+            else if (ActiveDungeon.TimedOut)
+            {
+                if (Sessions.Values.FirstOrDefault(p => p.ZoneId == ActiveDungeonZoneId) is { } someone) AdvanceOrCompleteDungeonStage(someone, "");
+            }
             else
             {
                 TickDungeonMechanics(delta);
             }
         }
+
+        TickDungeonChests(delta);
+        TickStageGather(delta);
+        TickQuyMon(delta);
 
         TickClientSync(delta);
 
@@ -924,6 +946,45 @@ public partial class CoopNetworkManager : Node
             foreach (var player in Sessions.Values) Checkpoint(player);
         }
         PlaytestTickEnd(delta);
+    }
+
+    private readonly List<string> _mobIds = new();
+
+    /// <summary>
+    /// AI của một quái đang hoạt động. Để riêng khỏi vòng lặp của _PhysicsProcess: các lambda ở đây giữ biến mob/ai,
+    /// nằm trong vòng lặp thì mỗi nhịp phải cấp phát cho cả hơn 1.200 quái trên bản đồ, kể cả con đứng ngoài tầm.
+    /// </summary>
+    private void TickMobAi(CombatEntity mob, MobAiController ai, string zId, List<CombatEntity> allPlayers, double delta)
+    {
+        var zonePlayers = zId == "world"
+            ? allPlayers
+            : Sessions.Values.Where(p => ZoneSpace.Same(p.ZoneId, zId)).Select(p => p.Entity).Concat(PetsInZone(zId)).ToList();
+        if (zId == ActiveDungeonZoneId && _dgEscortEntity != null && _dgEscortEntity.IsAlive)
+            zonePlayers.Add(_dgEscortEntity);
+        if (mob.Id.StartsWith(RoadEventPrefix) && _roadEvents.FirstOrDefault(e => mob.Id.StartsWith(e.Tag)) is { Done: false } ev)
+            zonePlayers = zonePlayers.Concat(ev.Friends).ToList();
+        if (zonePlayers.Count > 0 || ai.NeedsTickWithoutPlayers)
+        {
+            ai.Update(
+                mob,
+                zonePlayers,
+                delta,
+                _rng,
+                onHit: (victim, dmgRes) =>
+                {
+                    EmitCombatVfx("mob_attack", (float)victim.X, (float)victim.Z, (float)dmgRes.FinalDamage, dmgRes.IsCrit);
+                    if (!dmgRes.IsDodged)
+                        BroadcastCombatEvent(CombatNetEvents.MobHit, CombatNetEvents.Serialize(
+                            new MobHitDto(mob.Id, mob.UnitTypeId, victim.Id, victim.X, victim.Z, dmgRes.IsCrit)));
+                },
+                pathing: Pathing,
+                onAttacked: (attacker, victim) => Combat?.ReactToBasicAttack(attacker, victim),
+                tryCast: (m, skill, t) => Combat != null && Combat.TryMobCast(m, skill, t),
+                attackProc: (m, skill, t) => Combat != null && Combat.TryMobAttackProc(m, skill, t),
+                onMissile: victim => BroadcastCombatEvent(CombatNetEvents.MobShot, CombatNetEvents.Serialize(
+                    new MobShotDto(mob.Id, mob.UnitTypeId, victim.Id))),
+                onEffects: (victim, def) => Combat?.ApplyMobAttackEffects(mob, victim, def));
+        }
     }
 
     // Chuỗi snapshot của từng thực thể dựng một lần mỗi lượt gửi rồi dùng chung cho mọi người chơi
@@ -947,6 +1008,7 @@ public partial class CoopNetworkManager : Node
             }
             AppendPetSnapshot(parts, session.ZoneId);
             AppendLinhDieuSnapshot(parts, session.ZoneId);
+            if (session.ZoneId != ActiveDungeonZoneId) AppendRoadEventSnapshot(parts, session);
             if (session.ZoneId == ActiveDungeonZoneId && _dgEscortEntity != null && _dgEscortEntity.IsAlive)
             {
                 parts.Add(FormattableString.Invariant($"C|{_dgEscortEntity.Id}|{_dgEscortEntity.Name}|{_dgEscortEntity.Level}|{_dgEscortEntity.X:F2}|{_dgEscortEntity.Z:F2}|{_dgEscortEntity.CurrentHp:F0}|{_dgEscortEntity.GetEffectiveStats().MaxHp:F0}|{_dgEscortEntity.FacingDeg:F0}|{_dgEscortEntity.AnimState}|{_dgEscortEntity.ActionSeq}|{_dgEscortEntity.UnitTypeId}"));
@@ -974,8 +1036,9 @@ public partial class CoopNetworkManager : Node
                 if (!inHeroRange && !inCamRange) continue;
                 if (!_snapTokenCache.TryGetValue(m.entity, out var tok))
                 {
+                    var stats = m.entity.GetEffectiveStats();
                     tok = FormattableString.Invariant(
-                        $"M|{m.entity.Id}|{m.entity.Name}|{m.entity.Level}|{m.entity.X:F2}|{m.entity.Z:F2}|{m.entity.CurrentHp:F0}|{m.entity.GetEffectiveStats().MaxHp:F0}|{(m.entity.IsBoss ? 1 : 0)}|{m.entity.UnitTypeId}|{m.entity.FacingDeg:F0}|{m.entity.ChuyenSinh}|{m.entity.AnimState}|{m.entity.ActionSeq}");
+                        $"M|{m.entity.Id}|{m.entity.Name}|{m.entity.Level}|{m.entity.X:F2}|{m.entity.Z:F2}|{m.entity.CurrentHp:F0}|{stats.MaxHp:F0}|{(m.entity.IsBoss ? 1 : 0)}|{m.entity.LookModel ?? m.entity.UnitTypeId}|{m.entity.FacingDeg:F0}|{m.entity.ChuyenSinh}|{m.entity.AnimState}|{m.entity.ActionSeq}|{(int)stats.Element}");
                     _snapTokenCache[m.entity] = tok;
                 }
                 parts.Add(tok);
@@ -1064,7 +1127,7 @@ public partial class CoopNetworkManager : Node
                 return;
             }
         }
-        RpcId(1, MethodName.RpcHandshake, versionOverride ?? $"{GameVersion}/p{NetProtocol.Version}", Content.ContentHash, playerId, charName, sectId, branch, testMaxLevel, packet);
+        RpcId(1, MethodName.RpcHandshake, versionOverride ?? HandshakeVersion, Content.ContentHash, playerId, charName, sectId, branch, testMaxLevel, packet);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -1072,9 +1135,9 @@ public partial class CoopNetworkManager : Node
     {
         if (!IsHost) return;
         long sender = Multiplayer.GetRemoteSenderId();
-        if (clientVersion != $"{GameVersion}/p{NetProtocol.Version}" || (!string.IsNullOrEmpty(Content.ContentHash) && clientHash != Content.ContentHash))
+        if (clientVersion != HandshakeVersion || (!string.IsNullOrEmpty(Content.ContentHash) && clientHash != Content.ContentHash))
         {
-            RpcId(sender, MethodName.RpcHandshakeResult, false, $"Sai phiên bản/giao thức/dữ liệu! Host={GameVersion}/p{NetProtocol.Version}/{Content.ContentHash}, bạn={clientVersion}/{clientHash}");
+            RpcId(sender, MethodName.RpcHandshakeResult, false, $"Sai phiên bản/giao thức/dữ liệu! Host={HandshakeVersion}/{Content.ContentHash}, bạn={clientVersion}/{clientHash}");
             return;
         }
         if (Sessions.ContainsKey(sender)) return;
@@ -1119,8 +1182,11 @@ public partial class CoopNetworkManager : Node
             AutoPlay = loaded?.AutoPlay ?? new Core.AutoPlay.AutoPlayConfig()
         };
 
+        session.Inventory.AddSilver(0); // file lưu cũ có thể còn dồn bạc chưa đổi sang vàng
+
         if (loaded != null && Content.Sandbox is { } saveCatalog)
         {
+            saveCatalog.RestoreShopThiPhu(session.Inventory);
             var restored = saveCatalog.RestoreLegacyGear(session.Inventory);
             if (restored.Converted + restored.Unresolved > 0)
                 GD.Print($"[VLKT] Legacy gear: converted={restored.Converted}, preserved={restored.Unresolved}");
@@ -1141,7 +1207,7 @@ public partial class CoopNetworkManager : Node
             Level = loaded?.Level ?? 1,
             Exp = loaded?.Exp ?? 0,
             ChuyenSinh = session.Progression.ChuyenSinh,
-            SkillPoints = loaded?.SkillPoints ?? 5,
+            SkillPoints = loaded?.SkillPoints ?? SkillPointRules.StartingPoints,
             X = (loaded != null && (Math.Abs(loaded.PosX) > 0.1 || Math.Abs(loaded.PosZ) > 0.1)) ? loaded.PosX : -316.0,
             Z = (loaded != null && (Math.Abs(loaded.PosX) > 0.1 || Math.Abs(loaded.PosZ) > 0.1)) ? loaded.PosZ : 328.0,
             Potentials = loaded?.Potentials ?? new PotentialStats { UnspentPoints = 4 } /* map gốc: cấp 1 có 4 điểm (qJ), trần 2 (qt) */,
@@ -1176,6 +1242,8 @@ public partial class CoopNetworkManager : Node
             {
                 session.Entity.SkillLevels[branchDef.SkillIds[0]] = 1;
             }
+            if (loaded != null && SkillPointRules.RestoreMissing(session.Entity, Content.Skills, StartingSkillId(session.Entity)) is > 0 and var restored)
+                SendSystemMsgToPeer(peerId, $"Đã bù {restored} điểm kỹ năng bị thiếu từ những lần tẩy điểm trước.");
             if (loaded == null)
             {
                 session.Inventory.AddItem("pot_hp_1", 5);
@@ -1286,6 +1354,7 @@ public partial class CoopNetworkManager : Node
     private void HandleMoveOrder(long peerId, float x, float z)
     {
         if (!Sessions.TryGetValue(peerId, out var s)) return;
+        if (s.Flight is { } flight) { SteerFlight(s, flight, x, z); return; }
         if (s.Death.IsDead || BusyWithWork(s) || s.ReturnScroll != null) return;
         // Đang múa (YeC2): map gốc zww/Vjf huỷ mọi lệnh đi/đánh.
         if (s.Entity.IsDancing) return;
@@ -1353,6 +1422,9 @@ public partial class CoopNetworkManager : Node
             return;
         }
         if (loot.IsResourceChest) { BeginChest(s,loot); return; }
+        if (loot.Discovery is { } spot) { BeginDiscovery(s, spot); return; }
+        if (loot.Vein is { } vein) { BeginMeditation(s, vein); return; }
+        if (loot.RoadEventId > 0) { TalkOnRoad(s, loot); return; }
         if (loot.IsGatherNode) { BeginGather(s,loot); return; }
         if (!string.IsNullOrEmpty(loot.ItemId))
         {
@@ -1365,7 +1437,7 @@ public partial class CoopNetworkManager : Node
                 return;
             }
         }
-        if (loot.Silver > 0) s.Inventory.Silver += loot.Silver;
+        if (loot.Silver > 0) s.Inventory.AddSilver(loot.Silver);
         GroundLoots.Remove(lootId);
         OnAudioEvent?.Invoke(loot.Silver > 0 && string.IsNullOrEmpty(loot.ItemId) ? "gold" : "loot");
         SendSystemMsgToPeer(peerId, $"Đã nhặt: {loot.DisplayName}");
@@ -1442,16 +1514,18 @@ public partial class CoopNetworkManager : Node
     private void HandleMobKilled(PlayerSession killer, CombatEntity mob)
     {
         mob.AnimState = "Death";
-        mob.DeathCorpseTimer = 1.6;
+        Content.Mobs.TryGetValue(mob.UnitTypeId, out var def);
+        mob.DeathCorpseTimer = CuongThiRules.CorpseSecondsAfterDeath(string.IsNullOrEmpty(def?.RawUnitId) ? mob.UnitTypeId : def.RawUnitId);
         GrantEliteKillBonus(killer, mob);
         OnWorldMobKilled(killer, mob);
         OnCaoThuKilled(killer, mob);
         HkhOnKill(killer, mob);
-        Content.Mobs.TryGetValue(mob.UnitTypeId, out var def);
+        OnKillGainSatLuc(mob);
         GrantKillExperience(killer, mob, Content.Sandbox?.Units.GetValueOrDefault(def?.RawUnitId ?? mob.UnitTypeId));
 
         // Static dummy (Cọc Gỗ, Cơ Quan Mộc Nhân, Tháp Canh...) không rớt đồ hay tiền.
         bool currencyAwarded = false;
+        var recipients = LootRecipients(killer, mob);
         if (!mob.IsStaticDummy)
         {
             string dropId = !string.IsNullOrEmpty(mob.DropTableId) ? mob.DropTableId : (def?.DropTableId ?? "");
@@ -1462,83 +1536,86 @@ public partial class CoopNetworkManager : Node
                 int effectiveCs = isDungeonEntity && ActiveDungeon != null ? ActiveDungeon.EffectiveChuyenSinh : killer.Entity.ChuyenSinh;
                 if (isDungeonEntity && ActiveDungeon != null)
                 {
-                    if (DungeonRewards.Manual(mob.UnitTypeId, killer.Entity.ChuyenSinh, effectiveCs) is int book
-                        && ResolveJassItem(book) is { } id)
-                    {
-                        DungeonRewards.Give(killer.Inventory, id);
-                        SendSystemMsgToPeer(killer.PeerId, $"Thưởng phụ bản: {Content.Items[id].Name}.");
-                        GD.Print($"[DungeonLoot] unit={mob.UnitTypeId} manual={book} peer={killer.PeerId}");
-                        currencyAwarded = true;
-                    }
-                    if (ActiveDungeon.Def.Id == "cuu_tang_yeu_thap" && mob.IsBoss && _rng.Next(101) <= 15
-                        && ResolveJassItem(451) is { } notebook)
-                    {
-                        DungeonRewards.Give(killer.Inventory, notebook);
-                        currencyAwarded = true;
-                    }
-                    if (dropId == "drop_npd_chest")
-                    {
-                        string reward = DungeonRewards.OpenNhatPhamChest(killer.Inventory, killer.Progression, _rng);
-                        SendSystemMsgToPeer(killer.PeerId, $"Bảo Rương Nhất Phẩm Đường: {reward}.");
-                        GD.Print($"[DungeonLoot] chest={dropId} peer={killer.PeerId} reward={reward}");
-                        currencyAwarded = true;
-                    }
-                }
-                var roll = isDungeonEntity && ActiveDungeon != null
-                    ? DungeonRewards.RollKill(ActiveDungeon, Content.DropTables, dt,
-                        mob.Id.StartsWith("dg_boss_"), mob.Id.StartsWith("dg_mob_"), _rng, Sessions.Count)
-                    : dt.RollDetailed(killer.Entity.GetEffectiveStats().MayMan, _rng, effectiveCs: effectiveCs, playerCount: Sessions.Count);
-
-                if (roll.Silver > 0 || roll.Gold > 0)
-                {
-                    var recipients = Sessions.Values
-                        .Where(p => p.PeerId == killer.PeerId
-                            || (!isDungeonEntity && !dropId.StartsWith("drop_thb_") && ZoneSpace.Same(p.ZoneId, killer.ZoneId) && !p.Death.IsDead && double.Hypot(p.Entity.X - mob.X, p.Entity.Z - mob.Z) <= 35.0))
-                        .ToList();
-                    int partyCount = Math.Max(1, recipients.Count);
-                    int silverEach = roll.Silver > 0 ? Math.Max(1, roll.Silver / partyCount) : 0;
-                    int goldEach = roll.Gold > 0 ? Math.Max(1, roll.Gold / partyCount) : 0;
-
                     foreach (var p in recipients)
                     {
-                        if (silverEach > 0) p.Inventory.Silver += silverEach;
-                        if (goldEach > 0) p.Inventory.Gold += goldEach;
-                        if (goldEach > 0 || mob.IsBoss)
-                        {
-                            string rewardText = (silverEach > 0 && goldEach > 0)
-                                ? $"+{silverEach:N0} Bạc, +{goldEach:N0} Vàng"
-                                : goldEach > 0 ? $"+{goldEach:N0} Vàng" : $"+{silverEach:N0} Bạc";
-                            SendSystemMsgToPeer(p.PeerId, $"Chiến lợi phẩm từ {mob.Name}: {rewardText}.");
-                        }
+                        if (DungeonRewards.Manual(mob.UnitTypeId, p.Entity.ChuyenSinh, effectiveCs) is not int book
+                            || ResolveJassItem(book) is not { } id) continue;
+                        DungeonRewards.Give(p.Inventory, id);
+                        SendSystemMsgToPeer(p.PeerId, $"Thưởng phụ bản: {Content.Items[id].Name}.");
+                        GD.Print($"[DungeonLoot] unit={mob.UnitTypeId} manual={book} peer={p.PeerId}");
+                        currencyAwarded = true;
                     }
-                    if (goldEach > 0 || mob.IsBoss) OnAudioEvent?.Invoke("gold");
-                    currencyAwarded = true;
-                }
-
-                int k = 0;
-                foreach (var (itemId, qty) in roll.Items)
-                {
-                    var itemDef = Content.Items.GetValueOrDefault(itemId);
-                    double angle = isDungeonEntity ? k * Math.Tau / roll.Items.Count : k * 1.5;
-                    double radius = isDungeonEntity ? Math.Clamp(roll.Items.Count * 0.45, 1.1, 4) : 1.1;
-                    var (x, z) = ResolveWalkablePos(mob.X + Math.Cos(angle) * radius, mob.Z + Math.Sin(angle) * radius);
-                    var l = new GroundLoot
+                    if (ActiveDungeon.Def.Id == "cuu_tang_yeu_thap" && mob.IsBoss && ResolveJassItem(451) is { } notebook)
+                        foreach (var p in recipients.Where(_ => _rng.Next(101) <= 15))
+                        {
+                            DungeonRewards.Give(p.Inventory, notebook);
+                            currencyAwarded = true;
+                        }
+                    if (dropId == "drop_npd_chest")
                     {
-                        DungeonInstanceId = isDungeonEntity ? ActiveDungeon?.InstanceId : null,
-                        DungeonStage = ActiveDungeon?.CurrentStageIndex ?? -1,
-                        ZoneId = killer.ZoneId, ItemId = itemId, Quantity = qty,
-                        DisplayName = itemDef?.Name ?? itemId,
-                        Rarity = itemDef?.Rarity ?? ItemRarity.Green,
-                        X = x, Z = z
-                    };
-                    GroundLoots[l.LootId] = l;
-                    k++;
+                        foreach (var p in recipients)
+                        {
+                            string reward = DungeonRewards.OpenNhatPhamChest(p.Inventory, p.Progression, _rng);
+                            SendSystemMsgToPeer(p.PeerId, $"Bảo Rương Nhất Phẩm Đường: {reward}.");
+                            GD.Print($"[DungeonLoot] chest={dropId} peer={p.PeerId} reward={reward}");
+                        }
+                        currencyAwarded = true;
+                    }
                 }
-                if (isDungeonEntity && mob.IsBoss)
-                    GD.Print($"[DungeonLoot] boss={mob.UnitTypeId} table={dropId} cs={effectiveCs} pos={mob.X:F1},{mob.Z:F1} drops={string.Join(", ", roll.Items)}");
+                // Mỗi người có bản riêng nên số lượng tính như đi một mình (playerCount = 1).
+                // Trong phụ bản và với boss ngoài bản đồ, mỗi người có một lượt tung riêng; quái khác tung một lần cho cả nhóm.
+                var rolls = isDungeonEntity && ActiveDungeon is { } run
+                    ? recipients.Select(p => (Group: new List<PlayerSession> { p }, Roll: DungeonRewards.RollKill(run, Content.DropTables, dt,
+                        mob.Id.StartsWith("dg_boss_"), mob.Id.StartsWith("dg_mob_"), _rng, 1, p.PlayerId))).ToList()
+                    : mob.IsBoss
+                    ? recipients.Select(p => (Group: new List<PlayerSession> { p },
+                        Roll: dt.RollDetailed(p.Entity.GetEffectiveStats().MayMan, _rng, effectiveCs: effectiveCs, playerCount: 1))).ToList()
+                    : [(recipients, dt.RollDetailed(killer.Entity.GetEffectiveStats().MayMan, _rng, effectiveCs: effectiveCs, playerCount: 1))];
+
+                bool goldSound = false;
+                foreach (var (group, roll) in rolls)
+                {
+                    if (roll.Silver > 0 || roll.Gold > 0)
+                    {
+                        // Quái đã mạnh lên theo số người thì ai cũng nhận đủ; quái thường ngoài bản đồ chia đều cho người còn sống.
+                        bool fullShare = isDungeonEntity || ScalesWithParty(mob);
+                        var paid = fullShare ? group : group.Where(p => p.PeerId == killer.PeerId || !p.Death.IsDead).ToList();
+                        int partyCount = fullShare ? 1 : Math.Max(1, paid.Count);
+                        int silverEach = roll.Silver > 0 ? Math.Max(1, roll.Silver / partyCount) : 0;
+                        int goldEach = roll.Gold > 0 ? Math.Max(1, roll.Gold / partyCount) : 0;
+
+                        foreach (var p in paid)
+                        {
+                            if (silverEach > 0) p.Inventory.AddSilver(silverEach);
+                            if (goldEach > 0) p.Inventory.Gold += goldEach;
+                            if (goldEach > 0 || mob.IsBoss)
+                            {
+                                string rewardText = (silverEach > 0 && goldEach > 0)
+                                    ? $"+{silverEach:N0} Bạc, +{goldEach:N0} Vàng"
+                                    : goldEach > 0 ? $"+{goldEach:N0} Vàng" : $"+{silverEach:N0} Bạc";
+                                SendSystemMsgToPeer(p.PeerId, $"Chiến lợi phẩm từ {mob.Name}: {rewardText}.");
+                            }
+                        }
+                        goldSound |= goldEach > 0 || mob.IsBoss;
+                        currencyAwarded = true;
+                    }
+
+                    int k = 0;
+                    foreach (var (itemId, qty) in roll.Items)
+                    {
+                        double angle = isDungeonEntity ? k * Math.Tau / roll.Items.Count : k * 1.5;
+                        double radius = isDungeonEntity ? Math.Clamp(roll.Items.Count * 0.45, 1.1, 4) : 1.1;
+                        var (x, z) = ResolveWalkablePos(mob.X + Math.Cos(angle) * radius, mob.Z + Math.Sin(angle) * radius);
+                        DropForEach(group, killer.ZoneId, itemId, qty, x, z, isDungeonEntity ? ActiveDungeon : null);
+                        k++;
+                    }
+                    if (isDungeonEntity && mob.IsBoss)
+                        GD.Print($"[DungeonLoot] boss={mob.UnitTypeId} table={dropId} cs={effectiveCs} peer={group[0].PeerId} pos={mob.X:F1},{mob.Z:F1} drops={string.Join(", ", roll.Items)}");
+                }
+                if (goldSound) OnAudioEvent?.Invoke("gold");
             }
         }
-        if (!mob.IsStaticDummy) DropCreepKillItems(killer, mob, def?.RawUnitId ?? mob.UnitTypeId);
+        if (!mob.IsStaticDummy) DropCreepKillItems(killer, recipients, mob, def?.RawUnitId ?? mob.UnitTypeId);
         if (currencyAwarded)
         {
             PushAllPlayerStates();
@@ -1567,7 +1644,7 @@ public partial class CoopNetworkManager : Node
                 else if (mob.Id.StartsWith("dg_mob_"))
                 {
                     // Hồi sinh quái nếu ải cần nhiều lượt giết hơn số lượng sống đồng thời (vd Tàng Kiếm ải 1: 15/20, Nhất Phẩm Đường: 16/30)
-                    if (curStg.MobRespawnSeconds > 0 && ActiveDungeon.RemainingWaveMobs > 1)
+                    if (curStg.MobRespawnSeconds > 0 && (curStg.MobRespawnUntilBossDead || ActiveDungeon.RemainingWaveMobs > 1))
                     {
                         _dgPendingRespawns.Add((_dgStageElapsed + curStg.MobRespawnSeconds, mob.UnitTypeId,
                             curStg.MobCenterX ?? mob.HomeX, curStg.MobCenterZ ?? mob.HomeZ,
@@ -1584,10 +1661,12 @@ public partial class CoopNetworkManager : Node
                             {
                                 void GrantStageTable(DropTable table)
                                 {
-                                    var roll = table.RollDetailed(killer.Entity.GetEffectiveStats().MayMan, _rng,
-                                        effectiveCs: ActiveDungeon.EffectiveChuyenSinh, playerCount: Sessions.Count, dungeon: ActiveDungeon);
-                                    foreach (var (itemId, qty) in roll.Items)
-                                        DungeonRewards.Give(killer.Inventory, itemId, qty);
+                                    foreach (var p in recipients)
+                                    {
+                                        var roll = table.RollDetailed(p.Entity.GetEffectiveStats().MayMan, _rng,
+                                            effectiveCs: ActiveDungeon.EffectiveChuyenSinh, playerCount: 1, dungeon: ActiveDungeon, owner: p.PlayerId);
+                                        foreach (var (itemId, qty) in roll.Items) DungeonRewards.Give(p.Inventory, itemId, qty);
+                                    }
                                 }
                                 // zKA rolls the normal stage first, including on the final wave.
                                 if (ActiveDungeon.Def.Id == "thai_hu")
@@ -1624,7 +1703,7 @@ public partial class CoopNetworkManager : Node
                             AdvanceOrCompleteDungeonStage(killer, mob.UnitTypeId);
                         }
                     }
-                    else if (ActiveDungeon.RemainingWaveMobs <= 3 || ActiveDungeon.RemainingWaveMobs % 5 == 0)
+                    else if (ActiveDungeon.RemainingWaveMobs is > 0 and <= 3 || ActiveDungeon.RemainingWaveMobs > 0 && ActiveDungeon.RemainingWaveMobs % 5 == 0)
                     {
                         BroadcastChatAll("[Phụ Bản]", $"{curStg.Name}: còn {ActiveDungeon.RemainingWaveMobs}/{ActiveDungeon.TotalWaveMobs} mục tiêu.");
                     }
@@ -1634,29 +1713,7 @@ public partial class CoopNetworkManager : Node
             }
             else if (mob.Id.StartsWith("dg_boss_"))
             {
-                // Lương Sơn Bạc Ải 3 (L94618, L94629): Lý Quỳ chết -> gọi Lỗ Trí Thâm ngay; cả 2 chết -> gọi Lâm Xung ngay
-                if (curStg.MechanicType == "lsb_ai3_ba_boss")
-                {
-                    if (mob.UnitTypeId == "n07Y")
-                    {
-                        var ltt = _dgPendingBosses.FirstOrDefault(p => p.boss.UnitId == "n07Z");
-                        if (ltt.boss != null)
-                        {
-                            _dgPendingBosses.Remove(ltt);
-                            SpawnDungeonBossEntity(ActiveDungeonZoneId, curStg, ltt.boss.UnitId, ltt.boss.Name, ltt.boss.Hp, ltt.boss.DropTableId, ltt.boss.SpawnX, ltt.boss.SpawnZ, ltt.bossIdx);
-                        }
-                    }
-                    else if (mob.UnitTypeId == "n07Z")
-                    {
-                        var lx = _dgPendingBosses.FirstOrDefault(p => p.boss.UnitId == "n080");
-                        if (lx.boss != null)
-                        {
-                            _dgPendingBosses.Remove(lx);
-                            SpawnDungeonBossEntity(ActiveDungeonZoneId, curStg, lx.boss.UnitId, lx.boss.Name, lx.boss.Hp, lx.boss.DropTableId, lx.boss.SpawnX, lx.boss.SpawnZ, lx.bossIdx);
-                        }
-                    }
-                }
-
+                SkipBossClock(mob.UnitTypeId);
                 bool stageCleared = ActiveDungeon.RecordBossKilled();
 
                 // Boss hồi sinh nhiều lần trong cùng ải (vd Tử Quang Các ải 2: Bá Kiều x3, L100868-100884)
@@ -1686,69 +1743,9 @@ public partial class CoopNetworkManager : Node
         if (ActiveDungeon == null || ActiveDungeon.WaitingForNextStage) return;
         var prevStage = ActiveDungeon.CurrentStage;
         string finishedStageName = prevStage?.Name ?? "";
-        if (!ReferenceEquals(_hkhStageRun, ActiveDungeon) || _hkhStageMark != ActiveDungeon.CurrentStageIndex)
-        {
-            _hkhStageRun = ActiveDungeon;
-            _hkhStageMark = ActiveDungeon.CurrentStageIndex;
-            foreach (var member in Sessions.Values.Where(p => p.ZoneId == ActiveDungeonZoneId))
-                HkhOnStage(member, ActiveDungeon.Def.Id, ActiveDungeon.CurrentStageIndex + 1);
-        }
-        int activity = ActiveDungeon.TakeStageActivity();
-        foreach (var member in Sessions.Values.Where(p => p.ZoneId == ActiveDungeonZoneId))
-        {
-            if (Content.Sandbox is { } data)
-            {
-                foreach (var group in data.RollPersonalRewards(ActiveDungeon, _rng).GroupBy(id => id))
-                {
-                    string reward = group.Key;
-                    int quantity = group.Count();
-                    DungeonRewards.Give(member.Inventory, reward, quantity);
-                    SendSystemMsgToPeer(member.PeerId, $"Thưởng phụ bản: {Content.Items[reward].Name} x{quantity}.");
-                    GD.Print($"[StageLoot] peer={member.PeerId} item={reward} qty={quantity}");
-                }
-            }
-        }
-        if (activity > 0)
-        {
-            foreach (var member in Sessions.Values.Where(p => p.ZoneId == ActiveDungeonZoneId))
-            {
-                var hoatBatLines = HoatBatRules.Gain(member.Progression, activity);
-                // Tử Quang Các / Yến Tiệc Long Môn đã rơi Hỏa Diệm qua RollPersonalRewards.
-                if (Content.Sandbox is { } rewards && ActiveDungeon.Def.Id is not ("tu_quang_cac" or "yen_tiec_long_mon"))
-                {
-                    var ids=rewards.RollCheckpointRewards(ActiveDungeon.Def.Id,ActiveDungeon.CurrentStageIndex+1,_rng);
-                    foreach (var id in ids)
-                    {
-                        var itemDef = Content.Items[id];
-                        var loot = new GroundLoot
-                        {
-                            OwnerPeerId = member.PeerId,
-                            ZoneId = ActiveDungeonZoneId,
-                            ItemId = id,
-                            Quantity = 1,
-                            DisplayName = itemDef.Name,
-                            Rarity = itemDef.Rarity,
-                            X = killer.Entity.X,
-                            Z = killer.Entity.Z,
-                            DespawnTimer = 180
-                        };
-                        GroundLoots[loot.LootId] = loot;
-                        SendSystemMsgToPeer(member.PeerId,$"Rơi trên mặt đất: {itemDef.Name}. Hãy nhặt phần thưởng.");
-                        GD.Print($"[StageLoot] dungeon={ActiveDungeon.Def.Id} stage={ActiveDungeon.CurrentStageIndex+1} peer={member.PeerId} item={id} loot={loot.LootId}");
-                    }
-                }
-                if (ActiveDungeon.Def.Id == "thai_hu" && Content.Sandbox is { } sandbox)
-                {
-                    string reward = sandbox.AwardThaiHuRing(member.Progression, ActiveDungeon.CurrentStageIndex+1, killedUnitId, _rng);
-                    SendSystemMsgToPeer(member.PeerId, reward);
-                    GD.Print($"[ThaiHu] stage={ActiveDungeon.CurrentStageIndex+1} unit={killedUnitId} {reward}");
-                }
-                SendSystemMsgToPeer(member.PeerId, $"{finishedStageName}: +{activity} Hoạt Bát.");
-                foreach (var line in hoatBatLines.Skip(1)) SendSystemMsgToPeer(member.PeerId, line);
-
-            }
-            GD.Print($"[Dungeon] {ActiveDungeon.Def.Id} stage={ActiveDungeon.CurrentStageIndex+1} activity={activity}");
-        }
+        var members = Sessions.Values.Where(p => p.ZoneId == ActiveDungeonZoneId).ToList();
+        GrantStageClear(ActiveDungeon, members, killer, killedUnitId);
+        if (ActiveDungeon.Def.ResumesProgress) TowerHost(killer).Progression.YeuThapCleared = ActiveDungeon.CurrentStageIndex + 1;
         if (!ActiveDungeon.HasNextStage)
         {
             var remaining = GroundLoots.Values.Where(l => l.DungeonInstanceId == ActiveDungeon.InstanceId
@@ -1757,40 +1754,29 @@ public partial class CoopNetworkManager : Node
             ClearStageAdvanceNpcAndVote();
             ResetDungeonStageRuntime();
             ClearDungeonMobs(includeBosses: false);
-            if (prevStage != null) SpawnStageChests(ActiveDungeonZoneId, prevStage);
+            ClearDungeonFixtures();
+            if (prevStage is { ChestAtStart: false }) SpawnStageChests(ActiveDungeonZoneId, prevStage);
             string dgId = ActiveDungeon.Def.Id;
             string dgName = ActiveDungeon.Def.Name;
-            double diffMul = ActiveDungeon.Difficulty == DungeonDifficulty.Hell ? 1.5 : 1.0;
-            int rewardGold = (int)Math.Round(ActiveDungeon.Def.RewardGold * diffMul);
-            long rewardCk = (long)Math.Round(ActiveDungeon.Def.RewardChanKhi * diffMul);
-            long rewardExp = (long)Math.Round(ActiveDungeon.Def.RewardExp * diffMul);
-            string ptKey = string.IsNullOrWhiteSpace(ActiveDungeon.Def.RewardPointKey) ? "hiep_nghia" : ActiveDungeon.Def.RewardPointKey;
-            int ptAmt = (int)Math.Round(ActiveDungeon.Def.RewardPointAmount * diffMul);
             foreach (var ps in Sessions.Values.Where(p => p.ZoneId == ActiveDungeonZoneId || p.PeerId == killer.PeerId))
             {
-                ps.Inventory.Gold += rewardGold;
-                ps.Progression.ChanKhi += rewardCk;
                 ps.Progression.DungeonClears++;
-                if (rewardExp > 0) ps.Progression.AddExp(ps.Entity, rewardExp, out _);
-                ps.Progression.AddPoint(ptKey, GuildShop.DungeonPoints(ps.Progression,ptKey,ptAmt,DateTimeOffset.UtcNow));
-                if (dgId == "thien_mon_tran") ps.Progression.AddPoint("quan_cong", (int)Math.Round(500 * diffMul));
                 foreach (var q in ps.Quests)
                 {
                     if (Content.Quests.TryGetValue(q.QuestId, out var qDef))
                         q.RecordEvent("dungeon", dgId, qDef);
                 }
             }
-            BroadcastChatAll("[Phụ Bản]", $"CHÚC MỪNG! Tổ đội đã hoàn thành {dgName}! Toàn đội nhận +{rewardGold:N0} Vàng, +{rewardCk:N0} Chân Khí, +{rewardExp:N0} EXP. Bấm 'Rời phụ bản' hoặc mở bản đồ (M) để về Biện Kinh.");
-            string drops = string.Join(", ", remaining.Select(l => l.Quantity > 1 ? $"{l.DisplayName} ×{l.Quantity}" : l.DisplayName));
-            Vector2 target = remaining.Count == 0 ? default : new((float)remaining[0].X, (float)remaining[0].Z);
-            BroadcastDungeonResult(dgName, true, (int)(ActiveDungeon.Def.TimeLimitSeconds - ActiveDungeon.RemainingSeconds), ActiveDungeon.ActiveStages.Count, rewardGold, (int)Math.Min(int.MaxValue, rewardCk), drops: drops, target: target);
+            BroadcastChatAll("[Phụ Bản]", $"CHÚC MỪNG! Tổ đội đã hoàn thành {dgName}! Bấm 'Rời phụ bản' hoặc mở bản đồ (M) để về Biện Kinh.");
+            BroadcastDungeonResult(dgName, true, (int)ActiveDungeon.ElapsedSeconds, ActiveDungeon.ActiveStages.Count, 0, 0, unclaimed: remaining);
         }
         else
         {
             // Không tự ý biến sang ải mới liền: dọn quái còn lại & triệu hồi Sứ Giả Chuyển Ải để người chơi nhặt đồ xong mới biểu quyết qua ải.
             ResetDungeonStageRuntime();
             ClearDungeonMobs(includeBosses: true);
-            if (prevStage != null) SpawnStageChests(ActiveDungeonZoneId, prevStage);
+            if (prevStage is { ChestAtStart: false }) SpawnStageChests(ActiveDungeonZoneId, prevStage);
+            if (prevStage?.GatherBonus is { } bonus) _stageGather.Start(bonus);
             ActiveDungeon.MarkStageClearedPendingAdvance();
             var nextStage = ActiveDungeon.NextStage!;
             var (nx, nz) = ResolveWalkablePos(killer.Entity.X + 2.4, killer.Entity.Z);
@@ -1806,6 +1792,7 @@ public partial class CoopNetworkManager : Node
         var prevStage = ActiveDungeon.CurrentStage;
         ClearStageAdvanceNpcAndVote();
         ClearDungeonMobs(includeBosses: true);
+        ClearDungeonChests();
         ActiveDungeon.CompleteCurrentStage();
         var nextStage = ActiveDungeon.CurrentStage!;
         BroadcastChatAll("[Phụ Bản]", $"Tổ đội đồng thuận tiến vào {nextStage.Name} ({ActiveDungeon.CurrentStageIndex + 1}/{ActiveDungeon.ActiveStages.Count}) — {nextStage.ObjectiveText}");
@@ -1986,11 +1973,11 @@ public partial class CoopNetworkManager : Node
         if (qp == null || !Content.Quests.TryGetValue(questId, out var def)) return "Chưa hoàn thành mục tiêu nhiệm vụ.";
         qp.TurnedIn = true;
         s.Progression.AddExp(s.Entity, def.RewardExp, out _);
-        s.Inventory.Silver += def.RewardSilver;
+        s.Inventory.AddSilver(def.RewardSilver);
         if (def.RewardGold > 0) s.Inventory.Gold += def.RewardGold;
         if (def.RewardChanKhi > 0) s.Progression.ChanKhi += def.RewardChanKhi;
         if (def.RewardKinhMachPoints > 0) s.Progression.AddKinhMachPoints(def.RewardKinhMachPoints);
-        s.Progression.SuMonPoints += def.RewardSuMonPoints;
+        s.Progression.SuMonPoints += def.RewardSuMonPoints * SuMonRules.EarnRate;
         foreach (var rid in def.RewardItems)
         {
             bool rewardStackable = !Content.Items.TryGetValue(rid, out var rDef) || rDef.Slot == EquipSlot.None;
@@ -2003,6 +1990,7 @@ public partial class CoopNetworkManager : Node
 
     private (double x, double z) ResolveWalkablePos(double x, double z)
     {
+        (x, z) = WorldLayout.Map(x, z);
         return Pathing == null ? (x, z) : Pathing.SnapToWalkable(x, z, 28);
     }
 
@@ -2011,6 +1999,8 @@ public partial class CoopNetworkManager : Node
         s.ReturnScroll = null;
         s.ReturnRunTo = null;
         s.OpeningChest = null;
+        s.Ferry = null;
+        EndFlight(s);
         (x, z) = ResolveWalkablePos(x, z);
         s.ZoneId = zoneId;
         s.Entity.X = x;
@@ -2049,27 +2039,31 @@ public partial class CoopNetworkManager : Node
         }
     }
 
-    public bool ActiveDungeonReducedDifficulty { get; private set; }
-
-    public string ActionStartDungeon(long peerId, string dungeonId, DungeonDifficulty diff, bool reducedDifficulty = false, int startStageIndex = 0)
+    public string ActionStartDungeon(long peerId, string dungeonId, int startStageIndex = 0)
     {
         if (!Sessions.TryGetValue(peerId, out var s)) return "Không có phiên.";
         if (!Content.Dungeons.TryGetValue(dungeonId, out var def)) return "Không tìm thấy phụ bản.";
+        if (def.OpenZone) return EnterOpenZone(s, def);
         int partyCs = DungeonRewards.PartyCs(Sessions.Values.Select(p => p.Entity.ChuyenSinh), def.ReqChuyenSinh);
+        int highestCs = Sessions.Values.Max(p => p.Entity.ChuyenSinh);
         if (s.IsDebugTestMode)
         {
             int maxStageCs = def.Stages
-                .Where(st => diff == DungeonDifficulty.Hell || !st.HellOnly)
-                .Select(st => st.MinChuyenSinh)
+                .Select(st => Math.Max(st.MinChuyenSinh, st.MemberMinChuyenSinh))
                 .DefaultIfEmpty(0)
                 .Max();
             partyCs = Math.Max(partyCs, maxStageCs);
+            highestCs = Math.Max(highestCs, maxStageCs);
         }
-        if (reducedDifficulty) partyCs = Math.Max(def.ReqChuyenSinh, partyCs - 1);
-        var inst = new DungeonInstance(def, diff, partyCs);
+        else if (def.ResumesProgress && Sessions.Values.FirstOrDefault(p => p.Entity.ChuyenSinh < def.ReqChuyenSinh) is { } low)
+            return $"{low.Entity.Name} chưa đạt Chuyển Sinh {def.ReqChuyenSinh}, tổ đội chưa thể khiêu chiến {def.Name}.";
+        partyCs = DungeonRewards.ReducedCs(partyCs, def.ReqChuyenSinh, _dgReduction.GetValueOrDefault(dungeonId));
+        var inst = new DungeonInstance(def, partyCs, highestCs);
         if (!inst.CanEnter(s.Entity, out string reason, bypassRequirements: s.IsDebugTestMode)) return $"Chưa đủ điều kiện vào {def.Name}: {reason}";
         if (s.IsDebugTestMode && startStageIndex > 0 && inst.ActiveStages.Count > 0)
             inst.JumpToStage(Math.Clamp(startStageIndex, 0, inst.ActiveStages.Count - 1));
+        else if (def.ResumesProgress)
+            inst.JumpToStage(TowerProgress.StartStage(TowerHost(s).Progression.YeuThapCleared, inst.ActiveStages.Count));
         if (inst.CurrentStage == null) return $"Phụ bản {def.Name} chưa có dữ liệu ải.";
         if (dungeonId == "mat_that_su_mon" && !s.IsDebugTestMode)
         {
@@ -2080,14 +2074,13 @@ public partial class CoopNetworkManager : Node
 
         ClearStageAdvanceNpcAndVote();
         ResetDungeonStageRuntime();
-        ClearDungeonMobs(includeBosses: true);
+        ClearDungeonRun();
         string targetZoneId = !string.IsNullOrWhiteSpace(def.ZoneId) ? def.ZoneId : "tang_kiem_son_trang";
         ActiveDungeon = inst;
         ActiveDungeonZoneId = targetZoneId;
-        ActiveDungeonReducedDifficulty = reducedDifficulty;
+        _dgReduction.Remove(dungeonId);
 
         var stg = inst.CurrentStage;
-        string diffLabel = diff == DungeonDifficulty.Hell ? "Địa Ngục" : (reducedDifficulty ? "Giảm Cấp" : "Thường");
         TeleportPartyToDungeonStage(targetZoneId, stg, $"{def.Name} — {stg.Name}");
         SpawnCurrentDungeonStageWave(targetZoneId);
         PushAllPlayerStates();
@@ -2097,8 +2090,8 @@ public partial class CoopNetworkManager : Node
             : (inst.TotalWaveMobs > 0
                 ? $"Tiêu diệt {inst.TotalWaveMobs} quái để triệu hồi Boss {stg.BossName}!"
                 : $"Đánh bại Boss {stg.BossName}!");
-        BroadcastChatAll("[Phụ Bản]", $"Đã mở {def.Name} ({diffLabel}, CS{inst.EffectiveChuyenSinh})! {stg.Name} ({inst.CurrentStageIndex + 1}/{inst.ActiveStages.Count}) — {objective}");
-        return $"Đã vào phụ bản {def.Name} ({diffLabel}) — {stg.Name}!";
+        BroadcastChatAll("[Phụ Bản]", $"Đã mở {def.Name} (CS{inst.EffectiveChuyenSinh})! {stg.Name} ({inst.CurrentStageIndex + 1}/{inst.ActiveStages.Count}) — {objective}");
+        return $"Đã vào phụ bản {def.Name} — {stg.Name}!";
     }
 
     public string ActionJumpDungeonStage(long peerId, int stageIndex)
@@ -2112,7 +2105,7 @@ public partial class CoopNetworkManager : Node
         var stg = ActiveDungeon.CurrentStage!;
         ClearStageAdvanceNpcAndVote();
         ResetDungeonStageRuntime();
-        ClearDungeonMobs(includeBosses: true);
+        ClearDungeonRun();
         TeleportPartyToDungeonStage(ActiveDungeonZoneId, stg, $"{ActiveDungeon.Def.Name} — {stg.Name}");
         SpawnCurrentDungeonStageWave(ActiveDungeonZoneId);
         PushAllPlayerStates();
@@ -2134,7 +2127,7 @@ public partial class CoopNetworkManager : Node
         string dgZone = ActiveDungeonZoneId;
         ClearStageAdvanceNpcAndVote();
         ResetDungeonStageRuntime();
-        ClearDungeonMobs(includeBosses: true);
+        ClearDungeonRun();
         ActiveDungeon = null;
         ActiveDungeonZoneId = "";
         foreach (var ps in Sessions.Values.Where(p => p.ZoneId == dgZone || p.PeerId == peerId))
@@ -2142,101 +2135,6 @@ public partial class CoopNetworkManager : Node
         PushAllPlayerStates();
         BroadcastChatAll("[Phụ Bản]", $"Tổ đội đã rời khỏi {name} và trở về Biện Kinh.");
         return $"Đã rời {name} về Biện Kinh.";
-    }
-
-    private void SpawnCurrentDungeonStageWave(string zoneId)
-    {
-        if (ActiveDungeon?.CurrentStage == null) return;
-        ResetDungeonStageRuntime();
-        var stg = ActiveDungeon.CurrentStage;
-
-        double playerX = stg.PlayerSpawnX ?? ActiveDungeon.Def.EntryX;
-        double playerZ = stg.PlayerSpawnZ ?? ActiveDungeon.Def.EntryZ;
-        double mobCx = stg.MobCenterX ?? (playerX + 12.0);
-        double mobCz = stg.MobCenterZ ?? playerZ;
-        double spread = Math.Clamp(stg.MobSpreadRadius, 4.0, 24.0);
-        string mobDrop = ResolveDungeonMobDropTableId(ActiveDungeon.Def, stg);
-
-        // Xác định loại quái cho ải (Thái Hư chọn ngẫu nhiên 1 trong 8 loại; Tứ Môn/Tế Đàn/Mật Thất/Quỷ Môn sinh đều theo danh sách)
-        string chosenSingleUnitId = !string.IsNullOrWhiteSpace(stg.MobUnitId)
-            ? stg.MobUnitId
-            : ResolveDungeonMobUnitId(ActiveDungeon.Def.Id);
-        bool cyclePool = stg.MobPoolUnitIds is { Count: > 0 } && stg.MechanicType != "thai_hu_stage";
-        if (stg.MechanicType == "thai_hu_stage" && stg.MobPoolUnitIds is { Count: > 0 })
-            chosenSingleUnitId = stg.MobPoolUnitIds[_rng.Next(stg.MobPoolUnitIds.Count)];
-
-        int spawnCount = Math.Max(0, stg.MobCount);
-        bool mobsRequired = stg.EffectiveMobsRequired;
-        string idPrefix = mobsRequired ? "dg_mob_" : "dg_add_";
-
-        if (stg.MobSpawnPoints is { Count: > 0 })
-        {
-            int seqIdx = 0;
-            foreach (var sp in stg.MobSpawnPoints)
-            {
-                int cnt = Math.Max(1, sp.Count);
-                for (int k = 0; k < cnt; k++)
-                {
-                    string uid = !string.IsNullOrWhiteSpace(sp.UnitId)
-                        ? sp.UnitId
-                        : (cyclePool ? stg.MobPoolUnitIds![seqIdx % stg.MobPoolUnitIds.Count] : chosenSingleUnitId);
-                    SpawnSingleDungeonMob(zoneId, stg, uid, sp.X, sp.Z, sp.Spread, mobDrop, idPrefix, fixedSuffix: seqIdx);
-                    seqIdx++;
-                }
-            }
-        }
-        else
-        {
-            for (int i = 0; i < spawnCount; i++)
-            {
-                string uid = cyclePool
-                    ? stg.MobPoolUnitIds![i % stg.MobPoolUnitIds.Count]
-                    : chosenSingleUnitId;
-                SpawnSingleDungeonMob(zoneId, stg, uid, mobCx, mobCz, spread, mobDrop, idPrefix, fixedSuffix: i);
-            }
-        }
-
-        int killTarget = stg.EffectiveMobKillTarget;
-        bool isEscortStage = stg.MechanicType == "tvtc_ai2_ho_tong";
-        bool spawnBossNow = !isEscortStage && stg.HasAnyBoss && (stg.BossSpawnsWithWave || killTarget == 0);
-        ActiveDungeon.BeginCurrentStage(isEscortStage ? 1 : killTarget, stg.EffectiveBossCount, bossAlreadySpawned: spawnBossNow);
-
-        if (spawnBossNow)
-        {
-            SpawnCurrentDungeonStageBoss(zoneId);
-        }
-
-        InitDungeonStageMechanics(zoneId, stg);
-    }
-
-    private void SpawnCurrentDungeonStageBoss(string zoneId)
-    {
-        if (ActiveDungeon?.CurrentStage == null) return;
-        var stg = ActiveDungeon.CurrentStage;
-
-        if (!string.IsNullOrWhiteSpace(stg.BossUnitId))
-        {
-            SpawnDungeonBossEntity(zoneId, stg, stg.BossUnitId, stg.BossName, stg.BossHp,
-                stg.DropTableId, stg.BossSpawnX, stg.BossSpawnZ, 0);
-        }
-
-        if (stg.ExtraBosses is { Count: > 0 })
-        {
-            for (int i = 0; i < stg.ExtraBosses.Count; i++)
-            {
-                var eb = stg.ExtraBosses[i];
-                if (eb.SpawnDelaySeconds > 0)
-                {
-                    _dgPendingBosses.Add((_dgStageElapsed + eb.SpawnDelaySeconds, eb, i + 1));
-                }
-                else
-                {
-                    SpawnDungeonBossEntity(zoneId, stg, eb.UnitId, eb.Name, eb.Hp,
-                        string.IsNullOrWhiteSpace(eb.DropTableId) ? stg.DropTableId : eb.DropTableId,
-                        eb.SpawnX, eb.SpawnZ, i + 1);
-                }
-            }
-        }
     }
 
     private static string ResolveDungeonMobDropTableId(DungeonDefinition def, DungeonStageDef stg)
@@ -2415,12 +2313,18 @@ public partial class CoopNetworkManager : Node
     public string ResultDrops { get; private set; } = "";
     public Vector2 ResultDropTarget { get; private set; }
 
-    private void BroadcastDungeonResult(string name, bool success, int seconds, int stages, int gold, int chanKhi, string reason = "", string drops = "", Vector2 target = default)
+    private void BroadcastDungeonResult(string name, bool success, int seconds, int stages, int gold, int chanKhi, string reason = "", IReadOnlyList<GroundLoot>? unclaimed = null)
     {
         if (!success) ClearStageAdvanceNpcAndVote();
+        var loots = unclaimed ?? Array.Empty<GroundLoot>();
+        var (drops, target) = UnclaimedDrops(loots, 1);
         RpcDungeonResult(name, success, seconds, stages, gold, chanKhi, reason, drops, target);
-        if (Multiplayer.MultiplayerPeer != null && Multiplayer.GetPeers().Length > 0)
-            Rpc(MethodName.RpcDungeonResult, name, success, seconds, stages, gold, chanKhi, reason, drops, target);
+        if (Multiplayer.MultiplayerPeer == null) return;
+        foreach (int peer in Multiplayer.GetPeers())
+        {
+            (drops, target) = UnclaimedDrops(loots, peer);
+            RpcId(peer, MethodName.RpcDungeonResult, name, success, seconds, stages, gold, chanKhi, reason, drops, target);
+        }
     }
 
     // ---- NPC Chuyển Ải & Biểu quyết toàn đội đồng ý mới qua ải ----
@@ -2630,16 +2534,20 @@ public partial class CoopNetworkManager : Node
         else RpcId(peerId, MethodName.RpcChatBroadcast, "[Hệ thống]", msg);
     }
 
-    internal static CharacterSaveData Capture(PlayerSession s) => new()
+    internal static CharacterSaveData Capture(PlayerSession s)
+    {
+        var (saveX, saveZ) = s.Flight is { } flight ? WorldLayout.ForSave(flight.TakeoffX, flight.TakeoffZ) : WorldLayout.ForSave(s.Entity.X, s.Entity.Z);
+        return new()
         {
             PlayerId = s.PlayerId, CharacterName = s.Entity.Name, SectId = s.Entity.SectId,
-            Branch = s.Entity.Branch, ZoneId = s.ZoneId, PosX = s.Entity.X, PosZ = s.Entity.Z,
+            Branch = s.Entity.Branch, ZoneId = s.ZoneId, PosX = saveX, PosZ = saveZ,
             Level = s.Entity.Level, Exp = s.Entity.Exp, SkillPoints = s.Entity.SkillPoints,
             CurrentHp = s.Entity.CurrentHp, CurrentMp = s.Entity.CurrentMp,
             Potentials = s.Entity.Potentials, SkillLevels = s.Entity.SkillLevels,
             Inventory = s.Inventory, Progression = s.Progression, Quests = s.Quests,
             AutoCastSkillId = s.AutoCastSkillId, AutoPlay = s.AutoPlay, SavedAtUtc = default
         };
+    }
 
     private readonly SaveWriteQueue _saveWrites = new((playerId, ex) => GD.PushError($"[Save] Lưu nhân vật {playerId} thất bại: {ex.Message}"));
 

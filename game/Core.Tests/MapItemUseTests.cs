@@ -283,11 +283,11 @@ public class MapItemUseTests
     public void CheckpointRangesAndLastKill()
     {
         var rng = new Random(43);
-        var run = new DungeonInstance(Db.Dungeons["yen_tiec_long_mon"],DungeonDifficulty.Normal);
+        var run = new DungeonInstance(Db.Dungeons["yen_tiec_long_mon"]);
         Assert.True(run.JumpToStage(6));
         var flame = Assert.Single(Db.Sandbox!.RollCheckpointRewards(run.Def.Id,7,rng));
         Assert.InRange(Db.Sandbox.Links.Single(x=>x.RuntimeId==flame).ItemId,497,501);
-        run = new DungeonInstance(Db.Dungeons["quy_mon_hoi_lang"],DungeonDifficulty.Normal);
+        run = new DungeonInstance(Db.Dungeons["quy_mon_hoi_lang"]);
         for(int stage=2;stage<=6;stage++)
         {
             Assert.True(run.JumpToStage(stage-1));
@@ -301,7 +301,7 @@ public class MapItemUseTests
         {
             Assert.Single(pool.RollDetailed(0,rng).Items,x=>x.ItemId.StartsWith("dg_d") && x.ItemId.Contains("manh_long_chau"));
             Assert.InRange(Db.DropTables["drop_ytlm_boss"].RollDetailed(0,rng).Silver,200,300);
-            run = new DungeonInstance(Db.Dungeons["tu_quang_cac"],DungeonDifficulty.Normal);
+            run = new DungeonInstance(Db.Dungeons["tu_quang_cac"]);
             Assert.True(run.JumpToStage(1));
             run.BeginCurrentStage(0,2);
             Assert.Empty(DungeonRewards.RollKill(run,Db.DropTables,table,true,false,rng,1).Items);

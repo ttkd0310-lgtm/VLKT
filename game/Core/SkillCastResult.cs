@@ -21,6 +21,14 @@ public sealed class StrikeRecord
     public bool FollowUp { get; init; }
     public double X { get; init; }
     public double Z { get; init; }
+    /// <summary>Thú đã ra đòn này (đòn tính cho chủ) và loại của nó; rỗng nếu người tự đánh. Chỉ để vẽ.</summary>
+    public string PetId { get; init; } = "";
+    public string PetUnit { get; init; } = "";
+    /// <summary>Hướng của đòn thú (đạn tia); 0,0 nếu không phải đòn thú.</summary>
+    public double DirX { get; init; }
+    public double DirZ { get; init; }
+    /// <summary>Vụ nổ thú của mình (PetDetonate), phân biệt với đòn thường cùng EffectIndex.</summary>
+    public bool Blast { get; init; }
     public List<HitEntry> Hits { get; } = new();
 }
 

@@ -132,6 +132,21 @@ public class SuMonOfferTests
         Assert.False(SuMonRules.NeedsElite(st));
     }
 
+    [Theory]
+    [InlineData(0, 10, 5)] [InlineData(9, 10, 1)] [InlineData(10, 10, 0)] [InlineData(0, 200, 100)]
+    public void Milestones_need_half_as_many_quests(int points, int target, int quests)
+        => Assert.Equal(quests, SuMonRules.QuestsUntil(new RepeatableQuestState { SuMonPoints = points }, target));
+
+    [Fact]
+    public void Dungeon_stage_doubles_only_su_mon_points()
+    {
+        var env = Env();
+        var stage = new DungeonStageDef { Rewards = new() { ["su_mon"] = new() { Base = 10, PerCs = 20 }, ["cong_trang"] = new() { Base = 10, PerCs = 20 } } };
+        string text = DungeonStageRewards.Grant(env, stage, 2, 0, DateTimeOffset.UnixEpoch);
+        Assert.Equal((100, 50), (env.Prog.SuMonPoints, env.Prog.CongTrang));
+        Assert.Contains("100 điểm sư môn", text);
+    }
+
     [Fact]
     public void Turning_in_pays_the_jass_reward_and_offers_the_next_quests()
     {
@@ -140,10 +155,10 @@ public class SuMonOfferTests
         st.SuMonOffers.Add(new(SuMonKind.Elite, 16, "", 3, 5));
         SuMonRules.Choose(env, 0);
         st.SuMonRemaining = 0;
-        Assert.Equal((160_000L, 140, 70), SuMonRules.RewardPreview(env, 5, boss: false));
-        Assert.Equal((320_000L, 280, 140), SuMonRules.RewardPreview(env, 5, boss: true));
+        Assert.Equal((160_000L, 280, 70), SuMonRules.RewardPreview(env, 5, boss: false));
+        Assert.Equal((320_000L, 560, 140), SuMonRules.RewardPreview(env, 5, boss: true));
         Assert.True(SuMonRules.Talk(env).Ok);
-        Assert.Equal((140, 70), (env.Prog.SuMonPoints, env.Prog.DanhVong));
+        Assert.Equal((280, 70), (env.Prog.SuMonPoints, env.Prog.DanhVong));
         Assert.Equal((false, 3), (st.SuMonActive, st.SuMonOffers.Count));
     }
 

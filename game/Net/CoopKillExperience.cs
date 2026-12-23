@@ -19,8 +19,7 @@ public partial class CoopNetworkManager
         if (mob.IsStaticDummy || unit is { GrantsExperience: false }) return;
 
         bool shared = mob.IsBoss || mob.IsElite;
-        bool hell = mob.Id.StartsWith("dg_") && ActiveDungeon?.Difficulty == DungeonDifficulty.Hell;
-        var target = new KillTarget(mob.Level, mob.ChuyenSinh, mob.IsBoss, mob.IsElite, hell, unit?.ThaiHuExperience ?? false);
+        var target = new KillTarget(mob.Level, mob.ChuyenSinh, mob.IsBoss, mob.IsElite, unit?.ThaiHuExperience ?? false);
 
         foreach (var s in shared ? KillExperienceReceivers(killer, mob) : new List<PlayerSession> { killer })
         {

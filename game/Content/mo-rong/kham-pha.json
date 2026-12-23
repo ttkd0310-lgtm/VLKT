@@ -1,0 +1,1611 @@
+{
+ "nguon": "Tự thiết kế, không có trong map gốc. Vị trí ghi theo mét của map gốc (WorldLayout.Map đổi sang bố cục đang dùng).",
+ "lyDo": "Vị trí dò từ bản đồ đi lại: chỗ trống xa NPC, quái và ô cổng; điểm đạp nối bờ đi tới được với khoảng đất kín hoặc bờ đối diện. Thời gian thử thách = quãng đường / 4,6 m/giây, nhanh hơn chạy bộ cơ bản (khoảng 4 m/giây) nên cần dùng khinh công.",
+ "regions": [
+  {
+   "id": "bien_kinh",
+   "name": "Biện Kinh",
+   "spots": [
+    {
+     "id": "bien_kinh_1",
+     "kind": "vong_canh",
+     "name": "Đài Vọng Thành",
+     "x": -254.24,
+     "z": 237.76
+    },
+    {
+     "id": "bien_kinh_2",
+     "kind": "ruong",
+     "name": "Rương dưới gốc liễu già",
+     "x": -227.76,
+     "z": 266.76
+    },
+    {
+     "id": "bien_kinh_3",
+     "kind": "ruong",
+     "name": "Rương của lính gác bỏ quên",
+     "x": -396.75,
+     "z": 396.25
+    },
+    {
+     "id": "bien_kinh_4",
+     "kind": "hang",
+     "name": "Hầm rượu cũ",
+     "x": -276.75,
+     "z": 448.25
+    },
+    {
+     "id": "bien_kinh_5",
+     "kind": "cao_nhan",
+     "name": "Tửu Quỷ Tiền Bối",
+     "x": -287.75,
+     "z": 393.25,
+     "model": "war3mapImported/NPC_51.glb",
+     "text": "Rượu hết rồi, đố một câu đổi vui. Đi thì nằm, đứng cũng nằm, ngồi cũng nằm, tới lúc nằm thì lại đứng. Là gì?",
+     "answers": [
+      "Bàn chân",
+      "Cái bóng",
+      "Cây gậy",
+      "Bình rượu"
+     ],
+     "correct": 0
+    }
+   ]
+  },
+  {
+   "id": "nga_my",
+   "name": "Nga My",
+   "spots": [
+    {
+     "id": "nga_my_1",
+     "kind": "vong_canh",
+     "name": "Vách Kim Đỉnh",
+     "x": 180.76,
+     "z": 300.76
+    },
+    {
+     "id": "nga_my_2",
+     "kind": "ruong",
+     "name": "Rương trên sườn đá",
+     "x": 235.76,
+     "z": 206.24
+    },
+    {
+     "id": "nga_my_3",
+     "kind": "ruong",
+     "name": "Rương sau rặng trúc",
+     "x": 258.76,
+     "z": 285.76
+    },
+    {
+     "id": "nga_my_4",
+     "kind": "hang",
+     "name": "Động Bạch Viên",
+     "x": 215.76,
+     "z": 271.76
+    },
+    {
+     "id": "nga_my_5",
+     "kind": "cao_nhan",
+     "name": "Tĩnh Tâm Lão Ni",
+     "x": 313.76,
+     "z": 309.24,
+     "model": "war3mapImported/NPC_5.glb",
+     "text": "Thí chủ nghe thử: thứ gì càng chia cho người khác thì mình càng không vơi?",
+     "answers": [
+      "Bạc",
+      "Lửa của ngọn đèn",
+      "Gạo",
+      "Nước trong chum"
+     ],
+     "correct": 1
+    }
+   ]
+  },
+  {
+   "id": "thieu_lam",
+   "name": "Thiếu Lâm",
+   "spots": [
+    {
+     "id": "thieu_lam_1",
+     "kind": "vong_canh",
+     "name": "Đỉnh Ngũ Nhũ",
+     "x": -86.76,
+     "z": 312.76
+    },
+    {
+     "id": "thieu_lam_2",
+     "kind": "ruong",
+     "name": "Rương sau tháp lâm",
+     "x": -128.24,
+     "z": 422.24
+    },
+    {
+     "id": "thieu_lam_3",
+     "kind": "ruong",
+     "name": "Rương của kẻ trộm kinh",
+     "x": -137.75,
+     "z": 338.25
+    },
+    {
+     "id": "thieu_lam_4",
+     "kind": "hang",
+     "name": "Động Đạt Ma nhỏ",
+     "x": -164.24,
+     "z": 367.76
+    },
+    {
+     "id": "thieu_lam_5",
+     "kind": "cao_nhan",
+     "name": "Quét Lá Lão Tăng",
+     "x": -110.24,
+     "z": 462.76,
+     "model": "war3mapImported/NPC_44.glb",
+     "text": "Lão nạp quét lá mấy chục năm, chỉ nghĩ một câu: thứ gì càng bớt đi thì càng lớn ra?",
+     "answers": [
+      "Đống lá",
+      "Ngọn nến",
+      "Cái hố",
+      "Bát cơm"
+     ],
+     "correct": 2
+    }
+   ]
+  },
+  {
+   "id": "vo_dang",
+   "name": "Võ Đang",
+   "spots": [
+    {
+     "id": "vo_dang_1",
+     "kind": "vong_canh",
+     "name": "Đài Tử Tiêu",
+     "x": 103.24,
+     "z": 237.76
+    },
+    {
+     "id": "vo_dang_2",
+     "kind": "ruong",
+     "name": "Rương trong mây",
+     "x": 53.24,
+     "z": 215.24
+    },
+    {
+     "id": "vo_dang_3",
+     "kind": "ruong",
+     "name": "Rương bên thạch bàn",
+     "x": -5.24,
+     "z": 266.76
+    },
+    {
+     "id": "vo_dang_4",
+     "kind": "hang",
+     "name": "Động Ngọc Hư",
+     "x": 57.24,
+     "z": 294.76
+    },
+    {
+     "id": "vo_dang_5",
+     "kind": "cao_nhan",
+     "name": "Vô Danh Đạo Nhân",
+     "x": 24.25,
+     "z": 169.75,
+     "model": "war3mapImported/NPC_65.glb",
+     "text": "Vô Cực sinh Thái Cực. Vậy Thái Cực sinh ra gì?",
+     "answers": [
+      "Tứ Tượng",
+      "Bát Quái",
+      "Ngũ Hành",
+      "Lưỡng Nghi"
+     ],
+     "correct": 3
+    }
+   ]
+  },
+  {
+   "id": "giang_tan",
+   "name": "Giang Tân",
+   "spots": [
+    {
+     "id": "giang_tan_1",
+     "kind": "vong_canh",
+     "name": "Mỏm Quan Triều",
+     "x": -332.24,
+     "z": 83.24
+    },
+    {
+     "id": "giang_tan_2",
+     "kind": "ruong",
+     "name": "Rương của phu chài",
+     "x": -300.24,
+     "z": 121.76
+    },
+    {
+     "id": "giang_tan_3",
+     "kind": "ruong",
+     "name": "Rương dạt bờ",
+     "x": -294.76,
+     "z": 169.24
+    },
+    {
+     "id": "giang_tan_4",
+     "kind": "hang",
+     "name": "Hang Cua Đá",
+     "x": -284.76,
+     "z": 71.24
+    },
+    {
+     "id": "giang_tan_5",
+     "kind": "cao_nhan",
+     "name": "Ngư Ông Câu Trăng",
+     "x": -338.75,
+     "z": 144.75,
+     "model": "war3mapImported/NPC_20.glb",
+     "text": "Cá đang cắn câu, ta không rời đi được. Chạy tới chỗ đánh dấu xem nước lên chưa, nhanh kẻo lỡ con nước.",
+     "goal": {
+      "x": -228.76,
+      "z": 134.76
+     },
+     "meters": 115,
+     "seconds": 25
+    }
+   ]
+  },
+  {
+   "id": "duong_mon",
+   "name": "Dương Môn",
+   "spots": [
+    {
+     "id": "duong_mon_1",
+     "kind": "vong_canh",
+     "name": "Gò Điểm Binh",
+     "x": 85.76,
+     "z": 462.76
+    },
+    {
+     "id": "duong_mon_2",
+     "kind": "ruong",
+     "name": "Rương quân nhu cũ",
+     "x": 96.25,
+     "z": 408.75
+    },
+    {
+     "id": "duong_mon_3",
+     "kind": "ruong",
+     "name": "Rương chôn vội",
+     "x": 170.76,
+     "z": 431.24
+    },
+    {
+     "id": "duong_mon_4",
+     "kind": "hang",
+     "name": "Hầm tên phủ bụi",
+     "x": 141.24,
+     "z": 379.24
+    },
+    {
+     "id": "duong_mon_5",
+     "kind": "cao_nhan",
+     "name": "Lão Binh Què Chân",
+     "x": 20.76,
+     "z": 406.76,
+     "model": "war3mapImported/NPC_30.glb",
+     "text": "Ngày trước truyền lệnh mà chậm là mất đầu. Để lão xem chân ngươi còn nhanh được như lính trạm không.",
+     "goal": {
+      "x": 114.24,
+      "z": 450.76
+     },
+     "meters": 112,
+     "seconds": 24
+    }
+   ]
+  },
+  {
+   "id": "diem_thuong",
+   "name": "Điểm Thương Sơn",
+   "spots": [
+    {
+     "id": "diem_thuong_1",
+     "kind": "vong_canh",
+     "name": "Mỏm Thương Vân",
+     "x": 284.76,
+     "z": 399.76
+    },
+    {
+     "id": "diem_thuong_2",
+     "kind": "ruong",
+     "name": "Rương trong rừng trúc",
+     "x": 321.25,
+     "z": 354.75
+    },
+    {
+     "id": "diem_thuong_3",
+     "kind": "ruong",
+     "name": "Rương bên khe suối",
+     "x": 243.24,
+     "z": 359.24
+    },
+    {
+     "id": "diem_thuong_4",
+     "kind": "hang",
+     "name": "Động Vân Vụ",
+     "x": 274.75,
+     "z": 438.75
+    },
+    {
+     "id": "diem_thuong_5",
+     "kind": "cao_nhan",
+     "name": "Tiều Phu Ẩn Danh",
+     "x": 330.24,
+     "z": 422.76,
+     "model": "war3mapImported/NPC_12.glb",
+     "text": "Bó củi này đủ cháy một lúc thôi. Ngươi chạy tới chỗ kia trước khi lửa tàn thì ta phục.",
+     "goal": {
+      "x": 243.24,
+      "z": 359.24
+     },
+     "meters": 113,
+     "seconds": 25
+    }
+   ]
+  },
+  {
+   "id": "cai_bang",
+   "name": "Cái Bang",
+   "spots": [
+    {
+     "id": "cai_bang_1",
+     "kind": "vong_canh",
+     "name": "Bãi Quân Sơn",
+     "x": 416.24,
+     "z": 326.24
+    },
+    {
+     "id": "cai_bang_2",
+     "kind": "ruong",
+     "name": "Rương của bang chúng",
+     "x": 381.24,
+     "z": 406.24
+    },
+    {
+     "id": "cai_bang_3",
+     "kind": "ruong",
+     "name": "Rương lót lá sen",
+     "x": 460.25,
+     "z": 347.75
+    },
+    {
+     "id": "cai_bang_4",
+     "kind": "hang",
+     "name": "Hang Cửu Đại",
+     "x": 427.24,
+     "z": 440.76
+    },
+    {
+     "id": "cai_bang_5",
+     "kind": "cao_nhan",
+     "name": "Khất Cái Mù",
+     "x": 382.76,
+     "z": 280.24,
+     "model": "war3mapImported/NPC_24.glb",
+     "text": "Mắt ta mù chứ tai còn thính. Ngươi chạy tới chỗ kia, ta đếm nhịp chân.",
+     "goal": {
+      "x": 437.24,
+      "z": 385.76
+     },
+     "meters": 131,
+     "seconds": 28
+    }
+   ]
+  },
+  {
+   "id": "tay_song_bac",
+   "name": "Tây Song Bắc",
+   "spots": [
+    {
+     "id": "tay_song_bac_1",
+     "kind": "vong_canh",
+     "name": "Bờ Lan Thương",
+     "x": -53.24,
+     "z": 228.76
+    },
+    {
+     "id": "tay_song_bac_2",
+     "kind": "ruong",
+     "name": "Rương sau thác",
+     "x": -60.76,
+     "z": 174.24
+    },
+    {
+     "id": "tay_song_bac_3",
+     "kind": "ruong",
+     "name": "Rương dưới tán rừng",
+     "x": -125.76,
+     "z": 238.76
+    },
+    {
+     "id": "tay_song_bac_4",
+     "kind": "hang",
+     "name": "Hang Khỉ Trắng",
+     "x": -132.25,
+     "z": 185.75
+    },
+    {
+     "id": "tay_song_bac_5",
+     "kind": "cao_nhan",
+     "name": "Thầy Lang Người Thái",
+     "x": -96.24,
+     "z": 140.24,
+     "model": "war3mapImported/NPC_33.glb",
+     "text": "Thuốc sắp cạn siêu. Chạy tới chỗ kia thử hơi thở, ta sẽ biết khí huyết ngươi ra sao.",
+     "goal": {
+      "x": -73.76,
+      "z": 234.76
+     },
+     "meters": 118,
+     "seconds": 26
+    }
+   ]
+  },
+  {
+   "id": "tay_song_nam",
+   "name": "Tây Song Nam",
+   "spots": [
+    {
+     "id": "tay_song_nam_1",
+     "kind": "vong_canh",
+     "name": "Ghềnh Đá Voi",
+     "x": -79.25,
+     "z": 49.75
+    },
+    {
+     "id": "tay_song_nam_2",
+     "kind": "ruong",
+     "name": "Rương ghềnh nước",
+     "x": -83.76,
+     "z": 1.76
+    },
+    {
+     "id": "tay_song_nam_3",
+     "kind": "ruong",
+     "name": "Rương bên bãi lau",
+     "x": -160.76,
+     "z": 0.76
+    },
+    {
+     "id": "tay_song_nam_4",
+     "kind": "hang",
+     "name": "Hang Rễ Cổ",
+     "x": -57.76,
+     "z": 75.24
+    },
+    {
+     "id": "tay_song_nam_5",
+     "kind": "cao_nhan",
+     "name": "Bà Lão Hái Thuốc",
+     "x": -156.75,
+     "z": 77.25,
+     "model": "war3mapImported/NPC_15.glb",
+     "text": "Già rồi, leo dốc không nổi. Cháu chạy thử một vòng cho bà xem người trẻ khỏe tới đâu.",
+     "goal": {
+      "x": -54.75,
+      "z": 42.75
+     },
+     "meters": 117,
+     "seconds": 25
+    }
+   ]
+  },
+  {
+   "id": "dai_ly",
+   "name": "Đại Lý",
+   "spots": [
+    {
+     "id": "dai_ly_1",
+     "kind": "vong_canh",
+     "name": "Đài Hoa Trà",
+     "x": 358.76,
+     "z": 6.24
+    },
+    {
+     "id": "dai_ly_2",
+     "kind": "ruong",
+     "name": "Rương sau vườn trà",
+     "x": 365.24,
+     "z": -75.24
+    },
+    {
+     "id": "dai_ly_3",
+     "kind": "ruong",
+     "name": "Rương của lái ngựa",
+     "x": 286.76,
+     "z": -74.24
+    },
+    {
+     "id": "dai_ly_4",
+     "kind": "hang",
+     "name": "Động Vô Lượng nhỏ",
+     "x": 295.76,
+     "z": 37.24
+    },
+    {
+     "id": "dai_ly_5",
+     "kind": "cao_nhan",
+     "name": "Công Tử Mê Cờ",
+     "x": 321.76,
+     "z": -15.24,
+     "model": "war3mapImported/NPC_41.glb",
+     "text": "Bàn cờ đang dở, đố một câu cho đỡ buồn: có cổ mà không có đầu, có hai tay mà không có chân. Là gì?",
+     "answers": [
+      "Cái áo",
+      "Quân tướng",
+      "Ấm trà",
+      "Con rối"
+     ],
+     "correct": 0
+    }
+   ]
+  },
+  {
+   "id": "ngu_doc",
+   "name": "Ngũ Độc",
+   "spots": [
+    {
+     "id": "ngu_doc_1",
+     "kind": "vong_canh",
+     "name": "Mỏm Chướng Khí",
+     "x": 326.75,
+     "z": 138.75
+    },
+    {
+     "id": "ngu_doc_2",
+     "kind": "ruong",
+     "name": "Rương phủ rêu độc",
+     "x": 358.76,
+     "z": 90.24
+    },
+    {
+     "id": "ngu_doc_3",
+     "kind": "ruong",
+     "name": "Rương của người thử thuốc",
+     "x": 458.76,
+     "z": 112.76
+    },
+    {
+     "id": "ngu_doc_4",
+     "kind": "hang",
+     "name": "Hang Thiềm Thừ",
+     "x": 398.76,
+     "z": 108.76
+    },
+    {
+     "id": "ngu_doc_5",
+     "kind": "cao_nhan",
+     "name": "Cổ Sư Rời Giáo",
+     "x": 302.25,
+     "z": 102.75,
+     "model": "war3mapImported/NPC_36.glb",
+     "text": "Trong ngũ hành tương sinh, Kim sinh ra hành nào?",
+     "answers": [
+      "Mộc",
+      "Thủy",
+      "Hỏa",
+      "Thổ"
+     ],
+     "correct": 1
+    }
+   ]
+  },
+  {
+   "id": "dao_hoa_dao",
+   "name": "Đào Hoa Đảo",
+   "spots": [
+    {
+     "id": "dao_hoa_dao_1",
+     "kind": "vong_canh",
+     "name": "Mỏm Triều Sinh",
+     "x": -75.76,
+     "z": -373.76
+    },
+    {
+     "id": "dao_hoa_dao_2",
+     "kind": "ruong",
+     "name": "Rương dưới cội đào",
+     "x": -58.24,
+     "z": -424.76
+    },
+    {
+     "id": "dao_hoa_dao_3",
+     "kind": "ruong",
+     "name": "Rương thuyền đắm",
+     "x": -105.76,
+     "z": -441.76
+    },
+    {
+     "id": "dao_hoa_dao_4",
+     "kind": "hang",
+     "name": "Động Hoa Rơi",
+     "x": -30.25,
+     "z": -369.25
+    },
+    {
+     "id": "dao_hoa_dao_5",
+     "kind": "cao_nhan",
+     "name": "Khách Thổi Tiêu",
+     "x": -51.76,
+     "z": -395.76,
+     "model": "war3mapImported/NPC_46.glb",
+     "text": "Khúc tiêu này tên là câu đố: không chân mà đi khắp núi sông, không miệng mà vẫn gào. Là gì?",
+     "answers": [
+      "Con thuyền",
+      "Tiếng tiêu",
+      "Gió",
+      "Cánh hoa"
+     ],
+     "correct": 2
+    }
+   ]
+  },
+  {
+   "id": "phuong_tuong",
+   "name": "Phượng Tường",
+   "spots": [
+    {
+     "id": "phuong_tuong_1",
+     "kind": "vong_canh",
+     "name": "Gò Hoàng Thổ",
+     "x": 106.76,
+     "z": -125.24
+    },
+    {
+     "id": "phuong_tuong_2",
+     "kind": "ruong",
+     "name": "Rương trên gò cát",
+     "x": 54.24,
+     "z": -165.24
+    },
+    {
+     "id": "phuong_tuong_3",
+     "kind": "ruong",
+     "name": "Rương của đoàn buôn",
+     "x": 126.76,
+     "z": -53.24
+    },
+    {
+     "id": "phuong_tuong_4",
+     "kind": "hang",
+     "name": "Hầm muối cũ",
+     "x": 89.24,
+     "z": -166.76
+    },
+    {
+     "id": "phuong_tuong_5",
+     "kind": "cao_nhan",
+     "name": "Đao Khách Hết Thời",
+     "x": 70.76,
+     "z": -52.76,
+     "model": "war3mapImported/NPC_59.glb",
+     "text": "Năm xưa ta rượt theo ngựa cũng kịp. Còn ngươi thì sao? Tới chỗ kia trước khi cát chảy hết.",
+     "goal": {
+      "x": 80.24,
+      "z": -153.24
+     },
+     "meters": 124,
+     "seconds": 27
+    }
+   ]
+  },
+  {
+   "id": "quang_minh_dinh",
+   "name": "Quang Minh Đỉnh",
+   "spots": [
+    {
+     "id": "quang_minh_dinh_1",
+     "kind": "vong_canh",
+     "name": "Đỉnh Thánh Hỏa",
+     "x": -321.76,
+     "z": -281.24
+    },
+    {
+     "id": "quang_minh_dinh_2",
+     "kind": "ruong",
+     "name": "Rương bên kia khe",
+     "x": -231.25,
+     "z": -265.75
+    },
+    {
+     "id": "quang_minh_dinh_3",
+     "kind": "ruong",
+     "name": "Rương của giáo chúng",
+     "x": -285.24,
+     "z": -331.24
+    },
+    {
+     "id": "quang_minh_dinh_4",
+     "kind": "hang",
+     "name": "Mật đạo sập một nửa",
+     "x": -231.25,
+     "z": -339.75
+    },
+    {
+     "id": "quang_minh_dinh_5",
+     "kind": "cao_nhan",
+     "name": "Người Giữ Lửa",
+     "x": -264.24,
+     "z": -295.24,
+     "model": "war3mapImported/NPC_63.glb",
+     "text": "Ngọn lửa này không được tắt. Ngươi chạy tới chỗ kia trước khi ta thêm củi lần nữa.",
+     "goal": {
+      "x": -186.76,
+      "z": -264.76
+     },
+     "meters": 116,
+     "seconds": 25
+    }
+   ]
+  },
+  {
+   "id": "con_lon",
+   "name": "Côn Lôn",
+   "spots": [
+    {
+     "id": "con_lon_1",
+     "kind": "vong_canh",
+     "name": "Đỉnh Tuyết Liên",
+     "x": 185.76,
+     "z": -204.24
+    },
+    {
+     "id": "con_lon_2",
+     "kind": "ruong",
+     "name": "Rương trong băng",
+     "x": 230.76,
+     "z": -200.24
+    },
+    {
+     "id": "con_lon_3",
+     "kind": "ruong",
+     "name": "Rương dưới mái đá",
+     "x": 210.24,
+     "z": -144.76
+    },
+    {
+     "id": "con_lon_4",
+     "kind": "hang",
+     "name": "Động Hàn Ngọc",
+     "x": 192.75,
+     "z": -166.75
+    },
+    {
+     "id": "con_lon_5",
+     "kind": "cao_nhan",
+     "name": "Kiếm Khách Đợi Tuyết",
+     "x": 212.25,
+     "z": -162.25,
+     "model": "war3mapImported/NPC_68.glb",
+     "text": "Đợi tuyết nhiều năm, ta chỉ còn một câu hỏi: thứ gì đầu xuân ra đi, không ai đuổi mà tự tan?",
+     "answers": [
+      "Kiếm khí",
+      "Khói bếp",
+      "Ngựa hoang",
+      "Tuyết"
+     ],
+     "correct": 3
+    }
+   ]
+  }
+ ],
+ "leaps": [
+  {
+   "region": "bien_kinh",
+   "a": {
+    "x": -232.24,
+    "z": 262.24
+   },
+   "b": {
+    "x": -233.76,
+    "z": 264.76
+   },
+   "id": "dap_1",
+   "meters": 2.9
+  },
+  {
+   "region": "bien_kinh",
+   "a": {
+    "x": -252.24,
+    "z": 240.76
+   },
+   "b": {
+    "x": -253.76,
+    "z": 238.24
+   },
+   "id": "dap_2",
+   "meters": 2.9
+  },
+  {
+   "region": "bien_kinh",
+   "a": {
+    "x": -268.24,
+    "z": 457.24
+   },
+   "b": {
+    "x": -272.76,
+    "z": 458.24
+   },
+   "id": "dap_3",
+   "meters": 4.6
+  },
+  {
+   "region": "bien_kinh",
+   "a": {
+    "x": -353.76,
+    "z": 304.76
+   },
+   "b": {
+    "x": -352.76,
+    "z": 298.76
+   },
+   "id": "dap_4",
+   "meters": 6.1
+  },
+  {
+   "region": "bien_kinh",
+   "a": {
+    "x": -376.75,
+    "z": 352.25
+   },
+   "b": {
+    "x": -383.76,
+    "z": 356.76
+   },
+   "id": "dap_5",
+   "meters": 8.3
+  },
+  {
+   "region": "nga_my",
+   "a": {
+    "x": 235.24,
+    "z": 212.76
+   },
+   "b": {
+    "x": 235.24,
+    "z": 209.24
+   },
+   "id": "dap_6",
+   "meters": 3.5
+  },
+  {
+   "region": "nga_my",
+   "a": {
+    "x": 181.75,
+    "z": 295.75
+   },
+   "b": {
+    "x": 180.24,
+    "z": 299.76
+   },
+   "id": "dap_7",
+   "meters": 4.3
+  },
+  {
+   "region": "nga_my",
+   "a": {
+    "x": 212.75,
+    "z": 264.25
+   },
+   "b": {
+    "x": 207.24,
+    "z": 266.24
+   },
+   "id": "dap_8",
+   "meters": 5.9
+  },
+  {
+   "region": "thieu_lam",
+   "a": {
+    "x": -111.25,
+    "z": 413.25
+   },
+   "b": {
+    "x": -112.25,
+    "z": 417.75
+   },
+   "id": "dap_9",
+   "meters": 4.6
+  },
+  {
+   "region": "thieu_lam",
+   "a": {
+    "x": -90.76,
+    "z": 313.24
+   },
+   "b": {
+    "x": -87.24,
+    "z": 313.24
+   },
+   "id": "dap_10",
+   "meters": 3.5
+  },
+  {
+   "region": "thieu_lam",
+   "a": {
+    "x": -156.25,
+    "z": 373.75
+   },
+   "b": {
+    "x": -165.76,
+    "z": 371.24
+   },
+   "id": "dap_11",
+   "meters": 9.8
+  },
+  {
+   "region": "thieu_lam",
+   "a": {
+    "x": -162.25,
+    "z": 379.75
+   },
+   "b": {
+    "x": -167.25,
+    "z": 357.25
+   },
+   "id": "dap_12",
+   "meters": 23.0
+  },
+  {
+   "region": "vo_dang",
+   "a": {
+    "x": 37.25,
+    "z": 208.25
+   },
+   "b": {
+    "x": 47.25,
+    "z": 210.75
+   },
+   "id": "dap_13",
+   "meters": 10.3
+  },
+  {
+   "region": "vo_dang",
+   "a": {
+    "x": 91.76,
+    "z": 243.76
+   },
+   "b": {
+    "x": 90.24,
+    "z": 240.76
+   },
+   "id": "dap_14",
+   "meters": 3.4
+  },
+  {
+   "region": "vo_dang",
+   "a": {
+    "x": 58.25,
+    "z": 256.25
+   },
+   "b": {
+    "x": 58.24,
+    "z": 260.76
+   },
+   "id": "dap_15",
+   "meters": 4.5
+  },
+  {
+   "region": "vo_dang",
+   "a": {
+    "x": 13.24,
+    "z": 245.76
+   },
+   "b": {
+    "x": 19.24,
+    "z": 244.76
+   },
+   "id": "dap_16",
+   "meters": 6.1
+  },
+  {
+   "region": "giang_tan",
+   "a": {
+    "x": -304.76,
+    "z": 123.76
+   },
+   "b": {
+    "x": -302.24,
+    "z": 122.24
+   },
+   "id": "dap_17",
+   "meters": 2.9
+  },
+  {
+   "region": "giang_tan",
+   "a": {
+    "x": -327.25,
+    "z": 128.25
+   },
+   "b": {
+    "x": -328.24,
+    "z": 132.76
+   },
+   "id": "dap_18",
+   "meters": 4.6
+  },
+  {
+   "region": "giang_tan",
+   "a": {
+    "x": -289.76,
+    "z": 80.76
+   },
+   "b": {
+    "x": -289.76,
+    "z": 77.24
+   },
+   "id": "dap_19",
+   "meters": 3.5
+  },
+  {
+   "region": "giang_tan",
+   "a": {
+    "x": -346.75,
+    "z": 93.75
+   },
+   "b": {
+    "x": -328.76,
+    "z": 88.76
+   },
+   "id": "dap_20",
+   "meters": 18.7
+  },
+  {
+   "region": "giang_tan",
+   "a": {
+    "x": -350.25,
+    "z": 169.75
+   },
+   "b": {
+    "x": -332.76,
+    "z": 172.76
+   },
+   "id": "dap_21",
+   "meters": 17.7
+  },
+  {
+   "region": "duong_mon",
+   "a": {
+    "x": 81.24,
+    "z": 437.24
+   },
+   "b": {
+    "x": 86.25,
+    "z": 430.25
+   },
+   "id": "dap_22",
+   "meters": 8.6
+  },
+  {
+   "region": "duong_mon",
+   "a": {
+    "x": 77.24,
+    "z": 453.24
+   },
+   "b": {
+    "x": 79.75,
+    "z": 455.75
+   },
+   "id": "dap_23",
+   "meters": 3.5
+  },
+  {
+   "region": "duong_mon",
+   "a": {
+    "x": 145.76,
+    "z": 382.76
+   },
+   "b": {
+    "x": 144.24,
+    "z": 381.24
+   },
+   "id": "dap_24",
+   "meters": 2.1
+  },
+  {
+   "region": "diem_thuong",
+   "a": {
+    "x": 310.24,
+    "z": 358.76
+   },
+   "b": {
+    "x": 321.25,
+    "z": 354.75
+   },
+   "id": "dap_25",
+   "meters": 11.7
+  },
+  {
+   "region": "diem_thuong",
+   "a": {
+    "x": 274.25,
+    "z": 351.75
+   },
+   "b": {
+    "x": 285.24,
+    "z": 364.76
+   },
+   "id": "dap_26",
+   "meters": 17.0
+  },
+  {
+   "region": "diem_thuong",
+   "a": {
+    "x": 327.24,
+    "z": 403.76
+   },
+   "b": {
+    "x": 320.24,
+    "z": 399.76
+   },
+   "id": "dap_27",
+   "meters": 8.1
+  },
+  {
+   "region": "cai_bang",
+   "a": {
+    "x": 384.76,
+    "z": 406.24
+   },
+   "b": {
+    "x": 381.24,
+    "z": 406.24
+   },
+   "id": "dap_28",
+   "meters": 3.5
+  },
+  {
+   "region": "tay_song_bac",
+   "a": {
+    "x": -64.75,
+    "z": 163.75
+   },
+   "b": {
+    "x": -60.75,
+    "z": 170.75
+   },
+   "id": "dap_29",
+   "meters": 8.1
+  },
+  {
+   "region": "tay_song_bac",
+   "a": {
+    "x": -57.75,
+    "z": 239.75
+   },
+   "b": {
+    "x": -51.24,
+    "z": 241.24
+   },
+   "id": "dap_30",
+   "meters": 6.7
+  },
+  {
+   "region": "tay_song_bac",
+   "a": {
+    "x": -155.25,
+    "z": 211.25
+   },
+   "b": {
+    "x": -161.75,
+    "z": 201.75
+   },
+   "id": "dap_31",
+   "meters": 11.5
+  },
+  {
+   "region": "tay_song_bac",
+   "a": {
+    "x": -58.25,
+    "z": 221.25
+   },
+   "b": {
+    "x": -54.76,
+    "z": 232.76
+   },
+   "id": "dap_32",
+   "meters": 12.0
+  },
+  {
+   "region": "tay_song_nam",
+   "a": {
+    "x": -87.25,
+    "z": 8.25
+   },
+   "b": {
+    "x": -83.76,
+    "z": 4.24
+   },
+   "id": "dap_33",
+   "meters": 5.3
+  },
+  {
+   "region": "tay_song_nam",
+   "a": {
+    "x": -114.25,
+    "z": 35.25
+   },
+   "b": {
+    "x": -114.24,
+    "z": 39.76
+   },
+   "id": "dap_34",
+   "meters": 4.5
+  },
+  {
+   "region": "tay_song_nam",
+   "a": {
+    "x": -54.25,
+    "z": 63.25
+   },
+   "b": {
+    "x": -51.24,
+    "z": 70.76
+   },
+   "id": "dap_35",
+   "meters": 8.1
+  },
+  {
+   "region": "tay_song_nam",
+   "a": {
+    "x": -51.76,
+    "z": 18.76
+   },
+   "b": {
+    "x": -82.76,
+    "z": 7.76
+   },
+   "id": "dap_36",
+   "meters": 32.9
+  },
+  {
+   "region": "tay_song_nam",
+   "a": {
+    "x": -71.76,
+    "z": 44.76
+   },
+   "b": {
+    "x": -93.76,
+    "z": 23.76
+   },
+   "id": "dap_37",
+   "meters": 30.4
+  },
+  {
+   "region": "dai_ly",
+   "a": {
+    "x": 362.76,
+    "z": -68.24
+   },
+   "b": {
+    "x": 362.76,
+    "z": -71.76
+   },
+   "id": "dap_38",
+   "meters": 3.5
+  },
+  {
+   "region": "dai_ly",
+   "a": {
+    "x": 292.24,
+    "z": 37.24
+   },
+   "b": {
+    "x": 295.76,
+    "z": 37.24
+   },
+   "id": "dap_39",
+   "meters": 3.5
+  },
+  {
+   "region": "dai_ly",
+   "a": {
+    "x": 305.25,
+    "z": -111.75
+   },
+   "b": {
+    "x": 297.24,
+    "z": -111.24
+   },
+   "id": "dap_40",
+   "meters": 8.0
+  },
+  {
+   "region": "dai_ly",
+   "a": {
+    "x": 345.75,
+    "z": -0.75
+   },
+   "b": {
+    "x": 333.24,
+    "z": 2.76
+   },
+   "id": "dap_41",
+   "meters": 13.0
+  },
+  {
+   "region": "ngu_doc",
+   "a": {
+    "x": 364.76,
+    "z": 90.24
+   },
+   "b": {
+    "x": 361.24,
+    "z": 90.24
+   },
+   "id": "dap_42",
+   "meters": 3.5
+  },
+  {
+   "region": "dao_hoa_dao",
+   "a": {
+    "x": -79.76,
+    "z": -410.24
+   },
+   "b": {
+    "x": -73.76,
+    "z": -410.24
+   },
+   "id": "dap_43",
+   "meters": 6.0
+  },
+  {
+   "region": "phuong_tuong",
+   "a": {
+    "x": 51.24,
+    "z": -157.24
+   },
+   "b": {
+    "x": 52.76,
+    "z": -159.76
+   },
+   "id": "dap_44",
+   "meters": 2.9
+  },
+  {
+   "region": "phuong_tuong",
+   "a": {
+    "x": 113.76,
+    "z": -134.76
+   },
+   "b": {
+    "x": 112.24,
+    "z": -132.24
+   },
+   "id": "dap_45",
+   "meters": 2.9
+  },
+  {
+   "region": "phuong_tuong",
+   "a": {
+    "x": 78.25,
+    "z": -174.75
+   },
+   "b": {
+    "x": 80.76,
+    "z": -171.24
+   },
+   "id": "dap_46",
+   "meters": 4.3
+  },
+  {
+   "region": "phuong_tuong",
+   "a": {
+    "x": 56.25,
+    "z": -62.75
+   },
+   "b": {
+    "x": 60.24,
+    "z": -73.24
+   },
+   "id": "dap_47",
+   "meters": 11.2
+  },
+  {
+   "region": "phuong_tuong",
+   "a": {
+    "x": 62.25,
+    "z": -117.25
+   },
+   "b": {
+    "x": 54.24,
+    "z": -114.24
+   },
+   "id": "dap_48",
+   "meters": 8.6
+  },
+  {
+   "region": "quang_minh_dinh",
+   "a": {
+    "x": -231.76,
+    "z": -327.76
+   },
+   "b": {
+    "x": -231.76,
+    "z": -323.24
+   },
+   "id": "dap_49",
+   "meters": 4.5
+  },
+  {
+   "region": "quang_minh_dinh",
+   "a": {
+    "x": -281.24,
+    "z": -303.76
+   },
+   "b": {
+    "x": -284.24,
+    "z": -302.24
+   },
+   "id": "dap_50",
+   "meters": 3.4
+  },
+  {
+   "region": "quang_minh_dinh",
+   "a": {
+    "x": -196.76,
+    "z": -334.24
+   },
+   "b": {
+    "x": -194.24,
+    "z": -335.76
+   },
+   "id": "dap_51",
+   "meters": 2.9
+  },
+  {
+   "region": "con_lon",
+   "a": {
+    "x": 226.24,
+    "z": -197.24
+   },
+   "b": {
+    "x": 227.76,
+    "z": -199.76
+   },
+   "id": "dap_52",
+   "meters": 2.9
+  },
+  {
+   "region": "con_lon",
+   "a": {
+    "x": 190.75,
+    "z": -200.75
+   },
+   "b": {
+    "x": 188.24,
+    "z": -202.76
+   },
+   "id": "dap_53",
+   "meters": 3.2
+  },
+  {
+   "region": "nga_my",
+   "a": {
+    "x": 224.76,
+    "z": 299.24
+   },
+   "b": {
+    "x": 222.24,
+    "z": 300.76
+   },
+   "id": "dap_54",
+   "meters": 2.9
+  },
+  {
+   "region": "vo_dang",
+   "a": {
+    "x": -6.24,
+    "z": 221.24
+   },
+   "b": {
+    "x": -7.76,
+    "z": 223.76
+   },
+   "id": "dap_55",
+   "meters": 2.9
+  },
+  {
+   "region": "thieu_lam",
+   "a": {
+    "x": -167.76,
+    "z": 427.24
+   },
+   "b": {
+    "x": -166.24,
+    "z": 429.76
+   },
+   "id": "dap_56",
+   "meters": 2.9
+  },
+  {
+   "region": "ngu_doc",
+   "a": {
+    "x": 340.76,
+    "z": 135.76
+   },
+   "b": {
+    "x": 340.76,
+    "z": 132.24
+   },
+   "id": "dap_57",
+   "meters": 3.5
+  },
+  {
+   "region": "quang_minh_dinh",
+   "a": {
+    "x": -257.75,
+    "z": -254.25
+   },
+   "b": {
+    "x": -257.24,
+    "z": -247.24
+   },
+   "id": "dap_58",
+   "meters": 7.0
+  },
+  {
+   "region": "con_lon",
+   "a": {
+    "x": 202.76,
+    "z": -178.24
+   },
+   "b": {
+    "x": 202.76,
+    "z": -181.76
+   },
+   "id": "dap_59",
+   "meters": 3.5
+  }
+ ],
+ "veins": [
+  {
+   "id": "linh_mach_nga_my",
+   "region": "nga_my",
+   "name": "Linh mạch Kim Đỉnh",
+   "x": 221.76,
+   "z": 301.24
+  },
+  {
+   "id": "linh_mach_vo_dang",
+   "region": "vo_dang",
+   "name": "Linh mạch Tử Tiêu",
+   "x": -13.24,
+   "z": 227.76
+  },
+  {
+   "id": "linh_mach_thieu_lam",
+   "region": "thieu_lam",
+   "name": "Linh mạch Thiếu Thất",
+   "x": -153.24,
+   "z": 423.24
+  },
+  {
+   "id": "linh_mach_ngu_doc",
+   "region": "ngu_doc",
+   "name": "Linh mạch Vạn Độc Cốc",
+   "x": 332.24,
+   "z": 125.76
+  },
+  {
+   "id": "linh_mach_quang_minh_dinh",
+   "region": "quang_minh_dinh",
+   "name": "Linh mạch Thánh Hỏa",
+   "x": -244.76,
+   "z": -246.24
+  },
+  {
+   "id": "linh_mach_con_lon",
+   "region": "con_lon",
+   "name": "Linh mạch Hàn Băng",
+   "x": 206.24,
+   "z": -184.24
+  }
+ ]
+}

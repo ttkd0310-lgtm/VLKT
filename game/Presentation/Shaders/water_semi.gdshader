@@ -54,6 +54,9 @@ vec3 wave_normal(vec2 xz, float t) {
 
 float scene_view_depth(vec2 uv, mat4 inv_proj) {
     float d = texture(depth_tex, uv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+    d = d * 2.0 - 1.0; // OpenGL: NDC z từ -1 đến 1
+#endif
     vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, d, 1.0);
     return -v.z / v.w;
 }

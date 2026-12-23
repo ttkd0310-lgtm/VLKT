@@ -13,6 +13,9 @@ public sealed partial class CombatWorld
     {
         public CombatEntity Entity = null!;
         public double Vx, Vz, Remaining, Interval, Accumulated;
+        /// <summary>Bay qua chỗ không đi được (điểm đạp) và đáp đúng điểm này; không bị đẩy lùi giữa chừng.</summary>
+        public (double X, double Z)? Landing;
+        public double LastX, LastZ;
     }
 
     private readonly List<Displacement> _displacements = new();
@@ -20,10 +23,32 @@ public sealed partial class CombatWorld
     /// <summary>Dời entity (dx, dz) mét đều trong seconds giây; seconds ≤ 0 thì dịch ngay.</summary>
     public void Displace(CombatEntity e, double dx, double dz, double seconds, double interval = 0)
     {
+        if (_displacements.Exists(d => d.Landing != null && ReferenceEquals(d.Entity, e))) return;
         _displacements.RemoveAll(d => ReferenceEquals(d.Entity, e));
         e.IsDisplaced = seconds > 0;
         if (seconds <= 0) { MoveClamped(e, e.X + dx, e.Z + dz); return; }
         _displacements.Add(new Displacement { Entity = e, Vx = dx / seconds, Vz = dz / seconds, Remaining = seconds, Interval = interval });
+    }
+
+    /// <summary>Bay thẳng tới (x, z) trong seconds giây, qua cả sông và vách.</summary>
+    private void Fly(CombatEntity e, double x, double z, double seconds)
+    {
+        _displacements.RemoveAll(d => ReferenceEquals(d.Entity, e));
+        e.IsDisplaced = true;
+        _displacements.Add(new Displacement
+        {
+            Entity = e, Vx = (x - e.X) / seconds, Vz = (z - e.Z) / seconds, Remaining = seconds, Landing = (x, z), LastX = e.X, LastZ = e.Z
+        });
+    }
+
+    /// <returns>false khi có thứ khác (dịch chuyển, hồi sinh) đã đưa người bay đi chỗ khác.</returns>
+    private static bool FlyStep(Displacement d, double x, double z, double step)
+    {
+        var e = d.Entity;
+        if (double.Hypot(e.X - d.LastX, e.Z - d.LastZ) > .5) return false;
+        (e.X, e.Z) = d.Remaining - step <= 1e-9 ? (x, z) : (e.X + d.Vx * step, e.Z + d.Vz * step);
+        (d.LastX, d.LastZ) = (e.X, e.Z);
+        return true;
     }
 
     public bool IsDisplaced(CombatEntity e) => _displacements.Exists(d => ReferenceEquals(d.Entity, e));
@@ -44,7 +69,11 @@ public sealed partial class CombatWorld
             if (elapsed <= 0) continue;
             d.Accumulated -= elapsed;
             double step = Math.Min(elapsed, d.Remaining);
-            MoveClamped(d.Entity, d.Entity.X + d.Vx * step, d.Entity.Z + d.Vz * step);
+            if (d.Landing is { } land)
+            {
+                if (!FlyStep(d, land.X, land.Z, step)) d.Remaining = 0;
+            }
+            else MoveClamped(d.Entity, d.Entity.X + d.Vx * step, d.Entity.Z + d.Vz * step);
             d.Remaining -= step;
             if (d.Remaining <= 1e-9)
             {

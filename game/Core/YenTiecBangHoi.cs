@@ -93,11 +93,11 @@ public static class YenTiecRules
         return $"Số món ăn đã dâng: {f.DishCount}";
     }
 
-    /// <summary>z1o: đổi Lệnh Bài Bang Hội (1 sơ cấp, 2 cao cấp, 3 Tu Chân Yếu Quyết).</summary>
+    /// <summary>z1o: đổi Lệnh Bài Bang Hội (1 sơ cấp, 2 cao cấp, 3 Tu Chân Yếu Quyết: gốc 3 lệnh bài, giảm nửa còn 2).</summary>
     public static (int cost, bool needsKimNgocDiep, int firstItem, int lastItem) Exchange(int kind) => kind switch
     {
         1 => (10, true, 105, 111),
         2 => (40, true, 112, 118),
-        _ => (3, false, TuChanYeuQuyet, TuChanYeuQuyet),
+        _ => (2, false, TuChanYeuQuyet, TuChanYeuQuyet),
     };
 }

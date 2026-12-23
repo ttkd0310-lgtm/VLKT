@@ -23,11 +23,12 @@ public sealed class StoryRegionDef
 
     public bool ContainsWorld(double wx, double wz)
     {
+        (wx, wz) = WorldLayout.Unmap(wx, wz);
         double x = wx * 64, y = -wz * 64;
         return x >= X1 && x <= X2 && y >= Y1 && y <= Y2;
     }
 
-    public (double X, double Z) CenterWorld => ((X1 + X2) / 2 / 64, -(Y1 + Y2) / 2 / 64);
+    public (double X, double Z) CenterWorld => WorldLayout.Map((X1 + X2) / 2 / 64, -(Y1 + Y2) / 2 / 64);
 }
 
 /// <summary>Việc cần làm ở một bước (chuỗi, lY), suy ra từ chính cây lệnh JASS: ai cần gặp, quái nào cần hạ, cần bao nhiêu.</summary>

@@ -13,16 +13,14 @@ namespace VLKT.Presentation.Vfx;
 public partial class SkillVfxDirector : Node3D
 {
     public const int MaxActiveEffects = 80;
-    public const int MaxActiveLights = 6;
 
     private IReadOnlyDictionary<string, SkillDefinition> _skills = new Dictionary<string, SkillDefinition>();
     private VfxModelLibrary _lib = null!;
     private Func<float, float, float> _height = (_, _) => 0f;
     private Func<string, Node3D?> _findActor = _ => null;
     private Func<string> _localEntityId = () => "";
-    private Camera3D? _camera;
     private readonly Dictionary<string, Node3D> _traps = new();
-    private int _active, _lights;
+    private int _active;
 
     /// <summary>Số nút hiệu ứng đã dựng (phục vụ smoke test).</summary>
     public int SpawnedTotal { get; private set; }
@@ -39,6 +37,7 @@ public partial class SkillVfxDirector : Node3D
             if (_mobAttacks != null) return _mobAttacks;
             AddChild(_mobAttacks = new MobAttackVfx { Name = "MobAttacks" });
             _mobAttacks.Setup(FindActorForEntity, (x, z) => _height(x, z));
+            _mobAttacks.SignatureOf = EventArt;
             return _mobAttacks;
         }
     }
@@ -50,7 +49,7 @@ public partial class SkillVfxDirector : Node3D
     }
 
     public void Setup(IReadOnlyDictionary<string, SkillDefinition> skills, string rawDir, Func<float, float, float> height,
-        Func<string, Node3D?> findActor, Func<string> localEntityId, Camera3D? camera)
+        Func<string, Node3D?> findActor, Func<string> localEntityId)
     {
         _lib?.ClearTemplates();
         _skills = skills; _lib = new VfxModelLibrary(rawDir); _height = height;
@@ -58,7 +57,7 @@ public partial class SkillVfxDirector : Node3D
         // VFX đã duyệt trong phòng thử (data/vfx-custom) thay model gốc trong game thật.
         int ovr = _lib.LoadOverrides(skills.Values);
         if (ovr > 0) GD.Print($"[VFX] {ovr} VFX thay thế từ {_lib.OverridesDir}");
-        _findActor = findActor; _localEntityId = localEntityId; _camera = camera;
+        _findActor = findActor; _localEntityId = localEntityId;
         _ = MobAttacks; // dựng sớm để kịp nạp shader trước đòn đánh đầu tiên
     }
 
@@ -86,6 +85,7 @@ public partial class SkillVfxDirector : Node3D
                 case CombatNetEvents.Cast: OnCast(CombatNetEvents.Deserialize<CastEventDto>(json)!); break;
                 case CombatNetEvents.MobShot: MobAttacks.Shoot(CombatNetEvents.Deserialize<MobShotDto>(json)!); break;
                 case CombatNetEvents.MobHit: MobAttacks.Hit(CombatNetEvents.Deserialize<MobHitDto>(json)!); break;
+                case CombatNetEvents.HeroHit: MobAttacks.HeroHit(CombatNetEvents.Deserialize<HeroHitDto>(json)!); break;
                 case CombatNetEvents.Hit: OnHit(CombatNetEvents.Deserialize<HitEventDto>(json)!); break;
                 case CombatNetEvents.ZoneEnd:
                     if (CombatNetEvents.Deserialize<ZoneEndDto>(json) is { } zone) _player?.EndZone(zone.CastId, zone.EffectIndex);
@@ -106,7 +106,7 @@ public partial class SkillVfxDirector : Node3D
     public event Action<Node3D, SkillCastSpec, double>? ActorForm;
 
     /// <summary>Nhảy Khinh Công của một actor: (actor, độ cao đỉnh gốc m, cự li lướt m, thời gian lướt host s).</summary>
-    public event Action<Node3D, float, float, double>? ActorJump;
+    public event Action<Node3D, float, Vector2, double>? ActorJump;
 
     private void OnChannel(ChannelEventDto c)
     {
@@ -161,8 +161,8 @@ public partial class SkillVfxDirector : Node3D
         if (c.Dashed && c.DashJumpHeight > 0 && c.DashSeconds > 0)
         {
             var jumper = FindActorForEntity(c.CasterId);
-            float distance = (float)Math.Sqrt((c.DashEx - c.Ox) * (c.DashEx - c.Ox) + (c.DashEz - c.Oz) * (c.DashEz - c.Oz));
-            if (jumper != null) ActorJump?.Invoke(jumper, (float)c.DashJumpHeight, distance, c.DashSeconds);        }
+            if (jumper != null) ActorJump?.Invoke(jumper, (float)c.DashJumpHeight, new Vector2((float)c.DashEx, (float)c.DashEz), c.DashSeconds);
+        }
         if (!_skills.TryGetValue(c.SkillId, out var skill)) return;
         var v = skill.Vfx;
         if (v.Archetype == "NoVisual") return;
@@ -178,8 +178,7 @@ public partial class SkillVfxDirector : Node3D
             if (!c.Dashed || skill.Effects.FirstOrDefault()?.DashStep is not > 0 || string.IsNullOrEmpty(v.CastModel)) return;
         }
         var eff = skill.Effects.Count > 0 ? skill.Effects[0] : null;
-        float radius = (float)(eff?.Radius ?? 3);
-        var origin = Ground(c.Ox, c.Oz); var target = Ground(c.Tx, c.Tz);
+        var origin = Ground(c.Ox, c.Oz);
         var dir = new Vector3((float)c.Dx, 0, (float)c.Dz);
 
         // nI8b: render at the start of each step, then use OnHit for the landing.
@@ -199,25 +198,24 @@ public partial class SkillVfxDirector : Node3D
             return;
         }
         if (!string.IsNullOrEmpty(v.CastModel))
-            Place(_lib.Spawn(v.CastModel, tint), origin, 1.8f * (float)v.Scale, 2.5f, fallback: () => VfxProcedural.Ring(tint, 2f, 0.8f));
+            Place(_lib.Spawn(v.CastModel, tint), origin, 1.8f * (float)v.Scale, 2.5f);
 
-        switch (v.Archetype)
-        {
-            case "ConeSlash": Place(VfxProcedural.Slash(tint, radius, 0.35f), origin, 1f, 0.5f, dir); break;
-            case "Whirl360": Place(VfxProcedural.Ring(tint, radius, 0.7f), origin, 1f, 1f); break;
-            case "GroundSlam": Place(VfxProcedural.Ring(tint, radius, 0.8f), target, 1f, 1.2f); break;
-            case "MultiWaveAoE": Place(VfxProcedural.Ring(tint, radius, Math.Max(1.5f, (float)((eff?.Waves ?? 1) * (eff?.WaveInterval ?? 0)))), target, 1f, 4f); break;
-            case "LinearProjectile": Launch(skill, origin, target, tint); break;
-            case "LineWave": Place(VfxProcedural.Slash(tint, (float)(eff?.Length ?? 8) * 0.5f, 0.5f), origin, 1f, 0.7f, dir); break;
-            case "PoisonCloud": Place(VfxProcedural.Ring(tint, radius, 2f), target, 1f, 2.5f); break;
-            case "TranPhaiUltimate": Ultimate(c, origin, tint, radius); break;
-        }
+        if (v.Archetype != "" && c.DashJumpHeight <= 0 && !HasOwnArt(skill)) // Khinh Công chỉ có động tác nhảy
+            _lib.ReportMissing(skill.Id);
     }
+
+    /// <summary>Không có hình dự phòng: chiêu thiếu hình chỉ hiện số sát thương, tên chiêu ghi vào nhật ký để vẽ bổ sung.</summary>
+    private bool HasOwnArt(SkillDefinition s) =>
+        s.Vfx.CastModel != "" || s.Vfx.ImpactModel != "" || s.Vfx.BuffModel != "" || s.Vfx.TrapModel != "" || s.Vfx.MissileModel != ""
+        || s.Vfx.EnemyAuraModels.Count > 0
+        || _lib.Overrides is { } art && (s.Effects.Any(e => e.Buff != null && art.Buffs.ContainsKey(e.Buff.Id)) || art.Events.Keys.Any(k => k.StartsWith(s.Id + ":", StringComparison.Ordinal)));
 
     public event Action<Vector3, float>? DirectHpLoss;
 
     private void OnHit(HitEventDto h)
     {
+        if (h.PetId != "") OnPetHit(h);
+        if (h.Blast && PlayEvent(h.SkillId + ":blast", Ground(h.X, h.Z), h.CasterId, VictimsOf(h))) return;
         if (h.EffectIndex < 0 || !_skills.TryGetValue(h.SkillId, out var skill)) return;
         if (skill.Vfx.Archetype == "NoVisual") return;
         // Piercing missiles emit hit events without ending their flight.
@@ -267,9 +265,7 @@ public partial class SkillVfxDirector : Node3D
         var tint = VfxModelLibrary.TintFor(skill.Vfx.Element);
         float scale = skill.IsTranPhai ? 1.4f : 1f;
         if (!string.IsNullOrEmpty(skill.Vfx.ImpactModel))
-            Place(_lib.Spawn(skill.Vfx.ImpactModel, tint), pos, 1.6f * scale * (float)skill.Vfx.Scale, 1.6f,
-                fallback: () => VfxProcedural.Pillar(tint, 0.35f * scale, 3f, 0.4f));
-        else Place(VfxProcedural.Pillar(tint, 0.3f * scale, 2.5f, 0.35f), pos, 1f, 0.5f);
+            Place(_lib.Spawn(skill.Vfx.ImpactModel, tint), pos, 1.6f * scale * (float)skill.Vfx.Scale, 1.6f);
     }
 
     /// <summary>Bước linger: hình bám trên từng người trúng đòn chính, cắn theo từng nhịp độc của đòn đó.</summary>
@@ -352,8 +348,8 @@ public partial class SkillVfxDirector : Node3D
         {
             _skills.TryGetValue(t.SkillId, out var s);
             var tint = VfxModelLibrary.TintFor(s?.Vfx.Element ?? "");
-            var n = (string.IsNullOrEmpty(s?.Vfx.TrapModel) ? null : _lib.Spawn(s!.Vfx.TrapModel, tint))
-                ?? VfxProcedural.Ring(tint, (float)t.Radius, 4f);
+            if (string.IsNullOrEmpty(s?.Vfx.TrapModel)) { _lib.ReportMissing(t.SkillId + " (bẫy)"); return; }
+            if (_lib.Spawn(s.Vfx.TrapModel, tint) is not { } n) return;
             VfxModelLibrary.PlayFirstAnimation(n);
             AddChild(n); n.GlobalPosition = Ground(t.X, t.Z); _traps[t.TrapId] = n; SpawnedTotal++;
         }
@@ -362,36 +358,12 @@ public partial class SkillVfxDirector : Node3D
 
     private void OnSummon(SummonEventDto s)
     {
-        if (s.Phase != "created") return;
-        _skills.TryGetValue(s.SkillId, out var sk);
-        var tint = VfxModelLibrary.TintFor(sk?.Vfx.Element ?? "");
-        Place(VfxProcedural.Pillar(tint, 0.8f, 6f, 1.2f), Ground(s.X, s.Z), 1f, 1.5f);
+        if (OnPetEvent(s) || s.Phase != "created") return;
+        _lib.ReportMissing(s.SkillId + " (thú hiện ra)");
     }
 
-    private void Ultimate(CastEventDto c, Vector3 origin, Color tint, float radius)
-    {
-        Place(VfxProcedural.Ring(tint, radius, 1.2f), origin, 1f, 1.5f);
-        Place(VfxProcedural.Pillar(tint, 1.2f, 14f, 1.4f), origin, 1f, 1.6f);
-        AddLight(origin + Vector3.Up * 3f, tint, 6f, radius * 1.2f, 1.2f);
-        if (c.CasterId == _localEntityId()) Shake(0.25f, 0.5f);
-    }
-
-    private void Launch(SkillDefinition skill, Vector3 from, Vector3 to, Color tint)
-    {
-        var node = _lib.Spawn(skill.Vfx.MissileModel, tint) ?? VfxProcedural.Orb(tint, 0.3f);
-        if (node == null || !Admit()) return;
-        AddChild(node); node.GlobalPosition = from + Vector3.Up; node.Scale = Vector3.One * (1.5f * (float)skill.Vfx.Scale);
-        VfxModelLibrary.PlayFirstAnimation(node);
-        float speed = (float)(skill.Effects.Count > 0 ? skill.Effects[0].ProjectileSpeed : 16.0);
-        float dur = Math.Max(0.15f, from.DistanceTo(to) / Math.Max(1f, speed));
-        var tw = node.CreateTween();
-        tw.TweenProperty(node, "global_position", to + Vector3.Up, dur);
-        tw.TweenCallback(Callable.From(() => Release(node)));
-        SpawnedTotal++;
-    }
-
-    /// <summary>Dựng một model gốc tại vị trí cho trước để đối chiếu hình ảnh (chế độ kiểm thử).</summary>
-    public Mdx.MdxEffect? DebugSpawn(string model, double x, double z, float hold)
+    /// <summary>Dựng một model gốc tại vị trí cho trước (thiên lôi, và đối chiếu hình ảnh ở chế độ kiểm thử).</summary>
+    public Mdx.MdxEffect? SpawnModel(string model, double x, double z, float hold)
     {
         var fx = _lib.SpawnEffect(model, hold);
         if (fx == null) return null;
@@ -403,9 +375,8 @@ public partial class SkillVfxDirector : Node3D
 
     private bool Admit() => _active < MaxActiveEffects;
 
-    private void Place(Node3D? node, Vector3 pos, float scale, float life, Vector3? dir = null, Func<Node3D>? fallback = null)
+    private void Place(Node3D? node, Vector3 pos, float scale, float life, Vector3? dir = null)
     {
-        node ??= fallback?.Invoke();
         if (node == null || !Admit()) { node?.QueueFree(); return; }
         AddChild(node); node.GlobalPosition = pos; SpawnedTotal++;
         if (node.Scale == Vector3.One) node.Scale = Vector3.One * scale;
@@ -440,28 +411,5 @@ public partial class SkillVfxDirector : Node3D
     {
         _active = Math.Max(0, _active - 1);
         if (IsInstanceValid(node)) node.QueueFree();
-    }
-
-    private void AddLight(Vector3 pos, Color tint, float energy, float range, float life)
-    {
-        if (_lights >= MaxActiveLights) return;
-        var l = VfxProcedural.Light(tint, energy, range, life);
-        AddChild(l); l.GlobalPosition = pos; _lights++;
-        GetTree().CreateTimer(life).Timeout += () => { _lights = Math.Max(0, _lights - 1); if (IsInstanceValid(l)) l.QueueFree(); };
-    }
-
-    /// <summary>Rung camera nhẹ (chỉ cho Trấn Phái của chính mình).</summary>
-    private void Shake(float amplitude, float duration)
-    {
-        if (_camera == null) return;
-        var tw = CreateTween();
-        for (int i = 0; i < 6; i++)
-        {
-            float k = 1f - i / 6f;
-            tw.TweenProperty(_camera, "h_offset", (float)GD.RandRange(-amplitude, amplitude) * k, duration / 12f);
-            tw.TweenProperty(_camera, "v_offset", (float)GD.RandRange(-amplitude, amplitude) * k, duration / 12f);
-        }
-        tw.TweenProperty(_camera, "h_offset", 0f, 0.05f);
-        tw.TweenProperty(_camera, "v_offset", 0f, 0.05f);
     }
 }

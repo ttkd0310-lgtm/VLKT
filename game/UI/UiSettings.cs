@@ -30,6 +30,23 @@ public static class UiSettings
     /// <summary>Báo cho phần đồ hoạ khi mức chất lượng vừa được áp dụng.</summary>
     public static event System.Action<VLKT.Core.GraphicsQuality>? QualityApplied;
 
+    /// <summary>
+    /// Lựa chọn "Mở rộng" của lần mở phòng trước. Đọc và ghi riêng vì cần trước khi giao diện khởi động.
+    /// </summary>
+    public static bool ReadExpansion()
+    {
+        var cfg = new ConfigFile();
+        return cfg.Load(Path) == Error.Ok && (bool)cfg.GetValue("game", "expansion", false);
+    }
+
+    public static void SaveExpansion(bool on)
+    {
+        var cfg = new ConfigFile();
+        cfg.Load(Path);   // giữ các mục khác
+        cfg.SetValue("game", "expansion", on);
+        cfg.Save(Path);
+    }
+
     public static void Load()
     {
         Keybinds.Load();

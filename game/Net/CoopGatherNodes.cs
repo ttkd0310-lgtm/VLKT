@@ -11,6 +11,8 @@ public partial class CoopNetworkManager
 {
     private readonly Dictionary<string, GatherNodes.Node> _gatherNodes = new();
 
+    private static ItemRarity GatherRarity(int tier) => tier switch { <= 3 => ItemRarity.Common, <= 6 => ItemRarity.Green, <= 8 => ItemRarity.Blue, _ => ItemRarity.Purple };
+
     private void EnsureGatherNodes()
     {
         if (_gatherNodes.Count > 0 && GroundLoots.ContainsKey(_gatherNodes.Keys.First())) return;
@@ -25,7 +27,7 @@ public partial class CoopNetworkManager
             {
                 LootId = node.Id, GatherNodeId = node.Id, ZoneId = "world",
                 ItemId = r.Skill.NodeItemId, DisplayName = $"{r.Skill.NodeName} cấp {r.Tier}",
-                Rarity = r.Tier switch { <= 3 => ItemRarity.Common, <= 6 => ItemRarity.Green, <= 8 => ItemRarity.Blue, _ => ItemRarity.Purple },
+                Rarity = GatherRarity(r.Tier),
                 X = node.X, Z = node.Z, DespawnTimer = double.PositiveInfinity
             };
         }
@@ -58,6 +60,8 @@ public partial class CoopNetworkManager
     /// <summary>Đang thu thập thì lệnh mới ngắt việc thu thập; mở rương thì vẫn chặn lệnh như trước.</summary>
     private bool BusyWithWork(PlayerSession player)
     {
+        if (player.Ferry != null || player.Flight != null) return true;
+        player.Meditating = null;
         if (player.OpeningChest == null) return false;
         if (!_gatherNodes.ContainsKey(player.OpeningChest)) return true;
         EndWork(player);
@@ -71,13 +75,18 @@ public partial class CoopNetworkManager
         if (!_gatherNodes.TryGetValue(loot.LootId, out var node)) return false;
         var r = node.Region;
         string name = Content.Sandbox?.MaterialName(r.Skill.Key, r.Tier) ?? $"nguyên liệu cấp {r.Tier}";
-        if (GatherNodes.Gather(player.Progression, r, _rng, name, out var message))
+        if (GatherNodes.Gather(player.Progression, r, _rng, name, out var message,
+            WorldHours is { } hours ? WorldClock.HerbBonus(hours, r.Skill.Key) : 0))
         {
             OnAudioEvent?.Invoke("loot");
             PushAllPlayerStates();
             OnPlayerStateChanged?.Invoke();
             SendSystemMsgToPeer(player.PeerId, message);
-            return true;
+            if (!loot.LootId.StartsWith(StageGatherPrefix)) return true;
+            // z15: nguyên liệu trong phụ bản lấy một lần là mất.
+            GroundLoots.Remove(loot.LootId);
+            _gatherNodes.Remove(loot.LootId);
+            return false;
         }
         SendSystemMsgToPeer(player.PeerId, message);
         return false;

@@ -83,7 +83,7 @@ public static class CustomVfxFactory
         int last = -1;
         void Tick(float t)
         {
-            foreach (var p in ageParams) mat.SetShaderParameter(p, t);
+            foreach (var p in ageParams) mat.SetShaderParameter(VLKT.Presentation.Interned.Name(p), t);
             if (faceCamera && mi.IsInsideTree() && mi.GetViewport().GetCamera3D() is { } cam)
             {
                 var to = cam.GlobalPosition - mi.GlobalPosition;
@@ -100,7 +100,7 @@ public static class CustomVfxFactory
             int f = e.FrameAt(t);
             if (f == last) return;
             last = f;
-            foreach (var p in frameParams) mat.SetShaderParameter(p, f);
+            foreach (var p in frameParams) mat.SetShaderParameter(VLKT.Presentation.Interned.Name(p), f);
         }
         Tick(0);
         return MdxEffect.Custom(root, hold, (float)e.NaturalLife(), Tick);

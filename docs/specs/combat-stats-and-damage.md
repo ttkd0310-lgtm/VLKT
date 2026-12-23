@@ -132,6 +132,8 @@ elemMult = baseMult + attacker.elemBonusVsTargetType - target.elemResist
 damage  *= (1 - target.allElemResist [DJv]) * elemMult
 ```
 
+**Hệ của quái / boss** (`z8E`, `zqE`, `z8c`): lấy theo ability hệ trong object data của unit (`GAP7` Kim, `ADAf` Mộc, `CrOj` Thủy, `M94y` Hỏa, `PctP` Thổ, `ZNqk` Âm; không có thì Vô hệ). Một số boss và quái phụ bản được gắn ngẫu nhiên Kim..Thổ lúc sinh. Danh sách ở `tools/extract/src/mob-elements.mjs`, ghi vào `units[].element` / `randomElement` của `sandbox.json`. Hệ này dùng cho cả đòn đánh ra lẫn nhận vào, và hiện thành icon trước tên quái (Vô hệ không có icon).
+
 **Riêng Độc Sát (`ur`)**:
 ```
 damage *= (1 + attacker.poisonDmgBonus [OO])

@@ -28,10 +28,12 @@ public partial class MainController
         bool plain = key != _localPeerKey && !UiSettings.ShowOthersLook;
         string wanted = plain ? "~" + text : text;
         if (_actorLooks.TryGetValue(key, out var shown) && shown == wanted) return;
+        var look = NgoaiHinhLook.Parse(text);
+        if (plain) look = NgoaiHinhLook.None with { Mount = look.Mount };
+        if (!World.StreamImmediately && !view.Ready(look)) return; // snapshot sau thử lại, tới lúc đó vẫn giữ hình cũ
         _actorLooks[key] = wanted;
         float before = view.Lift;
-        var look = NgoaiHinhLook.Parse(text);
-        view.Apply(plain ? NgoaiHinhLook.None with { Mount = look.Mount } : look);
+        view.Apply(look);
         // Tên và thanh máu đi theo người đang ngồi trên lưng thú.
         var rise = new Vector3(0, view.Lift - before, 0);
         foreach (var child in actor.GetChildren())

@@ -56,7 +56,7 @@ public sealed class LocalMovePredictor
         if (map == null) _waypoints.Enqueue((goalX, goalZ));
         else
         {
-            var path = Pathfinder.FindPath(map, X, Z, goalX, goalZ, maxExpandedNodes: 12000);
+            var path = SeamlessRoads.FindPath(map, WorldLayout.Active, X, Z, goalX, goalZ);
             if (path.Count == 0) { Cancel(); return false; }
             foreach (var p in path) _waypoints.Enqueue(p);
         }

@@ -243,9 +243,37 @@ public class ShopResourceTests
         Assert.Empty(inv.Bag);
     }
 
+    [Fact]
+    public void WoodenDummyPointsBuySuMonPointsWithoutAnItem()
+    {
+        inv.MaxBagSlots=0;
+        state.MocNhanPoints=4;
+        Assert.False(Buy(366));
+        Assert.Equal((4,0),(state.MocNhanPoints,state.SuMonPoints));
+        state.MocNhanPoints=57;
+        Assert.True(Buy(366));
+        Assert.Equal((52,100),(state.MocNhanPoints,state.SuMonPoints));
+        Assert.True(NpcShopLogic.TryPurchaseOrCraft(Db.NpcCatalog.GetShopSlot(366)!,player,inv,state,Db,10,out _));
+        Assert.Equal((2,1100),(state.MocNhanPoints,state.SuMonPoints));
+        Assert.Empty(inv.Bag);
+    }
+
+    [Theory]
+    [InlineData(365,15,193)]
+    [InlineData(390,50,220)]
+    public void WoodenDummyPointsBuyYeuQuyetItemsAtHalfPrice(int slot,int cost,int mapId)
+    {
+        state.MocNhanPoints=cost-1;
+        Assert.False(Buy(slot));
+        state.MocNhanPoints++;
+        Assert.True(Buy(slot));
+        Assert.Equal(0,state.MocNhanPoints);
+        Assert.Equal(Db.Sandbox!.Links.Single(x=>x.ItemId==mapId).RuntimeId,Assert.Single(inv.Bag).ItemId);
+    }
+
     [Theory]
     [InlineData(583,34,192,5)]
-    [InlineData(584,49,220,1)]
+    [InlineData(584,25,220,1)]
     [InlineData(585,169,316,100)]
     [InlineData(586,99,242,7)]
     [InlineData(683,389,395,1)]

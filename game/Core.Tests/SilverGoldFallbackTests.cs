@@ -5,6 +5,19 @@ namespace VLKT.Core.Tests;
 
 public class SilverGoldFallbackTests
 {
+    [Theory]
+    [InlineData(0, 999, 0, 999)]
+    [InlineData(999, 1, 1, 0)]
+    [InlineData(500, 2_750, 3, 250)]
+    [InlineData(4_321, 0, 4, 321)] // bạc dồn từ file lưu cũ
+    public void AddSilverConvertsEveryThousandToGold(long silver, long amount, long gold, long rest)
+    {
+        var inv = new Inventory { Silver = silver, Gold = 0 };
+        inv.AddSilver(amount);
+        Assert.Equal(gold, inv.Gold);
+        Assert.Equal(rest, inv.Silver);
+    }
+
     [Fact]
     public void SpendsSilverOnlyWhenEnough()
     {

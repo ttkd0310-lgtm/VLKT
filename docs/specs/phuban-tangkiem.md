@@ -10,10 +10,10 @@ Nguồn: wiki `reference/wiki/phuban__tangkiem.txt` + script `war3map.j` đã gi
 - Cấp khó **SLK = (cấp chuyển sinh thấp nhất trong tổ đội) + 1**; boss tạo ra với `SLK-1` (tức bậc chuyển sinh) làm tham số tăng chỉ số.
 - Mỗi lần quái chết: người đánh nhận **1000 điểm công trạng** (chỉ khi sát thủ là người chơi).
 
-## Ải (máy trạng thái `SLo`, 1→19; 20 = xong, 21 = xong bản Địa Ngục)
+## Ải (máy trạng thái `SLo`, 1→19; 20 = xong, 21 = xong ải 8)
 | Ải | Vị trí | Nhiệm vụ | Boss |
 |---|---|---|---|
-| 1 | Sơn Môn | Diệt 20 Tàng Kiếm Gia Đinh (hồi sinh sau 5 s nếu ải chưa qua) | Tổng Quản Ngoại Viện |
+| 1 | Sơn Môn | Diệt 20 Tàng Kiếm Gia Đinh (luôn 15 con, hồi sinh sau 5 s tới khi boss ải ngã) | Tổng Quản Ngoại Viện |
 | 2 | Đại Viện | Diệt 30 Tàng Kiếm Giáo Đầu | Tổng Quản Nội Viện |
 | 3 | Hậu Hoa Viên | Diệt 15 Tàng Kiếm Nữ Bộc | Đại Tiểu Thư |
 | 4 | Liên Hoàn Sào | Phá 4 Lư Hương; quái Tàng Kiếm Đệ Tử canh 8 điểm | Đại Trang Chủ (xuất hiện giữa Liên Hoàn Sào) |
@@ -24,7 +24,9 @@ Nguồn: wiki `reference/wiki/phuban__tangkiem.txt` + script `war3map.j` đã gi
 
 Giữa các ải: khi boss chết cả đội được dịch chuyển tới khu kế (`zXj`), thông báo "Tổ đội di chuyển tới …".
 
-Wiki đếm "7 ải, 6 boss" (ải 6 mê cung không có boss) — khớp script. Script chia ải 6 cho Đại Trưởng Lão; ải 7 là Cửu Tuyệt Kiếm Ma (wiki gọi ải 7 cùng tên). Ải 8 chỉ có từ `SLK-1 >= 10` — khớp "Địa Ngục (Chuyển sinh 10)".
+Wiki đếm "7 ải, 6 boss" (ải 6 mê cung không có boss) — khớp script. Script chia ải 6 cho Đại Trưởng Lão; ải 7 là Cửu Tuyệt Kiếm Ma (wiki gọi ải 7 cùng tên). Ải 8 chỉ có từ `SLK-1 >= 10` — wiki gọi là "Địa Ngục (Chuyển sinh 10)" nhưng map gốc không có chế độ riêng, chỉ cần đủ chuyển sinh.
+
+Rương `n066` có mặt ngay từ đầu ải 1–5 (mỗi ải 1 rương) và 5 rương trong mê cung ải 6.
 
 ## Phần thưởng (đối chiếu wiki)
 Chỉ số hiển thị là **mã vật phẩm nội bộ** (thập lục phân trong script); bảng quy đổi sang tên cần dựng ở phase 2.

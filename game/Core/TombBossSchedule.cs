@@ -5,6 +5,8 @@ public sealed class TombBossSchedule
 {
     public const int Period = 957, Lifetime = 666;
     private double elapsed;
+    /// <summary>Giây đã qua trong chu kỳ hiện tại.</summary>
+    public double Elapsed => elapsed;
 
     public (string unit, int x, int y)? Tick(double delta, Random rng)
     {

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using VLKT.Core;
 using VLKT.Net;
+using VLKT.World;
 
 namespace VLKT.UI;
 
@@ -29,6 +31,10 @@ public partial class FrontEnd : Control
     private PlayerSession? _hostSession;
     private Action? _cancelJoin;
 
+    /// <summary>Việc đang dở khi phải nạp lại cảnh để đổi công tắc "Mở rộng"; cảnh mới làm tiếp từ đây.</summary>
+    private sealed record Resume(FrontEndMode Mode, string Ip, int Port, CharacterChoice Choice, bool TestQuick);
+    private static Resume? _resume;
+
     public bool Active => Visible;
 
     public void Initialize(MainController main)
@@ -52,7 +58,26 @@ public partial class FrontEnd : Control
         { s.Visible = false; AddChild(s); }
         AddChild(_overlay);
 
+        _select.Expansion = SeamlessWorldSwitch.Enabled;
         Show(_title);
+        if (_resume is not { } resume) return;
+        _resume = null;
+        (_mode, _ip, _testQuick) = (resume.Mode, resume.Ip, resume.TestQuick);
+        _main.JoinPort = resume.Port;
+        GoSelect();
+        Callable.From(() => Proceed(resume.Choice, resume.TestQuick)).CallDeferred();
+    }
+
+    /// <summary>Nạp lại cảnh chính với công tắc "Mở rộng" mới rồi vào tiếp bằng nhân vật đã chọn.</summary>
+    private async void SwitchExpansion(bool on, CharacterChoice choice)
+    {
+        _resume = new Resume(_mode, _ip, _main.JoinPort, choice, _testQuick);
+        SeamlessWorldSwitch.Enabled = on;
+        Show(_loading);
+        _loading.Preview(on ? "Mở rộng" : "Bản đồ gốc", 0.3, "Nạp lại bản đồ…");
+        // Nhường hai khung hình để màn tải kịp hiện trước khi nạp.
+        for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        GetTree().ReloadCurrentScene();
     }
 
     private void Show(Control screen)
@@ -86,6 +111,11 @@ public partial class FrontEnd : Control
     private void Proceed(CharacterChoice c, bool testQuick)
     {
         _testQuick = testQuick;
+        if (_mode != FrontEndMode.Join)
+        {
+            if (!OS.GetCmdlineUserArgs().Contains(WorldLayout.Argument)) UiSettings.SaveExpansion(_select.Expansion);
+            if (_select.Expansion != SeamlessWorldSwitch.Enabled) { SwitchExpansion(_select.Expansion, c); return; }
+        }
         switch (_mode)
         {
             case FrontEndMode.Solo:
@@ -148,7 +178,12 @@ public partial class FrontEnd : Control
         _overlay.ShowConnecting(_ip, CancelJoin);
         _cancelJoin = _main.BeginJoin(_ip, c.PlayerId, c.Name, c.SectId, c.Branch, _testQuick, JoinTimeoutSeconds,
             session => { _overlay.Close(); _cancelJoin = null; RunLoading(session); },
-            msg => { _cancelJoin = null; _overlay.ShowError(msg, () => _overlay.Close()); });
+            msg =>
+            {
+                _cancelJoin = null;
+                if (WorldLayout.HostUsesLayout(msg) is { } on && on != SeamlessWorldSwitch.Enabled) SwitchExpansion(on, c);
+                else _overlay.ShowError(msg, () => _overlay.Close());
+            });
     }
 
     private void CancelJoin()

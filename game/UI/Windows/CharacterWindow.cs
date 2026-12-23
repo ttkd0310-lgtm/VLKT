@@ -125,9 +125,10 @@ public partial class CharacterWindow : GameWindow
             slot.LeftClicked = () => { _selected = es; Refresh(); };
             if (!s.Inventory.Equipped.TryGetValue(es, out var inst))
             {
+                if (KimXaRule.PartOf(es) is >= 0 and var part && s.Progression.KimXa[part].Tier > 0) { ShowKimXa(slot, es, part, s.Progression); continue; }
                 slot.SetEmpty(es == _selected ? UiColors.Accent : null);
                 slot.RightClicked = null; slot.DragData = null;
-                slot.TooltipProvider = () => $"[b]{UiTextFormatter.Slot(es)}[/b]\n[color=#9fb5b0]Trống. Chuột phải vật phẩm trong Hành Trang để mặc.[/color]";
+                slot.TooltipProvider = () => $"[b]{UiTextFormatter.Slot(es)}[/b]\n[color=#9fb5b0]{(KimXaRule.PartOf(es) >= 0 ? "Chưa có. Chế tạo ở Mạc Tam tại Đại Lý, làm xong là mặc luôn." : "Trống. Chuột phải vật phẩm trong Hành Trang để mặc.")}[/color]";
                 continue;
             }
             var def = _main.Content.Items.GetValueOrDefault(inst.ItemId);
@@ -139,8 +140,29 @@ public partial class CharacterWindow : GameWindow
         bool has = _selected != EquipSlot.None && s.Inventory.Equipped.ContainsKey(_selected);
         int plus = has ? s.Inventory.Equipped[_selected].EnhanceLevel : 0;
         _enhance.Disabled = !has || plus >= 15;
-        _enhance.Text = !has ? "Chọn một trang bị để cường hoá" : plus >= 15 ? "Đã đạt tối đa (+15)"
+        _enhance.Text = !has && KimXaRule.PartOf(_selected) >= 0 ? "Kim Xà: cường hoá ở Mạc Tam tại Đại Lý" : !has ? "Chọn một trang bị để cường hoá" : plus >= 15 ? "Đã đạt tối đa (+15)"
             : $"Cường hoá {UiTextFormatter.Slot(_selected)} (+{plus} → +{plus + 1})";
+    }
+
+    /// <summary>Kim Xà chế ở Mạc Tam không nằm trong hành trang mà gắn thẳng vào nhân vật, nên lấy từ tiến trình.</summary>
+    private void ShowKimXa(ItemSlot slot, EquipSlot es, int part, ProgressionState p)
+    {
+        var piece = p.KimXa[part];
+        var def = _main.Content.Items.GetValueOrDefault(KimXaRule.ItemId(part, piece.Tier));
+        var color = UiColors.ForRarity(def?.Rarity ?? ItemRarity.Gold);
+        string name = def?.Name ?? $"{UiTextFormatter.Slot(es)} Cấp {piece.Tier}";
+        var icon = def == null || string.IsNullOrEmpty(def.IconPath) ? null : UiAssets.Load(def.IconPath);
+        slot.SetContent(icon, name[..1], es == _selected ? UiColors.Accent : color, 0, piece.Enhance);
+        slot.RightClicked = null; slot.DragData = null;
+        slot.TooltipProvider = () =>
+        {
+            string plus = piece.Enhance > 0 ? $" +{piece.Enhance}" : "";
+            string stats = string.Concat(KimXaRule.PieceModifiers(p.KimXa, part).Select(m => $"\n[color=#{UiColors.Hex(UiColors.Link)}]{StatLabels.Line(m)}[/color]"));
+            string set = p.KimXaTier > 0
+                ? $"\n\n[color=#ffd24a]Thuộc tính bộ cấp {p.KimXaTier}:[/color]" + string.Concat(KimXaRule.Modifiers(new KimXaPiece[] { new(), new(), new() }, p.KimXaTier).Select(m => $"\n[color=#{UiColors.Hex(UiColors.Good)}]{StatLabels.Line(m)}[/color]"))
+                : "\n\n[color=#9fb5b0]Đủ ba món cùng hệ thì có thêm thuộc tính bộ.[/color]";
+            return $"[b][color=#{UiColors.Hex(color)}]{name}{plus}[/color][/b]\nHệ: {piece.Label}{stats}{set}\n\n[color=#9fb5b0]Nâng cấp, đổi hệ và cường hoá ở Mạc Tam tại Đại Lý.[/color]";
+        };
     }
 
     private void RefreshStats(CombatEntity e, CombatStats st)

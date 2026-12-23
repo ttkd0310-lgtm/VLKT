@@ -167,10 +167,10 @@ public abstract class FormationPreset : NativePreset
     {
         node.Visible = env > 0.002f;
         var mat = (ShaderMaterial)node.MaterialOverride;
-        mat.SetShaderParameter("gain", env);
-        mat.SetShaderParameter("reach", Smooth(t / 0.6f));
-        mat.SetShaderParameter("pulse", surge);
-        mat.SetShaderParameter("wave_at", wave < 0 ? 9f : age / 0.5f);
+        mat.SetShaderParameter(Interned.Name("gain"), env);
+        mat.SetShaderParameter(Interned.Name("reach"), Smooth(t / 0.6f));
+        mat.SetShaderParameter(Interned.Name("pulse"), surge);
+        mat.SetShaderParameter(Interned.Name("wave_at"), wave < 0 ? 9f : age / 0.5f);
     }
     /// <summary>Gọi một lần khi trận đã vào cảnh và biết địa hình (dựng lưới bám đất).</summary>
     protected virtual void OnPlaced() { }

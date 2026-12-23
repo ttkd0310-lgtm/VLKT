@@ -44,7 +44,7 @@ public partial class CoopNetworkManager
                     RemoveEventNpc("caothu_npc");
                     break;
                 case CaoThuEventKind.BossUnfrozen:
-                    if (_caoThuBossMobId != null && Mobs.TryGetValue(_caoThuBossMobId, out var b)) b.entity.Invulnerable = false;
+                    if (_caoThuBossMobId != null && Mobs.TryGetValue(_caoThuBossMobId, out var b)) b.entity.Invulnerable = b.entity.Paused = false;
                     break;
                 case CaoThuEventKind.BossExpired:
                     if (_caoThuBossMobId != null && Mobs.TryGetValue(_caoThuBossMobId, out var m) && m.entity.IsAlive)
@@ -84,9 +84,7 @@ public partial class CoopNetworkManager
         MobCatalog.TryGetValue(entry.BossUnitId, out var cat);
         int baseCs = cat?.ChuyenSinh ?? 0;
         var (hp, armor, dmg) = CaoThuMonPhaiEvent.TierDelta(baseCs, cs);
-        boss.BaseStats.PhaDichPct = 0;
-        boss.BaseStats.VoCuPct = cat?.VoCuPct ?? 0;
-        var st = boss.BaseStats.WithJassMobStats(cat?.RawLevel ?? boss.Level, Math.Max(cs, baseCs), true, scaled: true, baseChuyenSinh: baseCs);
+        var st = boss.BaseStats.WithJassMobStats(cat?.RawLevel ?? boss.Level, Math.Max(cs, baseCs), true, scaled: true, baseChuyenSinh: baseCs, bossBase: cat?.JassCombatStats);
         st.MaxHp += hp;
         st.NgoaiPhong += armor;
         st.NoiPhong += armor;
@@ -96,7 +94,7 @@ public partial class CoopNetworkManager
         boss.RespawnSeconds = double.MaxValue;
         boss.DropTableId = ""; // zXH tự rơi đồ
         boss.Invulnerable = true;
-        boss.ActionLockTimer = CaoThuMonPhaiEvent.FrozenSeconds;
+        boss.Paused = true;
         Mobs[boss.Id] = (boss, BuildMobAi(entry.BossUnitId), "world", 0.0);
         _caoThuBossMobId = boss.Id;
         BroadcastChatAll("[Hệ thống]", $"{s.Entity.Name} đã khiêu chiến cao thủ môn phái {boss.Name} chuyển sinh {cs}");
@@ -127,21 +125,18 @@ public partial class CoopNetworkManager
             env.GiveHoatBat(rw.HoatBat);
         }
 
-        int b2 = KinhMachCatalog.ResolveWc3SectIndex(killer.Entity.SectId, killer.Entity.Branch);
-        int k = 0;
-        foreach (int jass in CaoThuMonPhaiEvent.Drops(entry.Index, cs, b2, _rng))
+        // Mỗi người tung riêng; sách môn phái xét theo phái của từng người.
+        foreach (var p in LootRecipients(killer, mob))
         {
-            string? id = ResolveJassItem(jass);
-            if (id == null) { GD.Print($"[CAOTHU] thiếu vật phẩm JASS {jass}"); continue; }
-            var def = Content.Items.GetValueOrDefault(id);
-            var loot = new GroundLoot
+            int b2 = KinhMachCatalog.ResolveWc3SectIndex(p.Entity.SectId, p.Entity.Branch);
+            int k = 0;
+            foreach (int jass in CaoThuMonPhaiEvent.Drops(entry.Index, cs, b2, _rng))
             {
-                ZoneId = killer.ZoneId, ItemId = id, Quantity = 1, DisplayName = def?.Name ?? id,
-                Rarity = def?.Rarity ?? ItemRarity.Green,
-                X = mob.X + Math.Cos(k * 2.1) * 1.5, Z = mob.Z + Math.Sin(k * 2.1) * 1.5
-            };
-            GroundLoots[loot.LootId] = loot;
-            k++;
+                string? id = ResolveJassItem(jass);
+                if (id == null) { GD.Print($"[CAOTHU] thiếu vật phẩm JASS {jass}"); continue; }
+                DropForEach(new[] { p }, killer.ZoneId, id, 1, mob.X + Math.Cos(k * 2.1) * 1.5, mob.Z + Math.Sin(k * 2.1) * 1.5);
+                k++;
+            }
         }
         PushAllPlayerStates();
         OnPlayerStateChanged?.Invoke();
@@ -151,6 +146,8 @@ public partial class CoopNetworkManager
 
     private void SetEventNpc(EventNpc npc)
     {
+        var (x, z) = WorldLayout.Map(npc.X, npc.Z);
+        npc = npc with { X = (float)x, Z = (float)z };
         _eventNpcs[npc.Id] = npc;
         BroadcastEventNpcs();
     }

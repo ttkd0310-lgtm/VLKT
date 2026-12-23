@@ -17,6 +17,13 @@ public sealed record SuMonOffer(SuMonKind Kind, int Mob, string Boss, int Count,
 public static partial class SuMonRules
 {
     public const int MaxSweepCount = 40;
+    /// <summary>
+    /// Khác bản gốc (người dùng duyệt): mọi nguồn cho điểm sư môn và lượt tích lũy đều nhân hệ số này, còn mốc và giá đổi giữ nguyên.
+    /// Quà mốc tích lũy (500 điểm) không nhân thêm vì mốc đã tới nhanh gấp đôi.
+    /// </summary>
+    public const int EarnRate = 2;
+    /// <summary>Số nhiệm vụ còn phải làm để tích lũy đạt <paramref name="target"/>.</summary>
+    public static int QuestsUntil(RepeatableQuestState st, int target) => (Math.Max(0, target - st.SuMonPoints) + EarnRate - 1) / EarnRate;
     /// <summary>Số Tinh Anh cần hạ của nhiệm vụ Tinh Anh.</summary>
     public const int EliteHuntCount = 3;
     /// <summary>Trong nhiệm vụ quét quái, một Tinh Anh được tính bằng chừng này quái thường.</summary>

@@ -108,7 +108,7 @@ public partial class CoopNetworkManager
     {
         _suMonMasterPos.Clear();
         foreach (var g in npcs.GroupBy(n => n.UnitId))
-            _suMonMasterPos[g.Key] = g.Select(n => (n.X / 64.0, -n.Y / 64.0)).ToList();
+            _suMonMasterPos[g.Key] = g.Select(n => ((double X, double Z))WorldLayout.Map(n.X / 64.0, -n.Y / 64.0)).ToList();
     }
 
     // ---- Tinh Anh nhiệm vụ ----

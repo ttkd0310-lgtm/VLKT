@@ -128,8 +128,9 @@ public static class DebugLoadout
         // 4. Full essential items: currencies, equipped gear (+10 + gems), and bag consumables/materials
         inventory.Equipped.Clear();
         inventory.Bag.Clear();
-        inventory.Silver = 100000;
+        inventory.Silver = 0;
         inventory.Gold = 10000;
+        inventory.AddSilver(100000);
 
         string primaryGemId = primaryDamage == DamageKind.Internal ? "gem_lam_1" : "gem_hong_1";
         string[] equipItemIds =

@@ -38,7 +38,7 @@ public partial class QuestLogWindow : GameWindow
         var parts = new List<string>();
         if (q.RewardExp > 0) parts.Add($"{UiTextFormatter.Number(q.RewardExp)} kinh nghiệm");
         if (q.RewardSilver > 0) parts.Add($"{UiTextFormatter.Number(q.RewardSilver)} bạc");
-        if (q.RewardSuMonPoints > 0) parts.Add($"{q.RewardSuMonPoints} điểm sư môn");
+        if (q.RewardSuMonPoints > 0) parts.Add($"{q.RewardSuMonPoints * SuMonRules.EarnRate} điểm sư môn");
         foreach (var id in q.RewardItems) parts.Add(c.Items.TryGetValue(id, out var it) ? it.Name : "vật phẩm");
         return parts.Count == 0 ? "Thưởng: không" : sb.Append(string.Join(", ", parts)).ToString();
     }
@@ -300,7 +300,7 @@ public partial class QuestLogWindow : GameWindow
         var (title, npc, desc) = key switch
         {
             "da_tau" => ("Nhiệm Vụ Dã Tẩu", "Dã Tẩu (Biện Kinh)", "Chuỗi nhiệm vụ tuần hoàn giúp nhận Kinh Nghiệm, Bạc và Tích Lũy liên tục mỗi ngày."),
-            "su_mon" => ("Nhiệm Vụ Sư Môn", "Chưởng Môn / Sứ Giả Sư Môn", "Chọn 1 trong 3 nhiệm vụ: quét quái, săn thủ lĩnh hoặc hạ Tinh Anh. Đồng đội đứng gần có cùng mục tiêu được tính chung. Không giới hạn số nhiệm vụ."),
+            "su_mon" => ("Nhiệm Vụ Sư Môn", "Chưởng Môn / Sứ Giả Sư Môn", "Chọn 1 trong 3 nhiệm vụ: quét quái, săn thủ lĩnh hoặc hạ Tinh Anh. Đồng đội đứng gần có cùng mục tiêu được tính chung. Mỗi nhiệm vụ được 2 tích lũy. Không giới hạn số nhiệm vụ."),
             _ => ("Nhiệm Vụ Bang Hội", "Sứ Giả Bang Hội", "Tới gặp Sứ Giả Bang Hội tiếp nhận nhiệm vụ cống hiến để nâng cấp Bang Hội và nhận Lệnh Bài."),
         };
         _detailBox.AddChild(ScreenKit.Text(title, VlktTheme.FontBody + 2, UiColors.GoldBright, true));

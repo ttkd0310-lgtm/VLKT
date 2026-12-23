@@ -11,7 +11,7 @@ public partial class CoopNetworkManager
         List<string>? taken = null;
         foreach (var loot in GroundLoots.Values)
         {
-            if (loot.IsResourceChest || loot.IsGatherNode || loot.Silver > 0 || string.IsNullOrEmpty(loot.ItemId)) continue;
+            if (loot.IsResourceChest || loot.IsGatherNode || loot.Discovery != null || loot.Vein != null || loot.RoadEventId > 0 || loot.Silver > 0 || string.IsNullOrEmpty(loot.ItemId)) continue;
             if (!Content.Items.TryGetValue(loot.ItemId, out var def) || !AutoPickupRules.Applies(def, JassIndexOfItem(loot.ItemId))) continue;
             PlayerSession? best = null;
             double bestDist = AutoPickupRules.Range;

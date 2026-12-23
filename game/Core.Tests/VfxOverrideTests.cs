@@ -194,5 +194,8 @@ public class VfxOverrideTests
         Assert.True(a.Vfx.Steps[1].MatchesWave(2, 0));
         Assert.False(a.Vfx.Steps[1].MatchesWave(0, 0));
         Assert.Empty(VfxOverrideSet.Parse("{}").Buffs);
+        set.Events["n00C:attack"] = new VfxOverrideEntry { Kind = "preset", Preset = "pet_quake" };
+        Assert.Equal("pet_quake", VfxOverrideSet.Parse(set.ToJson()).Events["n00C:attack"].Preset);
+        Assert.Empty(VfxOverrideSet.Parse("{}").Events);
     }
 }

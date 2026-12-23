@@ -41,6 +41,57 @@ public sealed class SnapshotClock
 }
 
 /// <summary>
+/// Đồng hồ vẽ người/quái khác. Bình thường trễ hai nhịp snapshot; khi gói đến muộn thất thường (VPN, wifi, host khựng)
+/// thì tự trễ thêm đúng bằng độ muộn vừa thấy để không hết mẫu rồi đứng hình, mạng êm lại thì rút dần về mức thường.
+/// Thời điểm vẽ luôn tiến, chạy nhanh/chậm hơn thật tối đa <see cref="MaxSlew"/> khi cần bù nên không giật.
+/// </summary>
+public sealed class SnapshotPlayout
+{
+    public const double BaseIntervals = 2.0;
+    /// <summary>Trần độ trễ: hơn nữa thì thà khựng còn hơn thấy quái chậm quá lâu.</summary>
+    public const double MaxDelaySeconds = 0.3;
+    /// <summary>Độ muộn đã thấy phai đi chừng này giây mỗi giây (muộn 100 ms thì 5 giây sau mới hết).</summary>
+    public const double JitterDecayPerSecond = 0.02;
+    public const double MaxSlew = 0.1;
+    /// <summary>Lệch quá mức này (vào phòng, máy treo lâu) thì nhảy thẳng thay vì đuổi dần.</summary>
+    public const double SnapSeconds = 0.5;
+
+    private readonly SnapshotClock _clock = new();
+    private double _jitter, _interval = 0.05, _lastObserve, _lastAdvance, _render;
+    private bool _running;
+
+    public bool IsInitialized => _clock.IsInitialized;
+    public double DelaySeconds => Math.Min(MaxDelaySeconds, BaseIntervals * _interval + _jitter);
+
+    public void Observe(double hostTime, double localTime, double intervalSeconds)
+    {
+        _interval = intervalSeconds;
+        bool first = !_clock.IsInitialized;
+        _clock.Observe(hostTime, localTime);
+        if (first) _lastObserve = localTime;
+        double late = Math.Clamp(_clock.Offset - (hostTime - localTime), 0, MaxDelaySeconds);
+        _jitter = Math.Max(late, _jitter - JitterDecayPerSecond * Math.Max(0, localTime - _lastObserve));
+        _lastObserve = localTime;
+    }
+
+    /// <summary>Gọi mỗi khung hình; trả thời điểm (đồng hồ host) cần vẽ.</summary>
+    public double Advance(double localTime)
+    {
+        double wanted = _clock.RenderTime(localTime, DelaySeconds);
+        double dt = Math.Max(0, localTime - _lastAdvance);
+        _lastAdvance = localTime;
+        double error = wanted - (_render + dt);
+        if (!_running || Math.Abs(error) > SnapSeconds)
+        {
+            _running = _clock.IsInitialized;
+            return _render = wanted;
+        }
+        double slew = MaxSlew * dt;
+        return _render += dt + Math.Clamp(error, -slew, slew);
+    }
+}
+
+/// <summary>
 /// Dãy vị trí của một thực thể theo thời gian host. Vẽ bằng nội suy giữa hai mẫu bao quanh thời điểm vẽ,
 /// nên mất một hai snapshot thì thực thể vẫn đi đều thay vì đứng rồi nhảy.
 /// </summary>

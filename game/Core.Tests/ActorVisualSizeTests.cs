@@ -33,4 +33,17 @@ public class ActorVisualSizeTests
     [InlineData(2.02, 2.424)]
     public void Height_AppliesGlobalScale(double baseMeters, double expected)
         => Assert.Equal(expected, ActorVisualSize.Height(baseMeters), 6);
+
+    [Theory]
+    [InlineData(0, 1.0, 1.0, 3.24)]   // model nhỏ: theo cỡ boss chung 2,70 × 1,2
+    [InlineData(0, 3.0, 1.8, 6.48)]   // model to: giữ cỡ map 5,4 × 1,2
+    public void SealBossHeight_IsNeverBelowMapSize(int chuyenSinh, double model, double scale, double expected)
+        => Assert.Equal(expected, ActorVisualSize.SealBossHeight(chuyenSinh, model, scale), 6);
+
+    [Theory]
+    [InlineData(2.0, 1.0, 2.4)]   // trong khoảng: chỉ nhân hệ số chung 1,2
+    [InlineData(2.0, 0.5, 1.5)]   // quá bé: giữ 1,25 m
+    [InlineData(2.0, 2.5, 6.0)]   // con to giữ nguyên cỡ map, không bị thu lại
+    public void PetHeight_KeepsMapScale(double model, double scale, double expected)
+        => Assert.Equal(expected, ActorVisualSize.PetHeight(model, scale), 6);
 }

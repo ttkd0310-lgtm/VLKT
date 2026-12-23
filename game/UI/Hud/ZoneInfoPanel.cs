@@ -115,9 +115,11 @@ public partial class ZoneInfoPanel : VBoxContainer
             counter = d.TotalBosses > 1
                 ? $"Boss còn lại: {d.RemainingBosses}/{d.TotalBosses}"
                 : "Mục tiêu: Tiêu diệt Boss!";
+        else if (d.TotalMobs == 0 && d.TotalBosses > 0)
+            counter = "Boss chưa xuất hiện";
         else
             counter = $"Mục tiêu còn lại: {d.RemainingMobs}/{d.TotalMobs}";
         string objLine = !string.IsNullOrWhiteSpace(d.ObjectiveText) ? $"\n{d.ObjectiveText}" : "";
-        _dungeon.Text = $"{d.Name}{(d.Hell ? " (Địa ngục)" : "")}\nẢi {d.Stage}/{d.StageCount}: {d.StageName}\n{counter} • {m:D2}:{sec:D2}{objLine}";
+        _dungeon.Text = $"{d.Name}\nẢi {d.Stage}/{d.StageCount}: {d.StageName}\n{counter} • {m:D2}:{sec:D2}{objLine}";
     }
 }

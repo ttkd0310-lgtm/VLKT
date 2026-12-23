@@ -6,7 +6,9 @@ namespace VLKT.Core;
 
 public sealed partial class CombatWorld
 {
-    private static readonly SkillDefinition PetAttackSkill = new() { Id = "pet_attack", Name = "Cương Thi" };
+    /// <summary>Mã chiêu của mọi đòn thú trong sự kiện trúng đòn.</summary>
+    public const string PetAttackSkillId = "pet_attack";
+    private static readonly SkillDefinition PetAttackSkill = new() { Id = PetAttackSkillId, Name = "Cương Thi" };
 
     /// <summary>zIzqa: thú (Cương Thi / Oán Hồn) ra đòn vào victim thì tung đòn riêng của loại đó, tính cho chủ.</summary>
     public void OnPetAttack(CombatEntity pet, CombatEntity victim)

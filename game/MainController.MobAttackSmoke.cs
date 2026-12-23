@@ -10,6 +10,8 @@ namespace VLKT;
 public partial class MainController
 {
     /// <summary>
+    /// mob-attack-smoke pets=n003,n002: thử đòn của thú triệu hồi (xem RunPetAttackSmoke).
+    /// mob-attack-smoke heroes=all: thử vết trúng đòn đánh thường của từng nhánh (xem RunHeroAttackSmoke).
     /// mob-attack-smoke [units=n00I,n00U]: vào trận offline với thư mục lưu tạm, cho từng quái đánh thường người chơi qua đường host thật,
     /// chụp lúc trúng vào saves/mob-attack-smoke và in PASS/FAIL (có trúng đòn, có đạn, có độc, model có chuyển động).
     /// </summary>
@@ -24,6 +26,8 @@ public partial class MainController
         string dir = ProjectSettings.GlobalizePath("res://") + "../saves/mob-attack-smoke";
         Directory.CreateDirectory(dir);
         await ToSignal(GetTree().CreateTimer(4), SceneTreeTimer.SignalName.Timeout);
+        if (args.FirstOrDefault(a => a.StartsWith("pets="))?[5..] is { Length: > 0 } pets) { await RunPetAttackSmoke(s, pets, dir); return; }
+        if (args.FirstOrDefault(a => a.StartsWith("heroes="))?[7..] is { Length: > 0 } heroes) { await RunHeroAttackSmoke(s, heroes, dir); return; }
         int hits = 0, shots = 0;
         string wanted = "";
         Net.OnCombatNetEvent += (kind, json) =>

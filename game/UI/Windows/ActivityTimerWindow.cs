@@ -13,39 +13,42 @@ namespace VLKT.UI;
 /// </summary>
 public partial class ActivityTimerWindow : GameWindow
 {
-    private sealed record ActivityEntry(string Name, int Column, int PeriodSec, int OffsetSec, string Location, string IconPath, int HkSlot = 0);
+    private sealed record ActivityEntry(string Name, int Column, int Slot, string Location, string IconPath)
+    {
+        public bool IsHoangKim => Slot >= 12;
+    }
 
     private static readonly ActivityEntry[] Entries =
     {
         // Cột 0: Phụ Bản (100% icon cắt trực tiếp từ FrameUI_ThoiGianHoatDong3.png)
-        new("Tàng Kiếm", 0, 900, 120, "Sứ Giả Tàng Kiếm (Biện Kinh)", "ui/exact/pb_tang_kiem.png"),
-        new("Thái Hư", 0, 900, 380, "Thái Hư Huyền Cảnh", "ui/exact/pb_thai_hu.png"),
-        new("Sát Thủ Đường", 0, 900, 320, "Sứ Giả Sát Thủ Đường", "ui/exact/pb_sat_thu.png"),
-        new("Lương Sơn Bạc", 0, 600, 320, "Bến Đò Lương Sơn", "ui/exact/pb_luong_son.png"),
-        new("Long Môn Yến", 0, 1200, 1080, "Long Môn Khách Điếm", "ui/exact/pb_long_mon.png"),
-        new("Tài Nguyên", 0, 600, 560, "Chiến Trường Tài Nguyên", "ui/exact/pb_tai_nguyen.png"),
+        new("Tàng Kiếm", 0, ActivityTable.TangKiem, "Sứ Giả Tàng Kiếm", "ui/exact/pb_tang_kiem.png"),
+        new("Thái Hư", 0, ActivityTable.ThaiHu, "Thần Du Chân Nhân (Đại Lý)", "ui/exact/pb_thai_hu.png"),
+        new("Sát Thủ Đường", 0, ActivityTable.SatThuDuong, "Nam Nhân Thần Bí (Trúc Ty Động)", "ui/exact/pb_sat_thu.png"),
+        new("Lương Sơn Bạc", 0, ActivityTable.LuongSonBac, "Tống Giang (Lương Sơn Bạc)", "ui/exact/pb_luong_son.png"),
+        new("Long Môn Yến", 0, ActivityTable.LongMonYen, "Long Môn Khách Điếm", "ui/exact/pb_long_mon.png"),
+        new("Tài Nguyên", 0, ActivityTable.TaiNguyen, "Rương Tài Nguyên ở 4 khu ngẫu nhiên", "ui/exact/pb_tai_nguyen.png"),
 
         // Cột 1: Boss Hoạt Động
-        new("Tần Lăng 2", 1, 1800, 380, "Tần Lăng Tầng 2", "ui/exact/boss_tan_lang_2.png"),
-        new("Tần Lăng 1", 1, 1200, 990, "Tần Lăng Tầng 1", "ui/exact/boss_tan_lang_1.png"),
-        new("Quỷ Môn", 1, 1200, 480, "Quỷ Môn Quan", "ui/exact/boss_quy_mon.png"),
-        new("Cao Thủ Phái", 1, 1063, 0, "Đỉnh Môn Phái", "ui/exact/boss_cao_thu_phai.png"),
+        new("Tần Lăng 2", 1, ActivityTable.TanLang, "Tần Lăng: Tượng Binh Mã Thủ Lĩnh", "ui/exact/boss_tan_lang_2.png"),
+        new("Tần Lăng 1", 1, ActivityTable.TanLangLangChu, "Khu Tần Lăng: Thủ Lăng Cơ Quan Nhân, Quỷ Mẫu hoặc Trấn Mộ Thú", "ui/exact/boss_tan_lang_1.png"),
+        new("Quỷ Môn", 1, ActivityTable.QuyMon, "Quỷ Môn Hồi Lang", "ui/exact/boss_quy_mon.png"),
+        new("Cao Thủ Phái", 1, ActivityTable.CaoThu, "Đỉnh Môn Phái", "ui/exact/boss_cao_thu_phai.png"),
 
-        // Cột 2: Boss Hoàng Kim (nhóm 1)
-        new("Nguyệt Lượng", 2, 900, 740, "Thanh Thành Sơn", "ui/exact/boss_nguyet_luong.png", 12),
-        new("Độc Vĩ Hạt", 2, 900, 740, "Ngũ Độc Cốc", "ui/exact/boss_doc_vi_hat.png", 13),
-        new("Cá Sấu Chúa", 2, 900, 560, "Động Đình Hồ", "ui/exact/boss_ca_sau.png", 14),
-        new("Hổ Vương", 2, 600, 544, "Linh Bảo Sơn", "ui/exact/boss_ho_vuong.png", 15),
-        new("Mị Ảnh Hồ Ly", 2, 900, 804, "Hoa Sơn", "ui/exact/boss_ho_ly.png", 16),
-        new("Độc Giác Thú", 2, 600, 594, "Vũ Di Sơn", "ui/exact/boss_doc_giac.png", 17),
+        // Cột 2: Boss Hoàng Kim (nhóm 1); khu vực lấy từ HoangKimBossDef.Location
+        new("Nguyệt Lượng", 2, 12, "", "ui/exact/boss_nguyet_luong.png"),
+        new("Độc Vĩ Hạt", 2, 13, "", "ui/exact/boss_doc_vi_hat.png"),
+        new("Cá Sấu Chúa", 2, 14, "", "ui/exact/boss_ca_sau.png"),
+        new("Hổ Vương", 2, 15, "", "ui/exact/boss_ho_vuong.png"),
+        new("Mị Ảnh Hồ Ly", 2, 16, "", "ui/exact/boss_ho_ly.png"),
+        new("Độc Giác Thú", 2, 17, "", "ui/exact/boss_doc_giac.png"),
 
         // Cột 3: Boss Hoàng Kim (nhóm 2)
-        new("Như Hoa", 3, 900, 384, "Biện Kinh Ngoại Ô", "ui/exact/boss_nhu_hoa.png", 18),
-        new("Lam Ngọc Châu", 3, 900, 804, "Thái Sơn", "ui/exact/boss_lam_ngoc.png", 19),
-        new("Hỏa Kỳ Lân", 3, 900, 444, "Hỏa Diệm Sơn", "ui/exact/boss_hoa_ky_lan.png", 20),
-        new("Địa Sát Thi", 3, 900, 324, "Biện Kinh Tây", "ui/exact/boss_dia_sat_thi.png", 21),
-        new("Phi Thường", 3, 900, 204, "Trường Bạch Sơn", "ui/exact/boss_phi_thuong.png", 22),
-        new("Hoàng Long", 3, 900, 804, "Long Tuyền Thôn", "ui/exact/boss_hoang_long.png", 23),
+        new("Như Hoa", 3, 18, "", "ui/exact/boss_nhu_hoa.png"),
+        new("Lam Ngọc Châu", 3, 19, "", "ui/exact/boss_lam_ngoc.png"),
+        new("Hỏa Kỳ Lân", 3, 20, "", "ui/exact/boss_hoa_ky_lan.png"),
+        new("Địa Sát Thi", 3, 21, "", "ui/exact/boss_dia_sat_thi.png"),
+        new("Phi Thường", 3, 22, "", "ui/exact/boss_phi_thuong.png"),
+        new("Hoàng Long", 3, 23, "", "ui/exact/boss_hoang_long.png"),
     };
 
     private static readonly string[] ColumnHeaders = { "Phụ Bản", "Boss\nHoạt Động", "Boss\nHoàng Kim", "Boss\nHoàng Kim" };
@@ -163,17 +166,18 @@ public partial class ActivityTimerWindow : GameWindow
         v.AddChild(name);
         card.AddChild(v);
 
-        var hkDef = entry.HkSlot > 0 ? _main.Content?.WorldBosses?.HoangKim.Find(h => h.Slot == entry.HkSlot) : null;
+        var hkDef = entry.IsHoangKim ? _main.Content?.WorldBosses?.HoangKim.Find(h => h.Slot == entry.Slot) : null;
+        string location = hkDef?.Location ?? entry.Location;
         string cycle = hkDef != null
             ? $"Chu kỳ: {hkDef.PeriodSeconds / 60:0.#} phút, tồn tại {hkDef.LifetimeSeconds / 60:0.#} phút"
-            : $"Chu kỳ: {entry.PeriodSec / 60} phút";
-        TooltipService.Attach(card, $"[b]{hkDef?.Name ?? entry.Name}[/b]\nKhu vực: [color=#73eb85]{entry.Location}[/color]\n{cycle}\n[color=#9fb5b0]Bấm để mở Bản Đồ & Phụ Bản.[/color]");
+            : $"Chu kỳ: {ActivityTable.Rows[entry.Slot].Period / 60.0:0.#} phút, mở {ActivityTable.Rows[entry.Slot].Active / 60.0:0.#} phút";
+        TooltipService.Attach(card, $"[b]{hkDef?.Name ?? entry.Name}[/b]\nKhu vực: [color=#73eb85]{location}[/color]\n{cycle}\n[color=#9fb5b0]Bấm để mở Bản Đồ & Phụ Bản.[/color]");
         card.GuiInput += e =>
         {
             if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             {
                 _main.Ui.Windows.Open("map");
-                ToastService.Show($"{entry.Name} — {entry.Location}", ToastKind.Info, 3.5);
+                ToastService.Show($"{entry.Name} — {location}", ToastKind.Info, 3.5);
             }
         };
 
@@ -198,28 +202,10 @@ public partial class ActivityTimerWindow : GameWindow
         var sched = _main.Net?.WorldBossSchedule;
         foreach (var (entry, timer, _) in _cells)
         {
-            if (entry.Name == "Cao Thủ Phái" && _main.Net?.CaoThuEvent is { } ct)
-            {
-                var (ctRem, ctActive) = ct.Timer();
-                SetTimer(timer, (long)Math.Ceiling(ctRem), ctActive);
-                continue;
-            }
-            if (entry.HkSlot > 0 && HoangKimRemaining(entry.HkSlot, sched, now) is { } hk)
-            {
-                SetTimer(timer, hk.rem, hk.alive);
-                continue;
-            }
-            long rem = entry.PeriodSec - ((now + entry.OffsetSec) % entry.PeriodSec);
-            if (rem <= 15 || rem == entry.PeriodSec)
-            {
-                timer.Text = "ĐANG MỞ";
-                timer.AddThemeColorOverride("font_color", UiColors.Good);
-            }
-            else
-            {
-                timer.Text = $"{rem / 60:D2}:{rem % 60:D2}";
-                timer.AddThemeColorOverride("font_color", rem <= 120 ? UiColors.Good : rem <= 300 ? UiColors.GoldBright : UiColors.Text);
-            }
+            var r = entry.IsHoangKim ? HoangKimRemaining(entry.Slot, sched, now)
+                : _main.Net?.ActivityRemaining(entry.Slot) is { } a ? ((long)Math.Ceiling(a.Seconds), a.Alive) : null;
+            if (r is { } t) SetTimer(timer, t.Item1, t.Item2);
+            else timer.Text = "--:--";   // chưa nhận lịch từ máy chủ
         }
     }
 

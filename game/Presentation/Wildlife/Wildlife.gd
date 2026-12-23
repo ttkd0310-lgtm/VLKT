@@ -249,18 +249,23 @@ func swim(f,t):
     f.mat.set_shader_parameter("turn",-cos(u))
     f.mat.set_shader_parameter("power",.67+.18*sin(t*2.43+phase)+.17*abs(cos(u)))
 
+# Original-map point -> current world layout (same point on the original map).
+func here(p):
+    var at=world.MapPointFlat(Vector2(p.x,p.z))
+    return Vector3(at.x,p.y,at.y)
+
 func setup(w):
     world=w
     rng.seed=98107
     for i in range(5):wingmesh(i)
-    patch(Vector3(-372.2,-2.5,296.8),[Vector2(-1.31,.23),Vector2(-.78,-.72),Vector2(.06,.45),Vector2(1.07,-.28),Vector2(1.73,.45)],6,0)
-    patch(Vector3(-379.8,-2.5,293.9),[Vector2(-1.25,-.52),Vector2(-.35,.43),Vector2(.87,-.23)],4,2)
-    patch(Vector3(-368.7,-2.5,302.5),[Vector2(-.93,-.23),Vector2(-.14,.47),Vector2(.23,-.66),Vector2(.94,.08)],5,1)
-    patch(Vector3(-344.3,-2.5,304.3),[Vector2(-1.3,.12),Vector2(-.26,.51),Vector2(.92,-.43),Vector2(1.1,.72)],5,3)
-    patch(Vector3(-273.46,-2.50,341.84),[Vector2(-.47,-.94),Vector2(.23,-.08),Vector2(.95,.82),Vector2(1.62,-.16)],5,0)
-    pond(Vector3(-277.87,-3.4,338.5),Vector3.BACK,1.21,3.18,8)
-    pond(Vector3(-278.19,-3.4,350.25),Vector3.BACK,1.43,3.30,7)
-    pond(Vector3(-376.75,-3.4,285.75),Vector3.RIGHT,1.35,4.62,8)
+    patch(here(Vector3(-372.2,-2.5,296.8)),[Vector2(-1.31,.23),Vector2(-.78,-.72),Vector2(.06,.45),Vector2(1.07,-.28),Vector2(1.73,.45)],6,0)
+    patch(here(Vector3(-379.8,-2.5,293.9)),[Vector2(-1.25,-.52),Vector2(-.35,.43),Vector2(.87,-.23)],4,2)
+    patch(here(Vector3(-368.7,-2.5,302.5)),[Vector2(-.93,-.23),Vector2(-.14,.47),Vector2(.23,-.66),Vector2(.94,.08)],5,1)
+    patch(here(Vector3(-344.3,-2.5,304.3)),[Vector2(-1.3,.12),Vector2(-.26,.51),Vector2(.92,-.43),Vector2(1.1,.72)],5,3)
+    patch(here(Vector3(-273.46,-2.50,341.84)),[Vector2(-.47,-.94),Vector2(.23,-.08),Vector2(.95,.82),Vector2(1.62,-.16)],5,0)
+    pond(here(Vector3(-277.87,-3.4,338.5)),Vector3.BACK,1.21,3.18,8)
+    pond(here(Vector3(-278.19,-3.4,350.25)),Vector3.BACK,1.43,3.30,7)
+    pond(here(Vector3(-376.75,-3.4,285.75)),Vector3.RIGHT,1.35,4.62,8)
     falling()
 
 # One wind material per shared mesh surface, regardless of how often chunks reload.
@@ -410,6 +415,6 @@ func falling():
     var node=MultiMeshInstance3D.new()
     node.multimesh=m
     node.extra_cull_margin=11.
-    node.position=Vector3(-324.3,-1.82,320.3)
+    node.position=here(Vector3(-324.3,-1.82,320.3))
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(node)

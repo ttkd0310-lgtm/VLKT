@@ -33,7 +33,7 @@ public static class SuMonTravel
 
     /// <summary>Điểm Xa Phu cộng đầu ra của các cổng dịch chuyển: nhiều bãi quái bị tường bao, chỉ vào được qua cổng.</summary>
     public static List<(double X, double Z)> StopsWith(MapPortals portals) =>
-        CoachStops.Concat(portals.All.Select(p => (p.DstX, p.DstZ))).ToList();
+        CoachStops.Concat(portals.Exits).ToList();
 
     /// <summary>Các phương án theo quãng chạy bộ (đường chim bay) tăng dần; phương án đi bộ được ưu tiên khi lên xe không lợi hơn rõ rệt.</summary>
     public static List<SuMonRoute> Routes((double X, double Z) from, IReadOnlyCollection<(double X, double Z)> targets,

@@ -11,7 +11,7 @@ public sealed partial record SandboxData(int Version, RecoveryRate[] Recovery, D
 {
     public void Apply(ContentDatabase db)
     {
-        if (Version != 8 || Recovery is not { Length: 19 } || Recovery.Any(r=>r is null || r.Hp<=0 || r.Mp<=0 || r.Hp+r.Mp!=1) || ThaiHu is not { Length: 6 } || Npc.ShopSlots.Values.Count(s => s.KimXa != null) != 21 || Rings.Length != 9 || Potions.Length != 20 || Units.Count != 358 || Links.Length != 501 || Npc.ShopSlots.Count != 753 ||
+        if (Version != 8 || Recovery is not { Length: 19 } || Recovery.Any(r=>r is null || r.Hp<=0 || r.Mp<=0 || r.Hp+r.Mp!=1) || ThaiHu is not { Length: 6 } || Npc.ShopSlots.Values.Count(s => s.KimXa != null) != 21 || Rings.Length != 9 || Potions.Length != 20 || Units.Count != 359 || Links.Length != 501 || Npc.ShopSlots.Count != 753 ||
             Quests.Length != 19 || Grants.Length != 216 || WorldItems.Length != 10)
             throw new InvalidDataException("Unsupported or incomplete sandbox data");
         var ids = Links.ToDictionary(i => i.ItemId);
@@ -42,6 +42,7 @@ public sealed partial record SandboxData(int Version, RecoveryRate[] Recovery, D
         foreach (var link in Links)
             if (link.RuntimeId != null && !db.Items.ContainsKey(link.RuntimeId))
                 throw new InvalidDataException($"Unknown item {link.RuntimeId}");
+        LinkShopThiPhu(db);
         for (int i=0;i<ThaiHu.Length;i++)
         {
             var item=ThaiHu[i];
