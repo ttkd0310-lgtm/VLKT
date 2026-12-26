@@ -51,6 +51,8 @@ game-run.log
 
 # Data bundles shared outside git
 *.zip
+# data/raw packed for the phone build (extracted original assets, never commit)
+game/goi/
 
 # Per-session playtest recordings (PlaytestProbe)
 playtest-logs/

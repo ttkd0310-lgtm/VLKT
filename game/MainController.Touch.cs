@@ -103,6 +103,22 @@ public partial class MainController
         if (key.StartsWith("M_")) Net.SendAttackMob(key[2..]);
     }
 
+    /// <summary>Nút Back của Android: đóng cửa sổ trên cùng, không có cửa sổ thì mở menu tạm nghỉ; ngoài game thì thoát.</summary>
+    private void TouchBack()
+    {
+        if (Net == null || !IsInsideTree()) return;
+        if (Net.LocalSession == null) { GetTree().Quit(); return; }
+        if (!Ui.Windows.CloseTop()) Ui.Windows.Open("pause");
+    }
+
+    /// <summary>Chuyển sang app khác: hệ điều hành có thể tắt game bất cứ lúc nào nên ghi nhân vật xuống đĩa ngay.</summary>
+    private void TouchSuspend()
+    {
+        if (Net is not { IsHost: true }) return;
+        Net.SaveAllPlayers();
+        Net.FlushSaves();
+    }
+
     private Vector3 TouchForward()
     {
         if (_touchMoveDir.LengthSquared() > 0.01f) return new Vector3(_touchMoveDir.X, 0, _touchMoveDir.Y).Normalized();

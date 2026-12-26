@@ -176,11 +176,13 @@ public partial class MainController : Node3D
     {
         if (what == NotificationWMCloseRequest && UseFrontEnd && Net != null && IsInsideTree())
             Net.SaveAndLeave(() => GetTree().Quit());
+        else if (what == NotificationWMGoBackRequest) TouchBack();
+        else if (what == NotificationApplicationPaused) TouchSuspend();
     }
 
     public override void _Ready()
     {
-        string contentDir = ProjectSettings.GlobalizePath("res://Content");
+        string contentDir = ProjectPaths.ContentDir;
         Content = ContentDatabase.LoadFromDirectory(contentDir);
         if (Content.Sandbox is { } data)
             GD.Print($"[Sandbox] units={data.Units.Count} shop={data.Npc.ShopSlots.Count} journal={data.Quests.Length}");

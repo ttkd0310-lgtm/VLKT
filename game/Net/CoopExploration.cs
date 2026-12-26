@@ -23,7 +23,7 @@ public partial class CoopNetworkManager
 
     /// <summary>Dữ liệu khám phá; null khi phòng tắt "Mở rộng".</summary>
     public ExplorationMap? Exploration => WorldLayout.Active is { } layout
-        ? _exploration ??= ExplorationMap.Load(ProjectSettings.GlobalizePath("res://Content"), layout) : null;
+        ? _exploration ??= ExplorationMap.Load(ProjectPaths.ContentDir, layout) : null;
 
     public event Action<ChoiceDialog>? OnChoiceDialog;
 

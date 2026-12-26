@@ -1,6 +1,8 @@
 <Project Sdk="Godot.NET.Sdk/4.7.2">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <!-- Godot xuất Android cần runtime .NET 9 trở lên; bản PC giữ nguyên .NET 8. -->
+    <TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' ">net9.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>VLKT</RootNamespace>
     <Nullable>enable</Nullable>
