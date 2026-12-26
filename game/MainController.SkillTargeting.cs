@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using VLKT.Core;
+using VLKT.UI;
 
 namespace VLKT;
 
@@ -10,6 +11,7 @@ public partial class MainController
     /// <summary>Điểm mặt đất dưới con trỏ chuột, null nếu không trỏ vào đất.</summary>
     private Vector3? MouseGround()
     {
+        if (TouchMode.Active) return _touchPointer;
         float y = _actorNodes.TryGetValue(_localPeerKey, out var hero) ? hero.GlobalPosition.Y : 0f;
         return Wc3Cam.RaycastGround(GetViewport().GetMousePosition(), y, World.Terrain);
     }

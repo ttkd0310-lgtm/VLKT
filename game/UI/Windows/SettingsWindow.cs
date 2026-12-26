@@ -20,7 +20,15 @@ public partial class SettingsWindow : GameWindow
     {
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 10);
-        Body.AddChild(col);
+        if (TouchMode.Active)
+        {
+            // Màn hình điện thoại thấp: cuộn danh sách thay vì co chữ nhỏ lại.
+            var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, CustomMinimumSize = new Vector2(0, 360) };
+            col.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            scroll.AddChild(col);
+            Body.AddChild(scroll);
+        }
+        else Body.AddChild(col);
         var a = _main.Audio.Settings;
 
         col.AddChild(ScreenKit.Text("Âm thanh", VlktTheme.FontHeader, UiColors.Accent, true));
@@ -34,7 +42,7 @@ public partial class SettingsWindow : GameWindow
         col.AddChild(Check("Toàn màn hình", UiSettings.Fullscreen, v => UiSettings.Fullscreen = v));
         col.AddChild(Check("Đồng bộ dọc (VSync)", UiSettings.VSync, v => UiSettings.VSync = v));
         var fps = new OptionButton();
-        int[] fpsValues = { 0, 60, 120, 144 };
+        int[] fpsValues = { 0, 30, 60, 120, 144 };
         foreach (var f in fpsValues) fps.AddItem(f == 0 ? "Không giới hạn" : $"{f} FPS");
         fps.Selected = Math.Max(0, Array.IndexOf(fpsValues, UiSettings.MaxFps));
         fps.ItemSelected += i => { UiSettings.MaxFps = fpsValues[i]; Commit(); };
@@ -53,6 +61,12 @@ public partial class SettingsWindow : GameWindow
         scale.Selected = Math.Max(0, Array.FindIndex(scales, s => Mathf.IsEqualApprox(s, UiSettings.UiScale)));
         scale.ItemSelected += i => { UiSettings.UiScale = scales[i]; Commit(); };
         col.AddChild(Row("Cỡ giao diện", scale));
+        if (!TouchMode.OnDevice)
+            col.AddChild(Check("Giao diện cảm ứng (chơi bằng điện thoại qua Moonlight)", UiSettings.TouchUi, v =>
+            {
+                UiSettings.TouchUi = v;
+                ToastService.Show("Mở lại game để đổi giao diện.", ToastKind.Info, 4);
+            }));
         col.AddChild(Check("Hiện hướng dẫn lần đầu", UiSettings.ShowTutorial, v => { UiSettings.ShowTutorial = v; if (v) UiSettings.TutorialDone = false; }));
         col.AddChild(ScreenKit.Small("Đổi phím tắt...", () => _main.Ui.Windows.Open("keybinds"), 200));
         col.AddChild(Check("Hiện số sát thương", UiSettings.ShowDamageNumbers, v => UiSettings.ShowDamageNumbers = v));

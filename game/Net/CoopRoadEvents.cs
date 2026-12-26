@@ -103,7 +103,7 @@ public partial class CoopNetworkManager
                 TellNear(ev, $"Phía trước đệ tử {ev.SideNames[0]} và {ev.SideNames[1]} đang giao đấu. Đánh bên nào tức là giúp bên kia, hoặc cứ đi tiếp.");
                 break;
             default:
-                _strangers ??= RoadEventRules.LoadStrangers(ProjectSettings.GlobalizePath("res://Content"));
+                _strangers ??= RoadEventRules.LoadStrangers(ProjectPaths.ContentDir);
                 ev.Meeting = _strangers[_rng.Next(_strangers.Count)];
                 AddTalk(ev, ev.Meeting.Name, DiscoveryItemPrefix + ev.Meeting.Model, sideX, sideZ);
                 TellNear(ev, "Ven đường phía trước có người đang vẫy tay gọi.");

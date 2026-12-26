@@ -12,7 +12,7 @@ internal sealed class InventorySectionView
     public List<ItemInstance> Items { get; } = new();
     private readonly VBoxContainer _body = new();
     private readonly Button _header = new() { Alignment = HorizontalAlignment.Left };
-    private readonly GridContainer _grid = new() { Columns = 8 };
+    private readonly GridContainer _grid = new() { Columns = TouchMode.Active ? 6 : 8 };
     private readonly List<ItemSlot> _pool = new();
     private readonly string _title;
     private int Mask => 1 << (int)Category;
@@ -50,7 +50,7 @@ internal sealed class InventorySectionView
         {
             if (_pool.Count == i)
             {
-                var slot = new ItemSlot(50);
+                var slot = new ItemSlot(TouchMode.Active ? 66 : 50);
                 _pool.Add(slot);
                 _grid.AddChild(slot);
             }

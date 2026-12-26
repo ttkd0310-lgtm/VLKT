@@ -59,7 +59,7 @@ public partial class Minimap : Control
     {
         _baseSize = size;
         _radii = new[] { 60f, 110f, 200f, 320f, Mathf.Max(_world.Size.X, _world.Size.Y) / 2 };
-        _zoom = _radii.Length - 1;
+        _zoom = TouchMode.Active ? 1 : _radii.Length - 1;   // khung nhỏ: chỉ xem quanh nhân vật
         CustomMinimumSize = new Vector2(size, size);
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
@@ -70,6 +70,7 @@ public partial class Minimap : Control
         _map = UiAssets.Load("textures/minimap.png");
         TooltipService.Attach(this, "Bản đồ — kéo chuột trái để xem vùng khác, chuột phải / ◎ để về nhân vật.\n"
             + "Bấm để camera nhìn tới đó (F1 để quay lại). Cuộn chuột để phóng to / thu nhỏ, ⤢ để mở rộng khung.");
+        if (TouchMode.Active) return;   // bản đồ tròn nhỏ trên điện thoại chỉ để xem, chạm vào thì mở cửa sổ Bản Đồ
         AddZoomButton("+", new Vector2(4, 4), () => SetZoom(_zoom - 1));
         AddZoomButton("−", new Vector2(4, 32), () => SetZoom(_zoom + 1));
         AddZoomButton("◎", new Vector2(4, 60), Recenter);

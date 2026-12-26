@@ -37,7 +37,7 @@ public partial class TargetFrame : PanelContainer
         Visible = true;
         bool boss = a.Kind == "M" && a.IsBoss;
         bool elite = a.Kind == "M" && !boss && MobEliteRules.IsEliteName(a.Name);
-        CustomMinimumSize = new Vector2(boss ? 640 : 380, 0);
+        CustomMinimumSize = new Vector2(TouchMode.Active ? (boss ? 360 : 260) : boss ? 640 : 380, 0);
         _hp.CustomMinimumSize = new Vector2(0, boss ? 28 : 18);
         _hp.FontSize = boss ? VlktTheme.FontBody : VlktTheme.FontSmall;
         _hp.Fill = boss ? HealthBarPainter.BossRed : (a.Kind == "M" ? HealthBarPainter.EnemyRed : HealthBarPainter.FriendGreen);

@@ -21,6 +21,8 @@ public static class UiSettings
     public static bool ShowOthersLook { get; set; } = true;
     public static bool ShowTutorial { get; set; } = true;   // tắt được trong Cài đặt
     public static bool TutorialDone { get; set; }
+    /// <summary>Bật giao diện cảm ứng trên PC (chơi từ điện thoại qua Moonlight). Điện thoại thì luôn bật, xem <see cref="TouchMode"/>.</summary>
+    public static bool TouchUi { get; set; }
     public static int MaxFps { get; set; }          // 0 = không giới hạn
     public static VLKT.Core.GraphicsQuality Quality { get; set; } = VLKT.Core.GraphicsQuality.High;
 
@@ -51,18 +53,20 @@ public static class UiSettings
     {
         Keybinds.Load();
         var cfg = new ConfigFile();
+        if (TouchMode.OnDevice) { Quality = VLKT.Core.GraphicsQuality.Low; MaxFps = 60; }   // mặc định lần đầu trên điện thoại
         if (cfg.Load(Path) != Error.Ok) return;
         InventoryTab = Mathf.Clamp((int)cfg.GetValue("ui", "inventory_tab", 0), 0, 4);
         InventoryCollapsed = (int)cfg.GetValue("ui", "inventory_collapsed", 0) & 15;
         Fullscreen = (bool)cfg.GetValue("graphics", "fullscreen", false);
         VSync = (bool)cfg.GetValue("graphics", "vsync", true);
-        MaxFps = (int)cfg.GetValue("graphics", "max_fps", 0);
-        Quality = (VLKT.Core.GraphicsQuality)Mathf.Clamp((int)cfg.GetValue("graphics", "quality", (int)VLKT.Core.GraphicsQuality.High), 0, 2);
+        MaxFps = (int)cfg.GetValue("graphics", "max_fps", MaxFps);
+        Quality = (VLKT.Core.GraphicsQuality)Mathf.Clamp((int)cfg.GetValue("graphics", "quality", (int)Quality), 0, 2);
         UiScale = Mathf.Clamp((float)(double)cfg.GetValue("ui", "scale", 1.0), 0.75f, 2f);
         ShowDamageNumbers = (bool)cfg.GetValue("ui", "damage_numbers", true);
         ShowBuffAuras = (bool)cfg.GetValue("ui", "buff_auras", true);
         ShowOthersLook = (bool)cfg.GetValue("ui", "others_look", true);
         ShowTutorial = (bool)cfg.GetValue("ui", "show_tutorial", true);
+        TouchUi = (bool)cfg.GetValue("ui", "touch", false);
         TutorialDone = (bool)cfg.GetValue("ui", "tutorial_done", false);
     }
 
@@ -80,6 +84,7 @@ public static class UiSettings
         cfg.SetValue("ui", "others_look", ShowOthersLook);
         cfg.SetValue("ui", "show_tutorial", ShowTutorial);
         cfg.SetValue("ui", "tutorial_done", TutorialDone);
+        cfg.SetValue("ui", "touch", TouchUi);
         cfg.SetValue("ui", "inventory_tab", InventoryTab);
         cfg.SetValue("ui", "inventory_collapsed", InventoryCollapsed);
         cfg.Save(Path);
@@ -94,7 +99,7 @@ public static class UiSettings
         QualityApplied?.Invoke(Quality);
         ApplyUiScale(window);
         GD.Print($"[UI_SETTINGS] fullscreen={Fullscreen} vsync={VSync} fps={MaxFps} quality={Quality} scale={UiScale} dmg={ShowDamageNumbers}");
-        DisplayServer.WindowSetMode(Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+        if (!TouchMode.OnDevice) DisplayServer.WindowSetMode(Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
     }
 
     /// <summary>Kích thước thiết kế của giao diện (project.godot: viewport 1920×1080, stretch canvas_items).</summary>
@@ -139,5 +144,7 @@ public static class UiSettings
     /// Gọi lại khi cửa sổ đổi kích thước hoặc hàng đáy đổi bề rộng.
     /// </summary>
     public static void ApplyUiScale(Window window)
-        => window.ContentScaleFactor = Mathf.Min(UiScale * SmallWindowBoost(window.Size), FitWidthScale(window.Size, RequiredHudWidth));
+        => window.ContentScaleFactor = TouchMode.Active && window.Size.X > 0 && window.Size.Y > 0
+            ? TouchMode.ContentScale(window.Size, Mathf.Min(window.Size.X / DesignWidth, window.Size.Y / DesignHeight), UiScale)
+            : Mathf.Min(UiScale * SmallWindowBoost(window.Size), FitWidthScale(window.Size, RequiredHudWidth));
 }

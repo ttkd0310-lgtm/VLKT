@@ -11,6 +11,8 @@ public partial class TooltipService : Control
     private Control? _owner;
     private Func<string>? _provider;
     private const float DefaultWidth = 260;
+    private const double HoldSeconds = 0.45;
+    private double _holdLeft;
 
     public static TooltipService? Instance { get; private set; }
 
@@ -42,9 +44,16 @@ public partial class TooltipService : Control
 
     private void ShowFor(Control owner, Func<string> provider, float width)
     {
+        // Cảm ứng: ô đồ có bảng thông tin riêng; nút khác chỉ hiện chú thích khi giữ ngón tay.
+        if (TouchMode.Active)
+        {
+            if (owner is ItemSlot) return;
+            _holdLeft = HoldSeconds;
+        }
         _text.CustomMinimumSize = new Vector2(width > 0 ? width : DefaultWidth, 0);
         _owner = owner;
         _provider = provider;
+        if (TouchMode.Active) return;
         Refresh();
     }
 
@@ -79,6 +88,11 @@ public partial class TooltipService : Control
 
     public override void _Process(double delta)
     {
+        if (TouchMode.Active && _provider != null)
+        {
+            if (!Input.IsMouseButtonPressed(MouseButton.Left)) { _provider = null; _owner = null; _panel.Visible = false; return; }
+            if (_holdLeft > 0 && (_holdLeft -= delta) <= 0) Refresh();
+        }
         if (!_panel.Visible) return;
         if (_owner == null || !IsInstanceValid(_owner) || !_owner.IsVisibleInTree()) { _panel.Visible = false; return; }
         Reposition();

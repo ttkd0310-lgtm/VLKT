@@ -30,6 +30,8 @@ public partial class UiRoot : CanvasLayer
     {
         Main = main;
         UiSettings.Load();
+        TouchMode.Init();
+        TouchMode.LeaveGame(GetWindow());
         if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "ui-capture") < 0) UiSettings.Apply(GetWindow());
         else UiSettings.TutorialDone = true;   // ảnh chụp không bị che bởi hướng dẫn (có bước riêng)
         // Giữ chữ không co nhỏ khi cửa sổ nhỏ hơn 1080p, kể cả khi người chơi kéo đổi kích thước cửa sổ

@@ -176,11 +176,13 @@ public partial class MainController : Node3D
     {
         if (what == NotificationWMCloseRequest && UseFrontEnd && Net != null && IsInsideTree())
             Net.SaveAndLeave(() => GetTree().Quit());
+        else if (what == NotificationWMGoBackRequest) TouchBack();
+        else if (what == NotificationApplicationPaused) TouchSuspend();
     }
 
     public override void _Ready()
     {
-        string contentDir = ProjectSettings.GlobalizePath("res://Content");
+        string contentDir = ProjectPaths.ContentDir;
         Content = ContentDatabase.LoadFromDirectory(contentDir);
         if (Content.Sandbox is { } data)
             GD.Print($"[Sandbox] units={data.Units.Count} shop={data.Npc.ShopSlots.Count} journal={data.Quests.Length}");
@@ -934,6 +936,8 @@ public partial class MainController : Node3D
     public override void _UnhandledInput(InputEvent @event)
     {
         if (Hud.IsLobbyVisible || Hud.IsChatFocused) return;
+        // Giao diện cảm ứng tự xử lý chạm vào thế giới (TouchHud); chuột giả lập từ ngón tay không được ra lệnh lần nữa.
+        if (VLKT.UI.TouchMode.Active && @event is InputEventMouse) return;
 
         if (@event is InputEventMouseButton mb && mb.Pressed)
         {
@@ -1072,6 +1076,7 @@ public partial class MainController : Node3D
         _hoverTimer -= delta;
         if (_hoverTimer > 0) return;
         _hoverTimer = 0.06;
+        if (VLKT.UI.TouchMode.Active) { HoverKey = ""; UpdateLootLabels(0f); return; }
         var mouse = GetViewport().GetMousePosition();
         float y = _actorNodes.TryGetValue(_localPeerKey, out var hero) ? hero.GlobalPosition.Y : 0f;
         var hit = Wc3Cam.RaycastGround(mouse, y, World.Terrain);

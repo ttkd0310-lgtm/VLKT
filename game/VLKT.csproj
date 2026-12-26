@@ -1,11 +1,21 @@
 <Project Sdk="Godot.NET.Sdk/4.7.2">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <!-- Godot xuất Android và iOS cần .NET 9 trở lên; bản PC giữ nguyên .NET 8. -->
+    <TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' or '$(GodotTargetPlatform)' == 'ios' ">net9.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>VLKT</RootNamespace>
     <Nullable>enable</Nullable>
     <DefaultItemExcludes>$(DefaultItemExcludes);Core/**;Core.Tests/**</DefaultItemExcludes>
   </PropertyGroup>
+  <!-- iOS biên dịch thẳng ra mã máy: JsonSerializer đọc kiểu dữ liệu lúc chạy nên không được cắt bớt. -->
+  <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'ios' ">
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup Condition=" '$(GodotTargetPlatform)' == 'ios' ">
+    <TrimmerRootAssembly Include="VLKT.Core" />
+    <TrimmerRootAssembly Include="System.Text.Json" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="Core\VLKT.Core.csproj" />
   </ItemGroup>

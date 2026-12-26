@@ -37,6 +37,7 @@ public partial class UiCapture : Node
         string root = ProjectSettings.GlobalizePath("res://").Replace('\\', '/');
         _outDir = args.Contains("autoplay") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "auto-combo"))
             : args.Contains("room-smoke") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "room-discovery"))
+            : args.Contains("mobile") ? Path.GetFullPath(Path.Combine(root, "..", "_tmp", "mobile-ui"))
             : args.Contains("wiki") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "wiki"))
             : args.Contains("hoatbat") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "hoatbat"))
             : args.Contains("lichduyet") ? Path.GetFullPath(Path.Combine(root, "..", "plans", "reports", "lichduyet"))
@@ -150,6 +151,11 @@ public partial class UiCapture : Node
                 for (int category = 1; category <= 4; category++) _main.Net.DoUiAction("craft_gear", category.ToString(), "", 1);
                 _main.Ui.Windows.Open("inventory");
             }, 1.0));
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().Contains("mobile"))
+        {
+            BuildMobileSteps();
             return;
         }
         if (OS.GetCmdlineUserArgs().Contains("wiki"))

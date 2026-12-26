@@ -87,6 +87,7 @@ public partial class GameHud : CanvasLayer
         w.Register("settings", () => new SettingsWindow(_main));
         w.Register("autoplay", () => new AutoPlayWindow(_main));
         w.Register("wiki", () => new WikiWindow(_main));
+        w.Register("touch_menu", () => new TouchMenuWindow(_main, OnMenu));
         w.Register("test_sect", () => new DebugSectWindow(_main));
     }
 
@@ -163,7 +164,9 @@ public partial class GameHud : CanvasLayer
         _lichDuyetLevel = -1;   // nhân vật khác: lấy mốc lại, không báo lên cấp
         _rideHinted = false;
         NewHud?.OnEnteredGame(session);
-        PushLog("[color=#9fe8a0]Chào mừng tới Biện Kinh! Chuột phải: di chuyển hoặc tấn công. Click NPC để nói chuyện. Q W E R D F Z X C T: dùng chiêu. Gõ /help để xem lệnh.[/color]" +
+        if (TouchMode.Active)
+            PushLog("[color=#9fe8a0]Chào mừng tới Biện Kinh! Gạt bên trái để đi. Chạm chiêu để tự nhắm, giữ rồi kéo để ngắm. Chạm NPC để nói chuyện.[/color]");
+        else PushLog("[color=#9fe8a0]Chào mừng tới Biện Kinh! Chuột phải: di chuyển hoặc tấn công. Click NPC để nói chuyện. Q W E R D F Z X C T: dùng chiêu. Gõ /help để xem lệnh.[/color]" +
                 (Keybinds.Label("wiki") is { Length: > 0 } wikiKey ? $" [color=#ffd166]Bấm {wikiKey} để mở Wiki tra cứu.[/color]" : ""));
     }
 
@@ -205,7 +208,7 @@ public partial class GameHud : CanvasLayer
         bool wears = session.Inventory.Equipped.ContainsKey(EquipSlot.Mount);
         if (NgoaiHinhRules.MountToRide(session.Progression, session.Entity, wears) == null) return;
         _rideHinted = true;
-        string key = Keybinds.Label("ride");
+        string key = TouchMode.Active ? "nút Thú" : Keybinds.Label("ride");
         string msg = NgoaiHinhRules.IsRiding(session.Progression, session.Entity, wears)
             ? $"Đang cưỡi thú. Nhấn {key} để xuống hoặc lên lại." : $"Bạn đã có thú cưỡi! Nhấn {key} để lên thú, nhấn lại để xuống.";
         PushLog($"[color=#ffd166]{msg}[/color]");

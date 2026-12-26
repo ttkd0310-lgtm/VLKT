@@ -91,6 +91,9 @@ public partial class Wc3Camera : Node3D
         ApplyCameraTransform();
     }
 
+    /// <summary>Chụm / mở hai ngón: nhân khoảng cách camera với hệ số này và lưu mức zoom như khi cuộn chuột.</summary>
+    public void ZoomBy(float factor) => ZoomByWheel(factor);
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event is InputEventMouseButton mb)

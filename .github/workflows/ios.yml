@@ -1,0 +1,57 @@
+# Build thử bản iPhone chưa ký, KHÔNG kèm data/raw (repo công khai). Ký và cài bằng Sideloadly trên PC.
+name: iOS (thử)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/project-thread-4r64hn"]
+    paths: [".github/workflows/ios.yml", "game/**"]
+permissions:
+  contents: read
+concurrency:
+  group: ios
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      GODOT: 4.7.2-stable
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - name: Tải Godot và mẫu xuất
+        run: |
+          url=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSL -o godot.zip "$url/Godot_v${GODOT}_mono_macos.universal.zip"
+          curl -fsSL -o mau.tpz "$url/Godot_v${GODOT}_mono_export_templates.tpz"
+          unzip -q godot.zip -d "$RUNNER_TEMP"
+          dir="$HOME/Library/Application Support/Godot/export_templates/${GODOT/-/.}.mono"
+          mkdir -p "$dir"
+          unzip -jq mau.tpz templates/ios.zip templates/version.txt -d "$dir"
+          rm godot.zip mau.tpz
+      - name: Xuất project Xcode
+        run: |
+          mkdir -p _tmp/ios
+          "$RUNNER_TEMP/Godot_mono.app/Contents/MacOS/Godot" --headless --path game --import || true
+          "$RUNNER_TEMP/Godot_mono.app/Contents/MacOS/Godot" --headless --path game --export-debug iOS ../_tmp/ios/VoLamKyTruyen.xcodeproj
+          ls _tmp/ios
+      - name: Build app chưa ký
+        run: |
+          cd _tmp/ios
+          xcodebuild -project VoLamKyTruyen.xcodeproj -scheme VoLamKyTruyen -configuration Debug -sdk iphoneos \
+            -destination generic/platform=iOS -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -60
+          mkdir Payload
+          cp -R dd/Build/Products/Debug-iphoneos/*.app Payload/
+          zip -qry VoLamKyTruyen-khung.ipa Payload
+          ls -lh *.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa-khung
+          path: _tmp/ios/VoLamKyTruyen-khung.ipa
+          retention-days: 7

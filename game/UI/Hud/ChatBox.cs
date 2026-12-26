@@ -15,6 +15,8 @@ public partial class ChatBox : PanelContainer
 {
     public const string Placeholder = "Enter: chat hoặc lệnh — gõ /help để xem lệnh";
     public Action<string>? Submit;
+    /// <summary>Có dòng chat mới (BBCode).</summary>
+    public Action<string>? Added;
 
     private readonly string[] _tabs = { "Tất cả", "Đội", "Hệ thống" };
     private readonly RichTextLabel[] _logs = new RichTextLabel[3];
@@ -64,6 +66,7 @@ public partial class ChatBox : PanelContainer
         _logs[0].AppendText(bbcode + "\n");
         _logs[ch == ChatChannel.Player ? 1 : 2].AppendText(bbcode + "\n");
         _idle = 0;
+        Added?.Invoke(bbcode);
     }
 
     public void FocusInput() { _input.GrabFocus(); _idle = 0; }

@@ -36,7 +36,7 @@ public partial class PlayerFrame : VBoxContainer
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 4);
 
-        var card = new PanelContainer { ThemeTypeVariation = "HudPanel", CustomMinimumSize = new Vector2(304, 0), MouseFilter = MouseFilterEnum.Ignore };
+        var card = new PanelContainer { ThemeTypeVariation = "HudPanel", CustomMinimumSize = new Vector2(TouchMode.Active ? 250 : 304, 0), MouseFilter = MouseFilterEnum.Ignore };
         var v = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         v.AddThemeConstantOverride("separation", 4);
 
@@ -72,6 +72,7 @@ public partial class PlayerFrame : VBoxContainer
         sv.AddChild(_statNoi);
         sv.AddChild(_statDef);
         statsCard.AddChild(sv);
+        statsCard.Visible = !TouchMode.Active;   // màn điện thoại chật: chỉ số xem trong Nhân Vật
         AddChild(statsCard);
     }
 

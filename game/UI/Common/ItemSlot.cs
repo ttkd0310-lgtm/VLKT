@@ -70,11 +70,15 @@ public partial class ItemSlot : Control
     public Action? RightClicked { get; set; }
     public Action? ShiftLeftClicked { get; set; }
     public Action<Vector2>? DraggedOutside { get; set; }
+    /// <summary>Tên nút của <see cref="LeftClicked"/> trong bảng thông tin trên điện thoại.</summary>
+    public string TouchLeftLabel { get; set; } = "Chọn";
+    private Vector2? _touchPress;
 
     public ItemSlot(float size = 48)
     {
         CustomMinimumSize = new Vector2(size, size);
-        MouseFilter = MouseFilterEnum.Stop;
+        // Cảm ứng: để ngón tay vuốt trên ô vẫn cuộn được danh sách chứa nó.
+        MouseFilter = TouchMode.Active ? MouseFilterEnum.Pass : MouseFilterEnum.Stop;
         FocusMode = FocusModeEnum.None;
     }
 
@@ -175,6 +179,14 @@ public partial class ItemSlot : Control
 
     public override void _GuiInput(InputEvent e)
     {
+        if (TouchMode.Active)
+        {
+            // Chỉ tính là chạm khi nhả ra gần chỗ nhấn; kéo xa là đang vuốt danh sách.
+            if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left } t) return;
+            if (t.Pressed) _touchPress = t.GlobalPosition;
+            else if (_touchPress is { } from && from.DistanceTo(t.GlobalPosition) < 14f) { _touchPress = null; TouchItemPanel.Tap(this); }
+            return;
+        }
         if (e is InputEventMouseButton { Pressed: true } mb)
         {
             if (mb.ButtonIndex == MouseButton.Left)
@@ -188,7 +200,7 @@ public partial class ItemSlot : Control
 
     public override Variant _GetDragData(Vector2 atPosition)
     {
-        if (DragData == null) return default;
+        if (DragData == null || TouchMode.Active) return default;
         var preview = new TextureRect { Texture = DragData.Icon, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new Vector2(44, 44), Modulate = new Color(1, 1, 1, 0.85f) };
         SetDragPreview(preview);
         _dragWrapper = new DragWrapper { Data = DragData };
