@@ -14,10 +14,10 @@ namespace VLKT.UI;
 public partial class MobileBoot : Control
 {
     /// <summary>
-    /// Là file zip của data/raw. Mang đuôi .mkv vì Godot nén lại mọi file trong APK trừ vài đuôi đã nén sẵn,
+    /// Là file zip của data/raw. Mang đuôi .cfb vì Godot nén lại mọi file trong APK trừ vài đuôi đã nén sẵn,
     /// mà file bị nén thì Android phải giải cả gói vào bộ nhớ mới đọc được.
     /// </summary>
-    private const string RawPack = "res://goi/data-raw.mkv";
+    private const string RawPack = "res://goi/data-raw.cfb";
 
     private readonly Label _text = new() { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly ProgressBar _bar = new() { MaxValue = 1, CustomMinimumSize = new Vector2(700, 36) };
