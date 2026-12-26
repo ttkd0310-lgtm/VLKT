@@ -61,12 +61,15 @@ public partial class MobileBoot : Control
     private void InstallAll()
     {
         CopyDir("res://Content", ProjectPaths.ContentDir);
-        if (!FileAccess.FileExists(RawPack))
+        // Bản iPhone: gói được chép thêm vào thư mục .app sau khi build nên không nằm trong res://.
+        string pack = FileAccess.FileExists(RawPack) ? RawPack
+            : Path.Combine(OS.GetExecutablePath().GetBaseDir(), RawPack["res://".Length..]);
+        if (!FileAccess.FileExists(pack))
         {
             GD.PushWarning($"[MobileBoot] Bộ cài không kèm {RawPack}: chạy không có địa hình và model.");
             return;
         }
-        using var zip = new BufferedStream(new GodotFileStream(RawPack), 1 << 20);
+        using var zip = new BufferedStream(new GodotFileStream(pack), 1 << 20);
         string stamp = DataPack.Stamp(zip);
         if (DataPack.IsInstalled(ProjectPaths.RawDataDir, stamp)) return;
         DataPack.Install(zip, ProjectPaths.RawDataDir, stamp, p => _progress = p);
