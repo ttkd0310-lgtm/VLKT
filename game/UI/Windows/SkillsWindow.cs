@@ -48,7 +48,9 @@ public partial class SkillsWindow : GameWindow
         treeFrame.AddChild(scroll);
         v.AddChild(treeFrame);
 
-        var legend = ScreenKit.Text("Viền xanh: có thể học  ·  Viền vàng: tối đa  ·  Kéo chiêu chủ động xuống thanh phím tắt", VlktTheme.FontTiny, UiColors.TextDim, false, HorizontalAlignment.Center);
+        var legend = ScreenKit.Text(TouchMode.Active
+            ? "Viền xanh: có thể học  ·  Viền vàng: tối đa  ·  Chạm vào chiêu để nâng cấp hoặc gán vào nút"
+            : "Viền xanh: có thể học  ·  Viền vàng: tối đa  ·  Kéo chiêu chủ động xuống thanh phím tắt", VlktTheme.FontTiny, UiColors.TextDim, false, HorizontalAlignment.Center);
         v.AddChild(legend);
     }
 
@@ -152,7 +154,7 @@ public partial class SkillTreeCanvas : Control
 
     private void PlaceSkill(SkillDefinition k, Vector2 pos, System.Action<string> upgrade, Dictionary<string, SkillDefinition> byId)
     {
-        var slot = new ItemSlot(Cell) { Position = pos };
+        var slot = new ItemSlot(Cell) { Position = pos, TouchLeftLabel = "Nâng cấp" };
         slot.LeftClicked = () => upgrade(k.Id);
         AddChild(slot);
 

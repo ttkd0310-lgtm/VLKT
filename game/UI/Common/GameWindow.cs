@@ -28,8 +28,12 @@ public abstract partial class GameWindow : Control
     public static bool AnimateOpen { get; set; } = true;
     public WindowManager? Manager { get; set; }
 
+    /// <summary>Chiều cao nội dung trên điện thoại: phần cuộn được tự thu lại, phần không cuộn được thì cửa sổ co theo màn hình.</summary>
+    private const float TouchContentHeight = TouchMode.HudHeight - HeaderH - 12;
+
     protected void SetContentSize(Vector2 size)
     {
+        if (TouchMode.Active) size.Y = Mathf.Min(size.Y, TouchContentHeight);
         _contentMin = size;
         CustomMinimumSize = new Vector2(size.X, size.Y + HeaderH);
         Size = CustomMinimumSize;
@@ -103,12 +107,14 @@ public abstract partial class GameWindow : Control
     {
         if (Body == null || !IsInstanceValid(Body)) return;
         var need = Body.GetCombinedMinimumSize() + new Vector2(BodyPadX, BodyPadY);
-        var cur = CustomMinimumSize;
+        // Điện thoại: tính lại từ khung gốc để cửa sổ thu về khi nhãn xuống dòng đã có đúng bề rộng (lúc mới dựng nhãn báo rất cao).
+        var cur = TouchMode.Active ? new Vector2(_contentMin.X, _contentMin.Y + HeaderH) : CustomMinimumSize;
         var grow = new Vector2(Mathf.Max(cur.X, Mathf.Ceil(need.X)), Mathf.Max(cur.Y, Mathf.Ceil(need.Y)));
-        if (grow == cur) return;
+        if (grow == CustomMinimumSize) return;
         CustomMinimumSize = grow;
-        Size = new Vector2(Mathf.Max(Size.X, grow.X), Mathf.Max(Size.Y, grow.Y));
+        Size = TouchMode.Active ? grow : new Vector2(Mathf.Max(Size.X, grow.X), Mathf.Max(Size.Y, grow.Y));
         PivotOffset = Size / 2;
+        Manager?.FitTouch(this);
     }
 
     private Button MakeHit(Vector2 offsetFromRight, string tip, System.Action onClick, string glyph = "")
@@ -134,6 +140,7 @@ public abstract partial class GameWindow : Control
 
     private void OnHeaderInput(InputEvent e)
     {
+        if (TouchMode.Active) return;   // điện thoại: cửa sổ luôn ở vị trí cố định
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } mb)
         {
             _dragging = mb.Pressed;
@@ -160,7 +167,7 @@ public abstract partial class GameWindow : Control
 
     public void PlayOpenAnimation()
     {
-        if (!AnimateOpen) return;
+        if (!AnimateOpen || TouchMode.Active) return;
         PivotOffset = Size / 2;
         Scale = new Vector2(0.95f, 0.95f);
         Modulate = new Color(1, 1, 1, 0);

@@ -18,7 +18,7 @@ public partial class HudRoot : Control
     public PlayerFrame Player { get; } = new();
     public PartyFrames Party { get; } = new();
     public TargetFrame Target { get; } = new();
-    public Minimap Map { get; } = new(176);
+    public Minimap Map { get; } = new(TouchMode.Active ? 104 : 176);
     public ZoneInfoPanel Zone { get; } = new();
     public QuestTracker Quests { get; } = new();
     public ChatBox Chat { get; } = new();
@@ -36,6 +36,9 @@ public partial class HudRoot : Control
         get => Menu.OnMenu;
         set { Menu.OnMenu = value; Currency.OnQuickMenu = value; }
     }
+
+    /// <summary>HUD điện thoại; null trên PC.</summary>
+    public TouchHud? Touch { get; private set; }
 
     private MainController _main = null!;
     private PlayerSession? _session;
@@ -134,6 +137,15 @@ public partial class HudRoot : Control
         bottomRow.MinimumSizeChanged += () => SyncRequiredHudWidth(bottomRow);
         Callable.From(() => SyncRequiredHudWidth(bottomRow)).CallDeferred();
 
+        if (TouchMode.Active)
+        {
+            // Điện thoại: giữ nguyên các khối của HUD PC (dữ liệu nối như cũ) nhưng xếp lại trong TouchHud, khung PC ẩn đi.
+            hudFrame.Visible = false;
+            Touch = new TouchHud();
+            AddChild(Touch);
+            Touch.Initialize(_main, this);
+        }
+
         // Nối dữ liệu và hành động
         Map.Terrain = () => _main.World.Terrain;
         Map.Actors = () => _main.ActorInfos;
@@ -208,7 +220,9 @@ public partial class HudRoot : Control
         _hotbarPath = $"user://hotbar/{string.Concat(s.PlayerId.Split(System.IO.Path.GetInvalidFileNameChars()))}.json";
         Actions.Layout = HotbarLayout.Load(_hotbarPath);
         Visible = true;
+        if (Touch != null) TouchMode.EnterGame(GetWindow());
         Refresh(s, true);
+        if (Touch != null) return;   // hướng dẫn hiện tại chỉ nói về chuột và phím
         if (_tutorial == null) { _tutorial = new TutorialHints(); AddChild(_tutorial); }
         _tutorial.Begin();
     }
@@ -237,6 +251,7 @@ public partial class HudRoot : Control
         if (Quests.Guide == null && _main.World.WorldSpawns != null) Quests.Guide = new StoryQuestGuide(_main.Content, _main.World.WorldSpawns);
         Quests.Refresh(s, _main.Content);
         Actions.Refresh(s, _main.Content, actors, local, _main.SelectedEntityId, _main.AutoPlay.State.Sequence.BossActive);
+        Touch?.Refresh(s);
         Resources.Refresh(s);
         Exp.Refresh(s);
         Currency.Refresh(s);

@@ -11,6 +11,7 @@ namespace VLKT.UI;
 /// </summary>
 public partial class WindowManager : Control
 {
+    private TouchWindowLayer? _touch;
     private readonly Dictionary<string, Func<GameWindow>> _factories = new();
     private readonly Dictionary<string, GameWindow> _windows = new();
     private readonly List<string> _openOrder = new();
@@ -22,7 +23,11 @@ public partial class WindowManager : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        if (TouchMode.Active) { _touch = new TouchWindowLayer(this); AddChild(_touch); }
     }
+
+    /// <summary>Điện thoại: co và đặt cửa sổ vừa màn hình. Không làm gì trên PC.</summary>
+    public void FitTouch(GameWindow w) => _touch?.Fit(w);
 
     public void Register(string id, Func<GameWindow> factory) => _factories[id] = factory;
 
@@ -54,6 +59,7 @@ public partial class WindowManager : Control
             Sound?.Invoke("click");
             w.Position = _savedPositions.TryGetValue(id, out var p) ? w.ClampToScreen(p) : FindFreePosition(w);
             w.OnOpened();
+            FitTouch(w);
             w.PlayOpenAnimation();
         }
         MoveChild(w, GetChildCount() - 1);

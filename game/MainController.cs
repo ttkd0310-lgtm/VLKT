@@ -934,6 +934,8 @@ public partial class MainController : Node3D
     public override void _UnhandledInput(InputEvent @event)
     {
         if (Hud.IsLobbyVisible || Hud.IsChatFocused) return;
+        // Giao diện cảm ứng tự xử lý chạm vào thế giới (TouchHud); chuột giả lập từ ngón tay không được ra lệnh lần nữa.
+        if (VLKT.UI.TouchMode.Active && @event is InputEventMouse) return;
 
         if (@event is InputEventMouseButton mb && mb.Pressed)
         {
@@ -1072,6 +1074,7 @@ public partial class MainController : Node3D
         _hoverTimer -= delta;
         if (_hoverTimer > 0) return;
         _hoverTimer = 0.06;
+        if (VLKT.UI.TouchMode.Active) { HoverKey = ""; UpdateLootLabels(0f); return; }
         var mouse = GetViewport().GetMousePosition();
         float y = _actorNodes.TryGetValue(_localPeerKey, out var hero) ? hero.GlobalPosition.Y : 0f;
         var hit = Wc3Cam.RaycastGround(mouse, y, World.Terrain);

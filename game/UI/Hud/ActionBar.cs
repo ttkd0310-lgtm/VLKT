@@ -162,11 +162,20 @@ public partial class ActionBar : HBoxContainer
         return key == null ? null : Keybinds.Label("slot_" + key);
     }
 
+    /// <summary>Kỹ năng đang nằm ở ô, null nếu ô trống.</summary>
+    public SkillDefinition? SkillAt(string slot) =>
+        Layout.Resolve(slot, _branchSkills) is { } id ? _branchSkills.FirstOrDefault(k => k.Id == id) : null;
+
     private void OnDropped(string slot, SlotDragData d)
     {
         if (d.Source == "hotbar" && d.Key == slot) return;
         string? skillId = d.Source == "hotbar" ? Layout.Resolve(d.Key, _branchSkills) : d.Key;
-        if (skillId == null) return;
+        if (skillId != null) AssignSkill(slot, skillId);
+    }
+
+    /// <summary>Gán chiêu vào ô (chiêu cũ của ô đổi chỗ) và lưu bố cục.</summary>
+    public void AssignSkill(string slot, string skillId)
+    {
         Layout.Assign(slot, skillId, _branchSkills, _slots.Keys);
         LayoutChanged?.Invoke();
     }
@@ -213,6 +222,11 @@ public partial class ActionBar : HBoxContainer
         };
     }
 
+    /// <summary>Thiếu Cổ hoặc vật phẩm tiêu hao của chiêu.</summary>
+    public static bool LacksCost(SkillDefinition sk, CombatEntity e, int lv) =>
+        sk.CoCost is { } cc && e.CoMau != null && e.CoMau.Count(cc.Kind) < cc.CountAt(lv)
+        || sk.ItemCost is { } ic && e.Inventory != null && e.Inventory.CountOf(ic.ItemId) < ic.CountFor(null);
+
     private void RefreshSkillSlot(ItemSlot slot, string key, SkillDefinition? sk, CombatEntity e, ActorInfo? target, ActorInfo? me, string autoCastId, Core.AutoPlay.AutoPlayConfig autoCfg)
     {
         slot.SetSelected(sk != null && sk.Id == autoCastId);
@@ -229,8 +243,7 @@ public partial class ActionBar : HBoxContainer
         double cd = e.SkillCooldowns.GetValueOrDefault(sk.Id, 0);
         bool noMana = lv > 0 && e.CurrentMp < sk.ManaCost;
         // Thiếu Cổ (Ngũ Độc Cổ Sư) / vật phẩm tiêu hao: làm mờ như thiếu nội lực.
-        bool noCost = lv > 0 && (sk.CoCost is { } cc && e.CoMau != null && e.CoMau.Count(cc.Kind) < cc.CountAt(lv)
-                                 || sk.ItemCost is { } ic && e.Inventory != null && e.Inventory.CountOf(ic.ItemId) < ic.CountFor(null));
+        bool noCost = lv > 0 && LacksCost(sk, e, lv);
         bool outOfRange = lv > 0 && target != null && me != null && sk.Range > 0 && !sk.IsPassive
                           && new Vector2(target.X - me.X, target.Z - me.Z).Length() > sk.Range;
         bool autoCast = sk.Id == autoCastId;

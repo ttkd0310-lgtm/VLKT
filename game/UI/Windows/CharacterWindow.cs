@@ -41,12 +41,13 @@ public partial class CharacterWindow : GameWindow
         _main = main;
         WindowId = "character"; WindowTitle = "Nhân Vật"; HotkeyHint = "B";
         HelpText = "Chuột phải vào trang bị để tháo. Bấm chọn một ô rồi bấm Cường hoá. Tab Tiềm năng: cộng điểm vào điểm chờ rồi bấm Xác nhận.";
-        SetContentSize(new Vector2(560, 820));
+        SetContentSize(TouchMode.Active ? new Vector2(740, 430) : new Vector2(560, 820));
     }
 
     protected override void Build()
     {
-        var root = new VBoxContainer();
+        // Điện thoại: màn hình ngang nên chỉ số nằm bên phải trang bị thay vì ở dưới.
+        BoxContainer root = TouchMode.Active ? new HBoxContainer() : new VBoxContainer();
         root.AddThemeConstantOverride("separation", 8);
         Body.AddChild(root);
 
@@ -61,6 +62,13 @@ public partial class CharacterWindow : GameWindow
         top.AddChild(mid);
         top.AddChild(SlotColumn(RightSlots));
         root.AddChild(top);
+        BoxContainer side = root;
+        if (TouchMode.Active)
+        {
+            side = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            side.AddThemeConstantOverride("separation", 8);
+            root.AddChild(side);
+        }
 
         _enhance.Pressed += () => { if (_selected != EquipSlot.None) _main.Net.DoUiAction("enhance", _selected.ToString()); };
         var row = new HBoxContainer();
@@ -73,7 +81,7 @@ public partial class CharacterWindow : GameWindow
         var rank = new Button { Text = "Lịch Duyệt", FocusMode = Control.FocusModeEnum.None };
         rank.Pressed += () => _main.Ui.Windows.Open("lichduyet");
         row.AddChild(rank);
-        root.AddChild(row);
+        side.AddChild(row);
 
         var tabs = new TabContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         var statScroll = new ScrollContainer { Name = "Thuộc tính" };
@@ -82,7 +90,7 @@ public partial class CharacterWindow : GameWindow
         tabs.AddChild(statScroll);
         _potBox.Name = "Tiềm năng";
         tabs.AddChild(_potBox);
-        root.AddChild(tabs);
+        side.AddChild(tabs);
     }
 
     private Control SlotColumn(EquipSlot[] slots)

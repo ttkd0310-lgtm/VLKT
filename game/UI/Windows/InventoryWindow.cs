@@ -25,7 +25,7 @@ public partial class InventoryWindow : GameWindow
         _main = main;
         WindowId = "inventory"; WindowTitle = "Hành Trang"; HotkeyHint = "I";
         HelpText = "Chuột phải để dùng hoặc mặc. Shift + chuột trái để tách chồng. Kéo trong nhóm để đổi chỗ, kéo ra ngoài để vứt. Chấm vàng đánh dấu đồ mới, nền đỏ báo chưa đủ cấp hoặc chuyển sinh.";
-        SetContentSize(new Vector2(668, 626));
+        SetContentSize(TouchMode.Active ? new Vector2(610, 430) : new Vector2(668, 626));
     }
 
     protected override void Build()
@@ -52,7 +52,7 @@ public partial class InventoryWindow : GameWindow
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 10);
         v.AddChild(body);
-        var tabs = new VBoxContainer { CustomMinimumSize = new Vector2(155, 0) };
+        var tabs = new VBoxContainer { CustomMinimumSize = new Vector2(TouchMode.Active ? 128 : 155, 0) };
         body.AddChild(tabs);
         foreach (string label in new[] { "Tất cả", "Trang bị", "Tiêu hao", "Nguyên liệu & Đá", "Đặc biệt" })
         {
