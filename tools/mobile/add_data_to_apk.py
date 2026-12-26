@@ -5,6 +5,7 @@
 Nhờ vậy APK khung dựng được ở máy không có data/raw. Luôn dùng cùng một keystore:
 khác khoá thì điện thoại bắt gỡ bản cũ và mất nhân vật.
 """
+import os
 import shutil
 import struct
 import subprocess
@@ -16,8 +17,9 @@ ENTRY = "assets/goi/data-raw.cfb"
 
 def main():
     base, pack, target, signer, keystore = sys.argv[1:6]
-    shutil.copyfile(base, target)
-    with zipfile.ZipFile(target, "a") as apk:
+    unsigned = target + ".chua-ky"
+    shutil.copyfile(base, unsigned)
+    with zipfile.ZipFile(unsigned, "a") as apk:
         if ENTRY in apk.namelist():
             sys.exit(f"{base} đã có sẵn {ENTRY}")
         info = zipfile.ZipInfo(ENTRY, (2020, 1, 1, 0, 0, 0))   # lưu không nén để Android đọc thẳng từng đoạn
@@ -27,7 +29,8 @@ def main():
         with open(pack, "rb") as src, apk.open(info, "w", force_zip64=False) as dst:
             shutil.copyfileobj(src, dst, 1 << 22)
     subprocess.run(["java", "-jar", signer, "sign", "--ks", keystore, "--ks-pass", "pass:android",
-                    "--v4-signing-enabled", "false", target], check=True)
+                    "--v4-signing-enabled", "false", "--out", target, unsigned], check=True)
+    os.remove(unsigned)
     print("XONG", target)
 
 

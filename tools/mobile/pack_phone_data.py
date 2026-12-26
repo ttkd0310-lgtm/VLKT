@@ -1,7 +1,8 @@
 """Gói data/raw cho bản điện thoại: bỏ thứ game không đọc, thu nhỏ ảnh trong model.
 
-    python tools/mobile/pack_phone_data.py <data/raw> <data-raw.cfb>
+    python tools/mobile/pack_phone_data.py <data/raw> <data-raw.cfb> [giây tối đa]
 
+Hết giờ thì dừng gọn; chạy lại cùng lệnh sẽ làm tiếp phần còn thiếu cho tới khi in "XONG".
 Kết quả là file zip (đuôi .cfb, xem MobileBoot.cs). Chứa dữ liệu trích từ map gốc nên KHÔNG đưa lên git.
 """
 import io
@@ -89,17 +90,21 @@ def wanted(root):
 
 def main():
     root, target = sys.argv[1:3]
-    jobs = [(root, rel) for rel in wanted(root)]
-    t0, total = time.time(), 0
-    with ProcessPoolExecutor() as pool, zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as out:
-        for n, (rel, data) in enumerate(pool.map(convert, jobs, chunksize=4), 1):
-            info = zipfile.ZipInfo(rel, (2020, 1, 1, 0, 0, 0))
-            kind = zipfile.ZIP_STORED if os.path.splitext(rel)[1].lower() in STORED_EXT else zipfile.ZIP_DEFLATED
-            out.writestr(info, data, kind)
-            total += len(data)
-            if n % 500 == 0:
-                print(f"{n}/{len(jobs)} {time.time() - t0:.0f}s", flush=True)
-    print(f"XONG {len(jobs)} file, giải nén {total >> 20} MB, gói {os.path.getsize(target) >> 20} MB", flush=True)
+    limit = float(sys.argv[3]) if len(sys.argv) > 3 else float("inf")
+    t0 = time.time()
+    with zipfile.ZipFile(target, "a", zipfile.ZIP_DEFLATED, compresslevel=6) as out:
+        done = set(out.namelist())
+        jobs = [(root, rel) for rel in wanted(root) if rel not in done]
+        with ProcessPoolExecutor() as pool:
+            for at in range(0, len(jobs), 100):
+                if time.time() - t0 > limit:
+                    print(f"TẠM DỪNG, còn {len(jobs) - at} file", flush=True)
+                    return
+                for rel, data in pool.map(convert, jobs[at:at + 100], chunksize=4):
+                    kind = zipfile.ZIP_STORED if os.path.splitext(rel)[1].lower() in STORED_EXT else zipfile.ZIP_DEFLATED
+                    out.writestr(zipfile.ZipInfo(rel, (2020, 1, 1, 0, 0, 0)), data, kind)
+        entries = out.infolist()
+    print(f"XONG {len(entries)} file, giải nén {sum(e.file_size for e in entries) >> 20} MB, gói {os.path.getsize(target) >> 20} MB")
 
 
 if __name__ == "__main__":
